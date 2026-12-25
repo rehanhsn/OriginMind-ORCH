@@ -7,6 +7,14 @@ Run from this folder with Python 3.10+ and no external packages.
     python demo.py
     python -m unittest -v
 
+## Run the five-role team
+
+    python team.py --key Space --action "move left" --max-chars 16
+
+The planner requests a writer, a critic and an independent verifier. The coordinator creates them using the registry. The first draft omits the action. The revised hint fits exactly. Use --max-chars 1 to see an unresolved result (exit 1). Invalid arguments exit 2. Accepted runs exit 0.
+
+See [the project handoff](HANDOFF.md) for current scope and design decisions.
+
 ## Read the code in this order
 
 1. Open agent.py, then demo.py. The worker forgets to say what J does.
@@ -21,7 +29,7 @@ Change the revised hint to "Press K to jump." Predict the outcome, run the demo 
 
 ## Next milestones
 
-- Represent the key, action and length limit as structured task data.
+- Validate proposed task dependencies and shared budgets.
 
 - Replace the scripted worker and critic with separate model calls. Validate structured replies and record cost per run.
 - Compare worker-only and reviewed answers on the same held-out tasks.
