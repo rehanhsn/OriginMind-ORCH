@@ -12,6 +12,8 @@ Phase 4 branch: feature/phase-4-critic, based on feature/phase-3-llm. See [the c
 
 Phase 5 branch: feature/phase-5-benchmark, based on feature/phase-4-critic. See [the benchmark guide](PHASE_5.md).
 
+Phase 6 branch: feature/phase-6-delegation, based on feature/phase-5-benchmark. See [the delegation guide](PHASE_6.md).
+
 ## Working agreement
 
 Rehan is learning engineering by building a multi-agent platform. Keep working code, tests and explanations together in this private repository. Proceed with routine engineering decisions without quizzes or repeated confirmations. Summarize decisions and unresolved limits. Keep secrets out of Git. Check the current branch and remote before editing. The original Windows workspace and GitHub were committed independently via the connector. Compare files or use a fresh clone instead of force-pushing.
@@ -44,8 +46,12 @@ Both providers now use the same two-format verifier. Use `team.py --draft "Press
 
 The benchmark allows one review and at most one rewrite. The regular team retains its Phase 4 loop. The grading policy accepts two listed paraphrases beyond the two product formats. Offline scripted results and one successful live sample do not establish a general winner.
 
+## Phase 6 delegation
+
+`python delegate.py` runs a synchronous portfolio demonstration. Each agent may solve or request children. The engine in delegation.py validates the batch, reserves calls for siblings and synthesis, and binds each generated label to one trusted text action. The optional OpenAI provider uses the same request adapter and meter as the hint demos. See `--json` for parent IDs, assignments, available capacity, contributions and totals. The returned brief has no independent correctness check. No arbitrary tools or persistent agent state.
+
 ## Next milestones
 
 1. Compare a verification-only path with independent review on new tasks to isolate the value of the critic.
-2. Explore bounded agent creation and strategy selection, preserving the fixed benchmarks as regression checks.
-3. Add bounded parallel scheduling, shared project artifacts, verification of integrated results and persistence. Then expose progress via FastAPI and a React timeline. Defer infrastructure until justified.
+2. Explore bounded parallel scheduling. Keep the reservation checks, deterministic report order and a shared thread-safe budget. Preserve the fixed benchmarks as regression checks.
+3. Explore strategy selection, shared project artifacts, verification of integrated results and persistence. Then expose progress via FastAPI and a React timeline. Defer infrastructure until justified.

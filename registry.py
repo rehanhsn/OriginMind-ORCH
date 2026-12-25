@@ -15,6 +15,9 @@ class Registry:
     def __iter__(self):
         return iter(self._agents.values())
 
+    def __len__(self):
+        return len(self._agents)
+
     def get(self, agent_id):
         return self._agents[agent_id]
 
@@ -46,9 +49,10 @@ class AgentFactory:
         self.registry = registry
         self._actions = dict(actions)
 
-    def create(self, role, *, parent_id=None):
+    def create(self, role, *, parent_id=None, label=None):
+        """Only the trusted action key selects code. A generated label is descriptive."""
         if role not in self._actions:
             raise ValueError(f"Unknown role: {role}")
         return self.registry.register(
-            Agent(role, self._actions[role], parent_id=parent_id)
+            Agent(role if label is None else label, self._actions[role], parent_id=parent_id)
         )

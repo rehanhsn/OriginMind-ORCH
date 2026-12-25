@@ -1,4 +1,4 @@
-"""OpenAI Responses API adapter for the two language tasks in the hint demo."""
+"""Shared OpenAI Responses API adapter and the hint demo's language tasks."""
 import http.client
 import json
 import os
@@ -112,8 +112,8 @@ def parse_review(reply, draft):
     return Review(tuple(findings), alternative)
 
 
-class OpenAIRoles:
-    """Keep each request independent. Only the writer receives previous feedback."""
+class OpenAIClient:
+    """Keep each request independent and share one meter across a run."""
     def __init__(self, key, *, meter=None, send=post_response):
         self._key = key
         self.meter = meter if meter is not None else Meter()
@@ -138,6 +138,8 @@ class OpenAIRoles:
         self.meter.settle(ticket, Usage.parse(response.get("usage")))
         return parse_reply(response)
 
+
+class OpenAIRoles(OpenAIClient):
     def write(self, goal, previous, feedback):
         reply = self._ask("writer", WRITER_INSTRUCTIONS,
             {"goal": goal, "previous": previous, "feedback": feedback}, WRITER)
