@@ -6,6 +6,8 @@ Phase 1 was merged into main from feature/core-agent in [pull request #1](https:
 
 Phase 2 branch: feature/phase-2-planning, based on feature/core-agent. See [the Phase 2 guide](PHASE_2.md).
 
+Phase 3 branch: feature/phase-3-llm, based on feature/phase-2-planning. See [the live integration guide](PHASE_3.md).
+
 ## Working agreement
 
 Rehan is learning engineering by building a multi-agent platform. Keep working code, tests and explanations together in this private repository. Proceed with routine engineering decisions without quizzes or repeated confirmations. Summarize decisions and unresolved limits. Keep secrets out of Git. Check the current branch and remote before editing. The original Windows workspace and GitHub were committed independently via the connector. Compare files or use a fresh clone instead of force-pushing.
@@ -18,10 +20,16 @@ A coordinator should eventually choose strategy, model and roles for each goal. 
 
 Python 3.10+ standard library. Run python -m unittest -v, python demo.py and python team.py --key Space --action "move left" --max-chars 16. The original worker/critic loop and tests remain. The reusable Agent has a UUID, parent link, role, callable, count and lifecycle. Registry validates ancestry and limits. AgentFactory creates registered roles on demand. Task carries constraints. The coordinator validates a proposed plan before creating the execution team. Both the original demo and the planned team share orchestrator.run_rounds. The critic belongs to the writer while the verifier reports to the coordinator. A completed call can still return an unresolved result.
 
-In Phase 2, planning.py accepts a proposal from an offline callable or a JSON example via team.py. A round requires one Writer, one Critic and one Verifier. Validation enforces the role list, dependency order, depth, revision ceiling and worst-case call budget. Each invocation also checks the shared cap. The prototype is synchronous and in memory. There is no model integration, autonomous decomposition, paid usage, arbitrary tool execution or frontend.
+In Phase 2, planning.py accepts a proposal from an offline callable or a JSON example via team.py. A round requires one Writer, one Critic and one Verifier. Validation enforces the role list, dependency order, depth, revision ceiling and worst-case call budget. Each invocation also checks the shared cap.
+
+## Phase 3 live mode
+
+Only `team.py --provider openai` uses the OpenAI Responses API. Two independent GPT-6 Luna requests per round produce a hint and structured findings. The live verifier accepts only two explicit hint formats. Planning remains scripted. The code is synchronous and has no autonomous decomposition, arbitrary tools or frontend.
+
+Keep tests offline. The ignored `.env.local` and `.originmind/` directory must stay out of Git. The SQLite ledger counts estimated usage for this checkout. Review current pricing in usage.py and the request limits in models.py together before changing models.
 
 ## Next milestones
 
-1. Add model providers for writing and criticism, structured findings and token and cost tracking. Preserve isolated reviewer inputs and the offline default.
+1. Evaluate the critic on a fixed set of unseen drafts, including contradictions. Keep the same verifier across scoring conditions.
 2. Compare single worker, self-review, independent review and review plus tests on the same tasks. Measure accuracy, false approvals, unnecessary revisions, cost and latency.
 3. Add bounded parallel scheduling, shared project artifacts, verification of integrated results and persistence. Then expose progress via FastAPI and a React timeline. Defer infrastructure until justified.

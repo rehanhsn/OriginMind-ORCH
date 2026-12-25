@@ -1,16 +1,17 @@
 # OriginMind-ORCH
 
-Project First is an offline Python experiment in coordinating a writer, a critic and an independent verifier.
+Project First is a Python experiment in coordinating a writer, a critic and an independent verifier. It runs offline by default.
 
 - [Phase 1 · Build a reusable Agent](PHASE_1.md) follows a draft through two rounds of review.
 - [Phase 2 · Validate a plan before running it](PHASE_2.md) follows dependencies, rejects cycles and counts calls.
+- [Phase 3 · Connect a real writer and critic](PHASE_3.md) traces a live GPT-6 Luna run, including token usage and cost.
 
 Run from this folder with Python 3.10+ and no external packages.
 
     python demo.py
     python -m unittest -v
 
-## Run the five-role team
+## Run the five-role team offline
 
     python team.py --key Space --action "move left" --max-chars 16
 
@@ -28,6 +29,17 @@ The default cap is 20 agent calls. Use `python team.py --help` for the other lim
 
 See [the project handoff](HANDOFF.md) for current scope and design decisions.
 
+## Optional live mode
+
+With an authorized OpenAI API key in the environment or the ignored `.env.local`,
+this command sends the game hint task to OpenAI and may incur charges.
+
+    python team.py --provider openai --max-revisions 0 --max-calls 5
+
+The writer and critic each make one request. Planning, verification and
+retry decisions stay local. [Read the cost controls](PHASE_3.md) before enabling
+revisions. API or local budget failures stop the run with exit 3.
+
 ## Read the code in this order
 
 1. Open agent.py, then demo.py. The worker forgets to say what J does.
@@ -42,7 +54,7 @@ Change the revised hint to "Press K to jump." Predict the outcome, run the demo 
 
 ## Next milestones
 
-- Replace the scripted worker and critic with separate model calls. Validate structured replies and record cost per run.
+- Evaluate critic feedback against contradictory and ambiguous hints.
 - Compare worker-only and reviewed answers on the same held-out tasks.
 - Expand beyond the three required steps once we can measure how different teams perform.
 - Expose the recorded attempts through FastAPI and display them in a React timeline.
