@@ -1,6 +1,6 @@
 # First Orchestrator
 
-Project First, lesson 1. Can a reviewer catch a bad game hint and get it fixed?
+Start with [Phase 1: Build a reusable Agent](PHASE_1.md). Can a reviewer catch a bad game hint and get it fixed?
 
 Run from this folder with Python 3.10+ and no external packages.
 
@@ -9,7 +9,7 @@ Run from this folder with Python 3.10+ and no external packages.
 
 ## Read the code in this order
 
-1. Start in demo.py. The worker forgets to say what J does.
+1. Open agent.py, then demo.py. The worker forgets to say what J does.
 2. Follow run() in orchestrator.py. Feedback goes back to the worker. Both the critic and the verifier must approve. The loop stops on success, an unchanged draft or the revision limit.
 3. Open test_orchestrator.py. Find the case where the reviewer approves a broken hint. The independent check catches the missing key.
 
@@ -20,6 +20,8 @@ The demo roles are scripted for this one task. They illustrate control flow and 
 Change the revised hint to "Press K to jump." Predict the outcome, run the demo and inspect the failed check. Restore J. Add a test for a hint exactly 45 characters long.
 
 ## Next milestones
+
+- Represent the key, action and length limit as structured task data.
 
 - Replace the scripted worker and critic with separate model calls. Validate structured replies and record cost per run.
 - Compare worker-only and reviewed answers on the same held-out tasks.
