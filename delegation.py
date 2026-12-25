@@ -1,5 +1,9 @@
 """Execute a tree of text assignments. Only Python creates and links agents."""
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from threading import Lock
+from time import perf_counter
 
 from models import valid_text
 from registry import AgentFactory, Registry
@@ -54,7 +58,20 @@ def validate(reply, capacity, ancestors):
     return "", assignments
 
 
-def delegate(goal, decide, limits=Limits()):
+def share(total, count, index):
+    """Give any remainder to earlier assignments, independent of completion order."""
+    return total // count + int(index < total % count)
+
+
+def delegate(goal, decide, limits=Limits(), *, workers=1):
+    """Synchronous entry point. Close the pool before reporting usage or failure."""
+    if type(workers) is not int or not 1 <= workers <= 8:
+        raise ValueError("workers must be an integer from 1 to 8")
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return asyncio.run(_execute(goal, decide, limits, workers, pool))
+
+
+async def _execute(goal, decide, limits, workers, pool):
     """Return the completed tree or raise. Each accepted assignment runs once
     to decide, plus one synthesis call if it delegates.
     """
@@ -64,33 +81,77 @@ def delegate(goal, decide, limits=Limits()):
                         max_depth=limits.max_depth)
     factory = AgentFactory(registry, {"contribute": decide})
     root = factory.create("contribute", label="Coordinator")
-    # Reserve the root call. Charge a whole batch up front so that a grandchild
-    # can never spend a sibling's first call or a parent's synthesis call.
+    start = perf_counter()
+    slots = asyncio.Semaphore(workers)
+    lock = Lock()
+    active = peak = 0
+    failure = None
+
+    def invoke(agent, objective, capacity, reports):
+        nonlocal active, peak
+        with lock:
+            active += 1
+            peak = max(peak, active)
+        try:
+            return agent.run(objective, agent.role, capacity, reports)
+        finally:
+            with lock:
+                active -= 1
+
+    async def call(agent, objective, capacity, path, reports=()):
+        nonlocal failure
+        async with slots:
+            if failure is not None:
+                raise failure
+            try:
+                if workers == 1:
+                    reply = invoke(agent, objective, capacity, reports)
+                else:
+                    reply = await asyncio.get_running_loop().run_in_executor(
+                        pool, invoke, agent, objective, capacity, reports)
+                return validate(reply, capacity, path)
+            except Exception as exc:
+                if failure is None:
+                    failure = exc
+                raise
+
+    # Serial traversal reuses all unspent capacity, as in Phase 6.
     spare_calls = limits.max_calls - 1
 
-    def visit(agent, objective, ancestors):
+    async def visit(agent, objective, ancestors, agent_slots, extra_calls):
         nonlocal spare_calls
         path = ancestors + (normalize(objective),)
         capacity = 0
         if len(ancestors) < limits.max_depth:
-            capacity = min(limits.max_children, limits.max_agents - len(registry),
-                           max(0, spare_calls - 1))
-        reply = agent.run(objective, agent.role, capacity, ())
-        answer, assignments = validate(reply, capacity, path)
+            capacity = min(limits.max_children, agent_slots, max(0, extra_calls - 1))
+        answer, assignments = await call(agent, objective, capacity, path)
         children = []
         if assignments:
-            spare_calls -= len(assignments) + 1
+            count = len(assignments)
             team = [(factory.create("contribute", label=role, parent_id=agent.id), task)
                     for role, task in assignments]
-            children = [visit(child, task, path) for child, task in team]
+            if workers == 1:
+                spare_calls -= count + 1
+                for child, task in team:
+                    children.append(await visit(child, task, path,
+                                                limits.max_agents - len(registry), spare_calls))
+            else:
+                # Reserve every child's decision and this parent's synthesis.
+                # Give each subtree a disjoint share before launching siblings.
+                children = await asyncio.gather(*(
+                    visit(child, task, path, share(agent_slots - count, count, i),
+                          share(extra_calls - count - 1, count, i))
+                    for i, (child, task) in enumerate(team)
+                ))
             reports = tuple({key: node[key] for key in ("role", "objective", "answer")}
                             for node in children)
-            reply = agent.run(objective, agent.role, 0, reports)
-            answer, _ = validate(reply, 0, path)
+            answer, _ = await call(agent, objective, 0, path, reports)
         return {"id": agent.id, "parent_id": agent.parent_id, "role": agent.role,
                 "objective": objective, "capacity": capacity, "calls": agent.calls, "answer": answer,
                 "children": children}
 
-    tree = visit(root, goal.strip(), ())
+    tree = await visit(root, goal.strip(), (), limits.max_agents - 1, spare_calls)
     return {"tree": tree, "agents": len(registry),
+            "workers": workers, "peak_active": peak,
+            "elapsed_ms": round((perf_counter() - start) * 1000, 3),
             "calls": sum(agent.calls for agent in registry)}

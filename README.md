@@ -8,11 +8,21 @@ Project First is a Python experiment in how agents divide work, review answers a
 - [Phase 4 · Check the critic's evidence](PHASE_4.md) follows a correction and compares two critics against labeled examples.
 - [Phase 5 · Compare four strategies](PHASE_5.md) measures how often review helps, how much work it adds and when verification matters.
 - [Phase 6 · Let agents choose their own specialists](PHASE_6.md) follows a project brief down a tree of assignments and back up as a combined answer.
+- [Phase 7 · Run independent agents in parallel](PHASE_7.md) compares elapsed time, shared limits and ordered results.
 
 Run from this folder with Python 3.10+ and no external packages.
 
     python demo.py
     python -m unittest -v
+
+## Compare sequential and parallel work
+
+    python delegate.py --workers 1 --delay-ms 100
+    python delegate.py --workers 2 --delay-ms 100
+
+Both commands run offline. Each call simulates 100 ms of waiting. Compare
+the elapsed time and peak active calls printed below the tree. One worker
+is the default. Remove the delay to run without simulated waiting.
 
 ## Watch the team change with the goal and budget
 

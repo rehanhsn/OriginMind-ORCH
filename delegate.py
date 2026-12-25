@@ -3,6 +3,7 @@ import argparse
 import json
 import sqlite3
 import sys
+from time import sleep
 
 from delegation import Limits, delegate
 from models import MODEL, STRING, OpenAIClient, load_key, object_schema
@@ -82,6 +83,10 @@ def main(argv=None):
     parser.add_argument("--provider", choices=("offline", "openai"), default="offline",
                         help="OpenAI sends the brief and contributions and can incur charges.")
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--workers", type=int, default=1,
+                        help="Maximum simultaneous calls across the tree (1-8, default 1)")
+    parser.add_argument("--delay-ms", type=int, default=0,
+                        help="Simulate 0-2000 ms of waiting per offline call")
     parser.add_argument("--max-agents", type=int, default=Limits.max_agents)
     parser.add_argument("--max-children", type=int, default=Limits.max_children)
     parser.add_argument("--max-depth", type=int, default=Limits.max_depth)
@@ -91,11 +96,19 @@ def main(argv=None):
     live = args.provider == "openai"
     client = None
     try:
+        if not 0 <= args.delay_ms <= 2000 or (live and args.delay_ms):
+            raise ValueError("Use --delay-ms from 0 to 2000 in offline mode only")
+
+        def demo(goal, role, capacity, reports):
+            if args.delay_ms:
+                sleep(args.delay_ms / 1000)
+            return offline(goal, role, capacity, reports)
+
         calls = min(args.max_calls, Budget.requests) if live else args.max_calls
         limits = Limits(args.max_agents, args.max_children, args.max_depth, calls)
         if live:
             client = OpenAIDelegate(load_key())
-        result = delegate(args.goal, client.decide if live else offline, limits)
+        result = delegate(args.goal, client.decide if live else demo, limits, workers=args.workers)
     except (ModelError, sqlite3.Error) as exc:
         message = str(exc) if isinstance(exc, ModelError) else "Local usage ledger unavailable."
         print(f"Stopped: {message}", file=sys.stderr)
@@ -106,7 +119,7 @@ def main(argv=None):
     finally:
         if client:
             print(client.meter.summary(), file=sys.stderr)
-    result.update(provider=args.provider, max_calls=calls)
+    result.update(provider=args.provider, max_calls=calls, delay_ms=args.delay_ms)
     if client:
         meter = client.meter
         result["actual_usage"] = dict(api_calls=meter.requests, input_tokens=meter.inputs,
@@ -117,6 +130,8 @@ def main(argv=None):
         print(f"Provider: {MODEL if live else 'offline'}")
         show_tree(result["tree"])
         print(f"Agents: {result['agents']} | Calls: {result['calls']}/{calls}")
+        print(f"Peak active calls: {result['peak_active']}/{args.workers} | "
+              f"Elapsed: {result['elapsed_ms']} ms | Simulated wait: {args.delay_ms} ms/call")
     return 0
 
 
