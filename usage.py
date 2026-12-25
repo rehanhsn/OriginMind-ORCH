@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 import sqlite3
+from threading import Lock
 from uuid import uuid4
 
 
@@ -57,8 +58,14 @@ class Meter:
         self.run_id = uuid4().hex
         self.requests = self.inputs = self.outputs = self.cost = 0
         self.pending = 0
+        self._lock = Lock()
 
     def reserve(self, role):
+        # Serialize accounting only. The network call runs outside this lock.
+        with self._lock:
+            return self._reserve(role)
+
+    def _reserve(self, role):
         if self.requests >= self.budget.requests:
             raise ModelError("API request limit reached.")
         if self.cost + self.pending + RESERVE > self.budget.run:
@@ -89,6 +96,10 @@ class Meter:
         return ticket
 
     def settle(self, ticket, usage):
+        with self._lock:
+            self._settle(ticket, usage)
+
+    def _settle(self, ticket, usage):
         db = sqlite3.connect(self.path)
         try:
             with db:
