@@ -6,11 +6,23 @@ Project First is a Python experiment in coordinating a writer, a critic and an i
 - [Phase 2 · Validate a plan before running it](PHASE_2.md) follows dependencies, rejects cycles and counts calls.
 - [Phase 3 · Connect a real writer and critic](PHASE_3.md) traces a live GPT-6 Luna run, including token usage and cost.
 - [Phase 4 · Check the critic's evidence](PHASE_4.md) follows a correction and compares two critics against labeled examples.
+- [Phase 5 · Compare four strategies](PHASE_5.md) measures how often review helps, how much work it adds and when verification matters.
 
 Run from this folder with Python 3.10+ and no external packages.
 
     python demo.py
     python -m unittest -v
+
+## Benchmark four strategies
+
+    python benchmark.py
+    python benchmark.py --case extra-step-F
+    python benchmark.py --json
+
+Compare a worker alone, self-review, independent review and independent review
+with verification. The full offline run replays 60 first drafts for 240 paired
+results. Inspect one case to see what feedback changed the answer.
+The [Phase 5 results](PHASE_5.md) separate scripted scores from the live sample.
 
 ## Review a draft and measure results
 
@@ -52,6 +64,8 @@ retry decisions stay local. [Read the cost controls](PHASE_3.md) before enabling
 revisions. API or local budget failures stop the run with exit 3. The optional
 `python evaluate.py --live` compares two critic prompts on three cases and
 can use six paid requests.
+For one live four-strategy comparison, `python benchmark.py --live` generates
+a new first draft, reuses identical work and permits at most six paid requests.
 
 ## Read the code in this order
 
@@ -67,7 +81,7 @@ Change the revised hint to "Press K to jump." Predict the outcome, run the demo 
 
 ## Next milestones
 
-- Compare worker-only and reviewed answers on the same held-out tasks.
+- Test whether a planner can choose the least expensive strategy that satisfies each task.
 - Expand beyond the three required steps once we can measure how different teams perform.
 - Expose the recorded attempts through FastAPI and display them in a React timeline.
 
