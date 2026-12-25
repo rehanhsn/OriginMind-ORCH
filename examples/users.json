@@ -1,0 +1,9 @@
+{
+  "goal": "Connect the user list to the API and stored user records.",
+  "requirements": {"endpoint": "/api/users", "id_field": "user_id", "id_type": "integer"},
+  "artifacts": {
+    "Frontend": {"endpoint": "/users", "id_field": "user_id", "id_type": "integer"},
+    "Backend": {"endpoint": "/api/users", "id_field": "user_id", "id_type": "integer"},
+    "Database": {"id_field": "id", "id_type": "string"}
+  }
+}

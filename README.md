@@ -10,11 +10,23 @@ Project First is a Python experiment in how agents divide work, review answers a
 - [Phase 6 · Let agents choose their own specialists](PHASE_6.md) follows a project brief down a tree of assignments and back up as a combined answer.
 - [Phase 7 · Run independent agents in parallel](PHASE_7.md) compares elapsed time, shared limits and ordered results.
 - [Phase 8 · Share project memory and artifacts](PHASE_8.md) tracks a contribution across different teams and project revisions.
+- [Phase 9 · Verify integration and resolve conflicts](PHASE_9.md) compares API and database proposals, assigns corrections and checks the combined result.
 
 Run from this folder with Python 3.10+ and no external packages.
 
     python demo.py
     python -m unittest -v
+
+## Catch a disagreement between specialists
+
+    python integrate.py
+    python integrate.py --spec examples/ambiguous.json
+    python integrate.py --spec examples/ambiguous.json --id-field user_id
+
+The first command corrects three interface fields. The second deliberately
+stops with exit 1 because the ID naming rule is missing. The third supplies
+the decision and verifies the correction. Use `--project users` to save a
+verified revision. This offline example checks structured proposals only.
 
 ## Reuse a specialist's work in a later run
 
