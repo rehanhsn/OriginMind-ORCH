@@ -16,6 +16,8 @@ Phase 6 branch: feature/phase-6-delegation, based on feature/phase-5-benchmark. 
 
 Phase 7 branch: feature/phase-7-parallel, based on feature/phase-6-delegation. See [the parallel execution guide](PHASE_7.md).
 
+Phase 8 branch: feature/phase-8-workspace, based on feature/phase-7-parallel. See [the workspace guide](PHASE_8.md).
+
 ## Working agreement
 
 Rehan is learning engineering by building a multi-agent platform. Keep working code, tests and explanations together in this private repository. Proceed with routine engineering decisions without quizzes or repeated confirmations. Summarize decisions and unresolved limits. Keep secrets out of Git. Check the current branch and remote before editing. The original Windows workspace and GitHub were committed independently via the connector. Compare files or use a fresh clone instead of force-pushing.
@@ -60,8 +62,17 @@ before launch. Keep registration on the event loop, only agent calls in the
 pool, and network waits outside the meter lock. The live adapter was tested
 with simulated responses and a temporary ledger.
 
+## Phase 8 project memory
+
+Use `--project NAME` to persist completed trees and the audience decision in
+the ignored `.originmind/projects.sqlite3`. One prior revision supplies context
+for the whole run. Publication checks the version inside a write transaction.
+Use `python workspace.py NAME --history` to inspect revisions. Keep stored
+content local by default. Live projects require explicit `--share-memory`.
+The adapter tests simulate network calls.
+
 ## Next milestones
 
 1. Compare a verification-only path with independent review on new tasks to isolate the value of the critic.
 2. Evaluate the impact of unused branch capacity and compare matched workloads. Preserve the fixed benchmarks as regression checks.
-3. Explore strategy selection, shared project artifacts, verification of integrated results and persistence. Then expose progress via FastAPI and a React timeline. Defer infrastructure until justified.
+3. Explore verification of combined artifacts against project decisions before publication. Then consider strategy selection and a progress timeline.

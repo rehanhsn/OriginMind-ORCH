@@ -9,11 +9,24 @@ Project First is a Python experiment in how agents divide work, review answers a
 - [Phase 5 · Compare four strategies](PHASE_5.md) measures how often review helps, how much work it adds and when verification matters.
 - [Phase 6 · Let agents choose their own specialists](PHASE_6.md) follows a project brief down a tree of assignments and back up as a combined answer.
 - [Phase 7 · Run independent agents in parallel](PHASE_7.md) compares elapsed time, shared limits and ordered results.
+- [Phase 8 · Share project memory and artifacts](PHASE_8.md) tracks a contribution across different teams and project revisions.
 
 Run from this folder with Python 3.10+ and no external packages.
 
     python demo.py
     python -m unittest -v
+
+## Reuse a specialist's work in a later run
+
+    python delegate.py --project portfolio --audience recruiters --workers 2
+    python delegate.py --project portfolio "Plan the introduction and contact"
+    python workspace.py portfolio --history
+    python workspace.py portfolio --version 1
+
+Watch the copywriter reuse the content designer's introduction. Named projects
+save goals and answers locally in plain text inside an ignored SQLite database.
+Without `--project`, runs remain independent. [Read the workspace guide](PHASE_8.md)
+for audience changes, individual artifacts, conflicts and optional live use.
 
 ## Compare sequential and parallel work
 
