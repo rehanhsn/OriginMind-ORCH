@@ -1,0 +1,47 @@
+"""Fit on keys F/G/H and compare routing to fixed strategies on P/V."""
+import argparse
+from collections import Counter
+import json
+
+from app.benchmark import STRATEGIES, run_case
+from app.benchmark_cases import CASES
+from app.routing import PROFILE, category, hint_plan, run_hint
+
+
+def fit(cases):
+    profile = {}
+    for case in cases:
+        group = category(case.task, case.draft)
+        row = profile.setdefault(group, dict(cases=0, wins=dict.fromkeys(STRATEGIES, 0)))
+        row["cases"] += 1
+        for outcome in run_case(case):
+            row["wins"][outcome.strategy] += int(outcome.success)
+    return profile
+
+
+def evaluate(cases, profile):
+    totals = {s: dict(success=0, steps=0) for s in (*STRATEGIES, "routed")}
+    choices = Counter()
+    for case in cases:
+        choice = hint_plan(case.task, case.draft, profile=profile)["strategy"]
+        choices[choice] += 1
+        for name, row in totals.items():
+            strategy = choice if name == "routed" else name
+            outcome = run_hint(case.task, case.draft, strategy)
+            row["success"] += int(outcome["delivered"] and case.grade(outcome["answer"]))
+            row["steps"] += outcome["steps"]
+    return dict(results=totals, choices=dict(choices))
+
+
+TRAIN = tuple(c for c in CASES if c.task.key in ("F", "G", "H"))
+TEST = tuple(c for c in CASES if c.task.key in ("P", "V"))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--refresh", action="store_true", help="Rewrite the local training profile")
+    args = parser.parse_args()
+    profile = fit(TRAIN)
+    if args.refresh:
+        PROFILE.write_text(json.dumps(profile, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(evaluate(TEST, profile), indent=2))
