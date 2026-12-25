@@ -12,11 +12,22 @@ Project First is a Python experiment in how agents divide work, review answers a
 - [Phase 8 · Share project memory and artifacts](PHASE_8.md) tracks a contribution across different teams and project revisions.
 - [Phase 9 · Verify integration and resolve conflicts](PHASE_9.md) compares API and database proposals, assigns corrections and checks the combined result.
 - [Phase 10 · Execute integration tests and repair failures](PHASE_10.md) runs a client against a local HTTP API and SQLite, then retests targeted fixes.
+- [Phase 11 · Generate and verify a Python repair](PHASE_11.md) gives a code writer failure evidence and tests each proposed client function in a temporary directory.
 
 Run from this folder with Python 3.10+ and no external packages.
 
     python demo.py
     python -m unittest -v
+
+## Repair the client extractor
+
+    python integrate.py --repair-code offline --project extractor-lab
+    python integrate.py --project extractor-lab --id-field member_key
+    python workspace.py extractor-lab --version 1 --json
+
+The offline writer supplies a scripted fix. The second run reuses the saved
+Python function against a different ID field. The [Phase 11 guide](PHASE_11.md)
+explains the restricted source format, rollback and optional paid OpenAI mode.
 
 ## Watch a passing contract fail during execution
 

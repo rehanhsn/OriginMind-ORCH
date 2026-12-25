@@ -22,6 +22,8 @@ Phase 9 branch: feature/phase-9-verification, based on feature/phase-8-workspace
 
 Phase 10 branch: feature/phase-10-execution, based on feature/phase-9-verification. See [the execution guide](PHASE_10.md).
 
+Phase 11 branch: feature/phase-11-code-repair, based on feature/phase-10-execution. See [the repair guide](PHASE_11.md).
+
 ## Working agreement
 
 Rehan is learning engineering by building a multi-agent platform. Keep working code, tests and explanations together in this private repository. Proceed with routine engineering decisions without quizzes or repeated confirmations. Summarize decisions and unresolved limits. Keep secrets out of Git. Check the current branch and remote before editing. The original Windows workspace and GitHub were committed independently via the connector. Compare files or use a fresh clone instead of force-pushing.
@@ -92,6 +94,15 @@ Only approved JSON settings can change. Execution-enabled revisions keep
 their tests on subsequent runs. Workspace publication repeats the suite
 before obtaining the write lock. Keep the runtime and contract budgets
 separate. Run `python -m unittest -v test_execution` for failure cases.
+
+## Phase 11 Python code repair
+
+`python integrate.py --repair-code offline` stages a scripted proposal.
+The optional OpenAI provider gets the extractor task, candidate source and
+failed checks. Keep the full canonical source allowlist in code_repair.py.
+Python isolated mode alone cannot contain arbitrary code. Revalidate saved
+source before each execution. Published projects automatically replay the
+accepted function without a paid request. Tests use simulated model replies.
 
 ## Next milestones
 

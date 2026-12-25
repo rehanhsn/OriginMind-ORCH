@@ -8,6 +8,7 @@ import sqlite3
 import sys
 
 from delegation import normalize
+from code_repair import verify_code
 from execution import verify_execution
 from integration import checked_spec
 
@@ -59,6 +60,10 @@ class Workspace:
             verify_execution(result)
         elif result.get("kind") == "interface":
             checked_spec(result)
+        if "code_repair" in result:
+            if "execution" not in result:
+                raise ValueError("Generated code needs execution evidence")
+            verify_code(result)
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             current, = db.execute("SELECT COALESCE(MAX(version),0) FROM revisions WHERE project=?",
@@ -70,6 +75,8 @@ class Workspace:
                 prior, = db.execute("SELECT result FROM revisions WHERE project=? AND version=?",
                                     (self.name, current)).fetchone()
                 previous = json.loads(prior)
+                if "code_repair" in previous and "code_repair" not in result:
+                    raise ValueError("This project requires source verification")
                 if "execution" in previous and "execution" not in result:
                     raise ValueError("This project requires execution tests")
                 if previous.get("kind") != result.get("kind"):
@@ -146,6 +153,8 @@ def main(argv=None):
             if "execution" in result:
                 report = result["execution"]
                 print(f"Execution: {report['status']} | Test runs: {len(report['runs'])}")
+            if "code_repair" in result:
+                print(result["code_repair"]["source"])
             for node in contributions(result["tree"]):
                 print(f"\n{node['role']} | {node['id']}\n{node['objective']}\n{node['answer']}")
         return 0
