@@ -5,11 +5,22 @@ Project First is a Python experiment in coordinating a writer, a critic and an i
 - [Phase 1 · Build a reusable Agent](PHASE_1.md) follows a draft through two rounds of review.
 - [Phase 2 · Validate a plan before running it](PHASE_2.md) follows dependencies, rejects cycles and counts calls.
 - [Phase 3 · Connect a real writer and critic](PHASE_3.md) traces a live GPT-6 Luna run, including token usage and cost.
+- [Phase 4 · Check the critic's evidence](PHASE_4.md) follows a correction and compares two critics against labeled examples.
 
 Run from this folder with Python 3.10+ and no external packages.
 
     python demo.py
     python -m unittest -v
+
+## Review a draft and measure results
+
+    python team.py --draft "Press J or K to jump."
+    python evaluate.py
+
+The offline critic flags the extra key and suggests a replacement. The writer
+revises the hint and both reviewers check it again. The evaluation compares
+critic decisions separately from the shared verifier's formatting rules.
+Both commands work without credentials.
 
 ## Run the five-role team offline
 
@@ -38,7 +49,9 @@ this command sends the game hint task to OpenAI and may incur charges.
 
 The writer and critic each make one request. Planning, verification and
 retry decisions stay local. [Read the cost controls](PHASE_3.md) before enabling
-revisions. API or local budget failures stop the run with exit 3.
+revisions. API or local budget failures stop the run with exit 3. The optional
+`python evaluate.py --live` compares two critic prompts on three cases and
+can use six paid requests.
 
 ## Read the code in this order
 
@@ -54,7 +67,6 @@ Change the revised hint to "Press K to jump." Predict the outcome, run the demo 
 
 ## Next milestones
 
-- Evaluate critic feedback against contradictory and ambiguous hints.
 - Compare worker-only and reviewed answers on the same held-out tasks.
 - Expand beyond the three required steps once we can measure how different teams perform.
 - Expose the recorded attempts through FastAPI and display them in a React timeline.

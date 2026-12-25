@@ -159,7 +159,8 @@ class ExecutionTests(unittest.TestCase):
                          ["Coordinator", "Planner"] + ["Writer", "Verifier", "Critic"] * 2)
         self.assertEqual(events[3][1], (Task().goal, history[0].draft))
         self.assertEqual(events[4][1], events[3][1])
-        self.assertEqual(events[5][1], (Task().goal, history[0].draft, history[0].criticism))
+        self.assertEqual(events[5][1], (Task().goal, history[0].draft,
+                                        history[0].criticism + history[0].failures))
         self.assertTrue(history[-1].accepted)
         self.assertEqual(sum(a.calls for a in registry), 8)
 

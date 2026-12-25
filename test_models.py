@@ -44,8 +44,9 @@ class ModelTests(LocalTest):
     def test_live_revision_uses_separate_requests_and_tracks_cost(self):
         self.send.side_effect = [
             response({"draft": "Press J."}),
-            response({"findings": [{"evidence": "Missing action", "fix": "Include jump"}]}),
-            response({"draft": "Press J to jump."}), response({"findings": []}),
+            response({"findings": [{"category": "action", "quote": "Press J.", "fix": "Include jump"}],
+                      "alternative": "J: jump"}),
+            response({"draft": "Press J to jump."}), response({"findings": [], "alternative": ""}),
         ]
         history, _ = execute(Task(), roles=self.roles)
         self.assertEqual([a.accepted for a in history], [False, True])
@@ -56,7 +57,10 @@ class ModelTests(LocalTest):
             self.assertNotIn("previous_response_id", request)
         writer = json.loads(requests[2]["input"])
         self.assertEqual(writer["previous"], history[0].draft)
-        self.assertEqual(writer["feedback"][0], "Missing action Fix: Include jump")
+        self.assertIn("Include jump", writer["feedback"][0])
+        self.assertIn("Press J.", writer["feedback"][0])
+        self.assertIn("J: jump", writer["feedback"][1])
+        self.assertEqual(writer["feedback"][-1], history[0].failures[0])
         self.assertEqual(json.loads(requests[3]["input"]),
                          {"goal": Task().goal, "draft": history[1].draft})
         self.assertEqual((self.meter.inputs, self.meter.outputs), (400, 80))
@@ -69,7 +73,7 @@ class ModelTests(LocalTest):
 
     def test_false_approval_cannot_bypass_local_check(self):
         self.send.side_effect = [response({"draft": "Press J to crouch, not to jump."}),
-                                 response({"findings": []})]
+                                 response({"findings": [], "alternative": ""})]
         history, _ = execute(Task(max_revisions=0), roles=self.roles)
         self.assertFalse(history[0].accepted)
         self.assertTrue(history[0].failures)

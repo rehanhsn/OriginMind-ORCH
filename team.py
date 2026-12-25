@@ -8,8 +8,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+from critic import feasible_hints, formats, review_hint, verify_hint
 from models import MODEL, OpenAIRoles, load_key
-from orchestrator import Attempt, run_rounds
+from orchestrator import Attempt, best_verified, run_rounds
 from planning import Limits, offline_planner, validate_plan
 from registry import AgentFactory, Registry
 from usage import ModelError
@@ -40,9 +41,15 @@ Planner = Callable[[str, int], dict]
 
 
 def execute(task: Task, *, provider: Planner = offline_planner, limits=Limits(), on_plan=None,
-            roles=None):
+            roles=None, initial_draft=None):
     """Run a fresh team. The provider can propose data, never executable actions."""
     registry = Registry()
+    options = feasible_hints(task)
+    if initial_draft is not None and (
+        not isinstance(initial_draft, str) or not initial_draft.strip()
+        or not initial_draft.isprintable() or len(initial_draft) > 500
+    ):
+        raise ValueError("Provide a single visible draft of 1 to 500 characters")
 
     def invoke(agent, *args):
         # Include the running coordinator and planner in the same shared cap.
@@ -51,33 +58,30 @@ def execute(task: Task, *, provider: Planner = offline_planner, limits=Limits(),
         return agent.run(*args)
 
     def write(goal, previous, feedback):
+        if not previous and initial_draft is not None:
+            return initial_draft
+        if roles is not None:
+            if len(options) == 1:
+                feedback += ("The full sentence exceeds the limit. Use 'KEY: ACTION'.",)
+            return roles.write(goal, previous, feedback)
         if not feedback:
             return f"Press {task.key}."
-        full = f"Press {task.key} to {task.action}."
-        return full if len(full) <= task.max_chars else f"{task.key}: {task.action}"
+        return next((hint for hint in options if hint != previous), formats(task)[1])
 
     def critique(goal, draft):
-        if not re.search(rf"(?: to |: ){re.escape(task.action)}[.]?$", draft):
-            return (f"Explain the action '{task.action}'.",)
-        return ()
+        return review_hint(task, draft)
 
     def verify(goal, draft):
-        errors = []
-        if not re.match(rf"^(?:Press )?{re.escape(task.key)}(?:[.: ]|$)", draft):
-            errors.append(f"Use key {task.key}.")
-        if len(draft) > task.max_chars:
-            errors.append("Shorten the hint.")
-        if roles is not None and draft not in (
-            f"Press {task.key} to {task.action}.", f"{task.key}: {task.action}"
-        ):
-            errors.append(f"Use 'Press {task.key} to {task.action}.' or '{task.key}: {task.action}'.")
-        return tuple(errors)
+        return verify_hint(task, draft)
 
     def coordinate(goal):
         planner = factory.create("Planner", parent_id=root.id)
         proposal = invoke(planner, goal, task.max_revisions)
         plan = validate_plan(proposal, max_revisions=task.max_revisions, limits=limits)
-        if roles is not None and 2 * (1 + plan.max_revisions) > roles.meter.budget.requests:
+        if roles is not None and not options:
+            raise ModelError("No permitted hint fits the character limit. Skipping paid calls.")
+        requests = 2 * (1 + plan.max_revisions) - int(initial_draft is not None)
+        if roles is not None and requests > roles.meter.budget.requests:
             raise ModelError("Plan exceeds the live request limit. Reduce the revision count.")
         if on_plan is not None:
             on_plan(plan)
@@ -99,14 +103,15 @@ def execute(task: Task, *, provider: Planner = offline_planner, limits=Limits(),
                 else:
                     # Each reviewer sees only the original goal and current draft.
                     results[step.role] = invoke(agent, goal, results["Writer"])
-            return Attempt(results["Writer"], results["Critic"], results["Verifier"])
+            review = results["Critic"]
+            return Attempt(results["Writer"], review.feedback, results["Verifier"], review)
 
         return run_rounds(goal, run_round, plan.max_revisions)
 
     factory = AgentFactory(registry, {
         "Coordinator": coordinate, "Planner": provider,
-        "Writer": roles.write if roles is not None else write,
-        "Critic": roles.critique if roles is not None else critique, "Verifier": verify,
+        "Writer": write,
+        "Critic": roles.review if roles is not None else critique, "Verifier": verify,
     })
     root = factory.create("Coordinator")
     return invoke(root, task.goal), registry
@@ -128,6 +133,7 @@ def main(argv=None):
     parser.add_argument("--max-depth", type=int, default=Limits.max_depth,
                         help="Maximum dependency path length in one round")
     parser.add_argument("--plan", type=Path, help="Read a planner proposal from a JSON file")
+    parser.add_argument("--draft", help="Start by reviewing this hint instead of generating one")
     parser.add_argument("--provider", choices=("offline", "openai"), default="offline",
                         help="Writer and critic provider. OpenAI sends data and can incur charges.")
     args = parser.parse_args(argv)
@@ -145,7 +151,7 @@ def main(argv=None):
             print(f"Live writer and critic: {MODEL}")
         print(task.goal, flush=True)
         history, registry = execute(task, provider=provider, limits=limits,
-                                    on_plan=show_plan, roles=roles)
+                                    on_plan=show_plan, roles=roles, initial_draft=args.draft)
     except (ModelError, sqlite3.Error) as exc:
         message = str(exc) if isinstance(exc, ModelError) else "Local usage ledger unavailable."
         print(f"Stopped: {message}", file=sys.stderr)
@@ -157,8 +163,16 @@ def main(argv=None):
             print(roles.meter.summary(), flush=True)
     for i, attempt in enumerate(history, 1):
         print(f"{i}. {attempt.draft}")
-        for issue in attempt.criticism + attempt.failures:
-            print(f"   {issue}")
+        for issue in attempt.criticism:
+            print(f"   Critic: {issue}")
+        for failure in attempt.failures:
+            print(f"   Verifier: {failure}")
+        if i > 1:
+            before = history[i - 2].issues
+            print(f"   Issues resolved: {len(before - attempt.issues)} | New: {len(attempt.issues - before)}")
+    best = best_verified(history)
+    if best and not history[-1].accepted:
+        print(f"Best local check pass (critic approval pending): {best.draft}")
     for agent in registry:
         parent = registry.get(agent.parent_id).role if agent.parent_id else "root"
         print(f"{agent.role} ({parent}) | {agent.state.value} | calls {agent.calls}")
