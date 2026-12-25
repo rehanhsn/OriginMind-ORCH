@@ -1,0 +1,250 @@
+# OriginMind guide
+
+The full reference. For the short overview, see the [README](../README.md).
+
+[How it works](#how-it-works) · [Usage](#usage) · [Live mode](#live-mode-paid) · [Results](#results) · [Code layout](#code-layout) · [Reset](#reset-saved-projects) · [Troubleshooting](#troubleshooting) · [Security](#data-and-security)
+
+## How it works
+
+**Words used:** an *agent* is a function with a name and a role. *Checks* are fixed pass or fail rules; in the hint workflow the **verifier** runs them. A *contract* is an agreed endpoint, field name and type. A *call budget* caps agent calls. A *phase* is one project stage.
+
+### Router paths
+
+The router chooses between three kinds of task. Not all of them use the loop above.
+
+```mermaid
+flowchart TD
+    G[A supported task] --> R[Router]
+    R --> H{Hint strategy}
+    R --> P[Portfolio brief: delegate]
+    R --> U[Demo user API: verify, execute, repair]
+    H -- A, B or C --> N[Returned without a final check]
+    H -- D --> HC{Verifier passes?}
+    U --> UC{Checks pass?}
+    HC -- no --> X[Unresolved]
+    HC -- yes --> OK[Accepted]
+    UC -- no --> X
+    UC -- yes --> OK
+    P --> B[Brief returned, not independently checked]
+```
+
+One example of each:
+
+- **Control hint:** a short game instruction, such as "Press J to jump."
+- **Portfolio brief:** a short plan for a portfolio page, such as "Plan introduction and contact".
+- **Demo user API:** a built-in user list, requested with text such as "Test API".
+
+> **Portfolio topics are limited.** Offline mode recognizes only `introduction`, `contact`, `project cards` and `keyboard navigation`. Other topics or requirements can be missed.
+
+Each path can also be run directly.
+
+### Router strategies
+
+| Strategy | Name in output | What runs | Chosen for | Step limit ("step ceiling" in output) |
+| --- | --- | --- | --- | ---: |
+| A | Worker | The draft as given | A standard format: "Press J to jump." or "J: jump" | 1 |
+| B | Self-review | Self-check, rewrite if needed | Missing or too long (`literal gap` in output), as in "Press J." | 3 |
+| C | Critic | Independent review, rewrite if needed | Conflicting language, such as "not" or "or" | 3 |
+| D | Critic + checks | Review, verifier, rewrite, recheck | Any other wording, such as "Press J twice to jump." | 5 |
+
+A **step** is one unit of hint work: the starting draft, a review, a check, a rewrite or a recheck. "Chosen for" reflects the current saved benchmark data.
+
+### Design rules
+
+- Call budgets are checked before a team is created, and retries are capped.
+- The review loop stops when a draft stops changing.
+- Unfinished work is reported as unresolved.
+- A failed run leaves the last saved version unchanged.
+- The router shows which workflow it chose and why, and keeps stronger saved project checks.
+
+### Parts and lessons
+
+| Part | What it does | Lesson |
+| --- | --- | --- |
+| Agents and planning | Checks roles, dependencies and call limits before creating a team | [01](01-agents.md), [02](02-planning.md) |
+| Review | The critic quotes problems; a separate verifier applies fixed rules | [04](04-review.md) |
+| Live models | Optional OpenAI writer and critic | [03](03-models.md) |
+| Benchmarks | Compares four review strategies | [05](05-benchmarks.md) |
+| Delegation | Agents request specialists, optionally in parallel | [06](06-teams.md), [07](07-parallel.md) |
+| Memory | Saves versions in local SQLite, as unencrypted text | [08](08-memory.md) |
+| Verification and execution | Finds interface conflicts, then tests a temporary local API and database | [09](09-verification.md), [10](10-execution.md) |
+| Code repair | Rewrites one restricted function and saves it only if tests pass. Not a general sandbox | [11](11-repair.md) |
+| Routing | Picks a strategy from task type, benchmark data, budget and saved checks | [12](12-routing.md) |
+
+
+## Usage
+
+Run from the repository root.
+
+| Task | Command |
+| --- | --- |
+| Preview a routing decision | `python -m app.route --draft "Press J." --plan` |
+| Improve a sample game hint | `python -m app.team --draft "Press J or K to jump."` |
+| Build a portfolio brief | `python -m app.delegate --workers 2` |
+| Fix the sample conflicts | `python -m app.integrate` |
+| Test the demo API | `python -m app.integrate --execute` |
+| Repair the demo function and save it | `python -m app.integrate --repair-code offline --project lab` |
+| View history (after the row above) | `python -m app.workspace lab --history` |
+| Compare review strategies | `python -m app.benchmark` |
+
+| Option | Works with | Effect |
+| --- | --- | --- |
+| `--json` | `delegate`, `integrate`, `benchmark`, `workspace` | Detailed output |
+| `--max-calls N` | `team`, `delegate`, `route` | Caps agent calls |
+| `--project NAME` | `delegate`, `integrate`, `route` | Saves and reuses work |
+| `--plan` | `route` | Previews the decision |
+| `--plan FILE` | `team` | Loads a plan from a file |
+| `--workers N` | `delegate`, `route` | Runs independent calls at the same time (`delegate` 1 to 8, `route` 1 to 3) |
+
+More in the [command reference](commands.md).
+
+### Sample output
+
+`python -m app.route --draft "Press J."` (self-review, so no final verifier):
+
+```text
+Selected Self-review | literal gap | 12/12 successful training examples. Lowest step ceiling among leaders, up to 3 steps.
+Steps used: 3
+Press J to jump.
+```
+
+`12/12` means self-review succeeded on all 12 saved training examples of this type. It is not a score for your draft.
+
+`python -m app.integrate --repair-code offline --project lab`, first run (shortened):
+
+```text
+Code trial 0 | 4 failed
+Code trial 1 | 0 failed
+Code: passed | offline proposals: 1
+Saved lab v1
+```
+
+### Exit codes
+
+| Command | `0` | `1` | `2` | `3` |
+| --- | --- | --- | --- | --- |
+| `team`, `route`, `integrate` | Success or preview | Unresolved | Invalid input | Key, API, budget or runtime failure |
+| `delegate`, `workspace` | Completed | Not used | Invalid input | Runtime failure |
+| `evaluate`, `benchmark` | Run finished, **not** that every case passed | Not used | Invalid arguments | Runtime failure |
+
+`app.demo` prints `ACCEPTED` or `UNRESOLVED`; do not rely on its exit code, which is `0` even when unresolved.
+
+### Add your own agent
+
+An `Agent` wraps a Python function. Save this as `my_agent.py` in the root and run `python my_agent.py`:
+
+```python
+from app.agent import Agent
+from app.demo import GOAL, critic, verify
+from app.orchestrator import run
+
+def my_writer(goal, previous, feedback):
+    return "Press J to jump." if feedback else "Press J."
+
+history = run(GOAL, Agent("Writer", my_writer).run,
+              Agent("Critic", critic).run, verify)
+for attempt in history:
+    print(attempt.draft, attempt.accepted)
+```
+
+It prints a rejected first draft, then an accepted one. To try another model, call it inside your function.
+
+## Live mode (paid)
+
+> **Privacy:** live mode sends task data to OpenAI. Code repair sends source and failed checks. Do not use sensitive data unless you accept that.
+
+The model is `gpt-6-luna`, set in `app/models.py`. Set `OPENAI_API_KEY` in your environment, or create `.env.local` in the root with this one line:
+
+```text
+OPENAI_API_KEY=your-key
+```
+
+> **Note:** the live commands are untested.
+
+| Task | Command |
+| --- | --- |
+| Hint team, one round | `python -m app.team --provider openai --max-revisions 0 --max-calls 5` |
+| Portfolio delegation | `python -m app.delegate --provider openai` |
+| Demo function repair | `python -m app.integrate --repair-code openai` |
+| Critic comparison | `python -m app.evaluate --live` |
+| Strategy comparison | `python -m app.benchmark --live` |
+
+To send saved project context during delegation, you must also pass `--share-memory`.
+
+Local limits are 6 requests and $0.01 per run, $0.20 per day and $5 per month. They are estimates, not a billing cap. See [costs](03-models.md).
+
+## Results
+
+Offline run on 26 Dec 2026, commit `6ae081f`. **148 of 148 tests passed.**
+
+| Review strategy (60 cases) | Success | Wrongly marked OK | Rewrites (unneeded) |
+| --- | ---: | ---: | ---: |
+| A: writer only | 20 | not reviewed | 0 |
+| B: self-review | 40 | 20 | 20 (0) |
+| C: independent critic | 55 | 5 | 40 (5) |
+| D: critic and verifier | 60 | 0 | 50 (10) |
+
+| Comparison | Baseline | Compared with |
+| --- | --- | --- |
+| [Steps](#router-strategies): total across 24 test cases, always D vs. router (both solved all 24) | 112 | 76 |
+| Critic on development examples (Phase 3 to 4) | 9/18 | 18/18 |
+| Critic on a separate check set (Phase 3 to 4) | 4/8 | 6/8 |
+| 1 vs. 2 workers, 100 ms simulated delay, one run each | 703 ms | 504 ms |
+
+The 18/18 is on public examples used during development, so it does not show how the critic handles new input. To reproduce:
+
+```sh
+python -m unittest -q
+python -m app.benchmark
+python -m app.routing_eval
+python -m app.evaluate
+python -m app.delegate --workers 1 --delay-ms 100
+python -m app.delegate --workers 2 --delay-ms 100
+```
+
+## Code layout
+
+Lessons are in `docs/`, sample inputs in `examples/` and tests in `tests/`.
+
+| File in `app/` | Job |
+| --- | --- |
+| `agent.py`, `registry.py` | Create and track agents |
+| `orchestrator.py` | Run the review loop |
+| `planning.py` | Validate plans |
+| `team.py`, `demo.py` | Hint team and demo |
+| `critic.py`, `evaluate.py` | Review drafts and measure the critic |
+| `models.py`, `usage.py` | OpenAI adapter and spending limits |
+| `benchmark.py`, `benchmark_cases.py` | Compare strategies |
+| `delegation.py`, `delegate.py` | Build and run agent trees |
+| `workspace.py` | Versioned storage |
+| `integration.py`, `integrate.py` | Check contracts and publish |
+| `execution.py`, `user_service.py` | Runtime checks on a test service |
+| `code_repair.py` | Repair one function |
+| `routing.py`, `route.py` | Choose and run a workflow |
+| `routing_eval.py`, `routing_profile.json` | Evaluate the router and store its data |
+
+If you used an earlier branch, `python integrate.py` is now `python -m app.integrate`.
+
+## Reset saved projects
+
+Saved projects affect later runs. Use a new `--project` name for a fresh start, or delete only the project database:
+
+```sh
+rm .originmind/projects.sqlite3        # macOS or Linux
+del .originmind\projects.sqlite3       # Windows Command Prompt (untested)
+```
+
+This erases all saved projects and history. Do not delete the whole `.originmind/` folder: it also holds the spending record used by the local limits.
+
+## Troubleshooting
+
+| Problem | Try |
+| --- | --- |
+| `No module named app` | Run from the repository root |
+| HTTP 401 | Check that the key is valid and not expired |
+| HTTP 429 | Check rate limits and credits |
+| `UNRESOLVED` | Read the failed checks |
+
+## Data and security
+
+Local data stays in `.originmind/`, which Git ignores along with `.env.local`. Never commit API keys.
