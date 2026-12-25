@@ -1,0 +1,8 @@
+{
+  "steps": [
+    {"id": "review", "role": "Critic", "depends_on": ["draft", "check"]},
+    {"id": "check", "role": "Verifier", "depends_on": ["draft"]},
+    {"id": "draft", "role": "Writer", "depends_on": []}
+  ],
+  "max_revisions": 1
+}

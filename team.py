@@ -1,9 +1,13 @@
 """A small offline team for game hints. Run python team.py --help."""
 import argparse
+import json
 import re
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
 
-from orchestrator import run
+from orchestrator import Attempt, run_rounds
+from planning import Limits, offline_planner, validate_plan
 from registry import AgentFactory, Registry
 
 
@@ -28,11 +32,18 @@ class Task:
         return f"Explain how to {self.action} with {self.key} in at most {self.max_chars} character{'s' if self.max_chars != 1 else ''}."
 
 
-def execute(task: Task):
+Planner = Callable[[str, int], dict]
+
+
+def execute(task: Task, *, provider: Planner = offline_planner, limits=Limits(), on_plan=None):
+    """Run a fresh team. The provider can propose data, never executable actions."""
     registry = Registry()
 
-    def plan(goal):
-        return ("Writer", "Critic", "Verifier")
+    def invoke(agent, *args):
+        # Include the running coordinator and planner in the same shared cap.
+        if sum(a.calls for a in registry) >= limits.max_calls:
+            raise RuntimeError("Shared call budget exhausted")
+        return agent.run(*args)
 
     def write(goal, previous, feedback):
         if not feedback:
@@ -55,33 +66,69 @@ def execute(task: Task):
 
     def coordinate(goal):
         planner = factory.create("Planner", parent_id=root.id)
-        writer_role, critic_role, check_role = planner.run(goal)
-        writer = factory.create(writer_role, parent_id=planner.id)
-        critic = factory.create(critic_role, parent_id=writer.id)
-        verifier = factory.create(check_role, parent_id=root.id)
-        return run(goal, writer.run, critic.run, verifier.run, task.max_revisions)
+        proposal = invoke(planner, goal, task.max_revisions)
+        plan = validate_plan(proposal, max_revisions=task.max_revisions, limits=limits)
+        if on_plan is not None:
+            on_plan(plan)
+
+        # Reporting lines stay under local control regardless of execution order.
+        writer = factory.create("Writer", parent_id=planner.id)
+        agents = {
+            "Writer": writer,
+            "Critic": factory.create("Critic", parent_id=writer.id),
+            "Verifier": factory.create("Verifier", parent_id=root.id),
+        }
+
+        def run_round(previous, feedback):
+            results = {}
+            for step in plan.steps:
+                agent = agents[step.role]
+                if step.role == "Writer":
+                    results["Writer"] = invoke(agent, goal, previous, feedback)
+                else:
+                    # Each reviewer sees only the original goal and current draft.
+                    results[step.role] = invoke(agent, goal, results["Writer"])
+            return Attempt(results["Writer"], results["Critic"], results["Verifier"])
+
+        return run_rounds(goal, run_round, plan.max_revisions)
 
     factory = AgentFactory(registry, {
-        "Coordinator": coordinate, "Planner": plan, "Writer": write,
+        "Coordinator": coordinate, "Planner": provider, "Writer": write,
         "Critic": critique, "Verifier": verify,
     })
     root = factory.create("Coordinator")
-    return root.run(task.goal), registry
+    return invoke(root, task.goal), registry
 
 
-def main():
+def show_plan(plan):
+    print("Execution order:", " -> ".join(step.role for step in plan.steps))
+    print(f"Revision limit: {plan.max_revisions} | Maximum calls including setup: {plan.required_calls}")
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--key", default="J")
     parser.add_argument("--action", default="jump")
     parser.add_argument("--max-chars", type=int, default=44)
     parser.add_argument("--max-revisions", type=int, default=2)
-    args = parser.parse_args()
+    parser.add_argument("--max-calls", type=int, default=Limits.max_calls,
+                        help="Shared cap including setup and every possible revision")
+    parser.add_argument("--max-depth", type=int, default=Limits.max_depth,
+                        help="Maximum dependency path length in one round")
+    parser.add_argument("--plan", type=Path, help="Read a planner proposal from a JSON file")
+    args = parser.parse_args(argv)
     try:
-        task = Task(**vars(args))
-    except ValueError as exc:
+        task = Task(args.key, args.action, args.max_chars, args.max_revisions)
+        limits = Limits(args.max_calls, args.max_depth)
+
+        def file_planner(goal, max_revisions):
+            return json.loads(args.plan.read_text(encoding="utf-8-sig"))
+
+        provider = file_planner if args.plan else offline_planner
+        print(task.goal, flush=True)
+        history, registry = execute(task, provider=provider, limits=limits, on_plan=show_plan)
+    except (ValueError, OSError) as exc:
         parser.error(str(exc))
-    print(task.goal)
-    history, registry = execute(task)
     for i, attempt in enumerate(history, 1):
         print(f"{i}. {attempt.draft}")
         for issue in attempt.criticism + attempt.failures:
@@ -89,6 +136,7 @@ def main():
     for agent in registry:
         parent = registry.get(agent.parent_id).role if agent.parent_id else "root"
         print(f"{agent.role} ({parent}) | {agent.state.value} | calls {agent.calls}")
+    print(f"Agent calls used: {sum(a.calls for a in registry)}/{limits.max_calls}")
     print("ACCEPTED" if history[-1].accepted else "UNRESOLVED")
     return 0 if history[-1].accepted else 1
 
