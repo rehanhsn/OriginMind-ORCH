@@ -1,17 +1,30 @@
 # OriginMind-ORCH
 
-Project First is a Python experiment in coordinating a writer, a critic and an independent verifier. It runs offline by default.
+Project First is a Python experiment in how agents divide work, review answers and verify results. It runs offline by default.
 
 - [Phase 1 · Build a reusable Agent](PHASE_1.md) follows a draft through two rounds of review.
 - [Phase 2 · Validate a plan before running it](PHASE_2.md) follows dependencies, rejects cycles and counts calls.
 - [Phase 3 · Connect a real writer and critic](PHASE_3.md) traces a live GPT-6 Luna run, including token usage and cost.
 - [Phase 4 · Check the critic's evidence](PHASE_4.md) follows a correction and compares two critics against labeled examples.
 - [Phase 5 · Compare four strategies](PHASE_5.md) measures how often review helps, how much work it adds and when verification matters.
+- [Phase 6 · Let agents choose their own specialists](PHASE_6.md) follows a project brief down a tree of assignments and back up as a combined answer.
 
 Run from this folder with Python 3.10+ and no external packages.
 
     python demo.py
     python -m unittest -v
+
+## Watch the team change with the goal and budget
+
+    python delegate.py
+    python delegate.py --max-calls 5
+    python delegate.py "Plan the introduction and contact" --json
+
+The default portfolio brief creates five agents, including two grandchildren.
+With five calls available, three agents handle the same brief. Offline mode
+recognizes introduction, contact, project cards and keyboard navigation.
+For other topics, [the live example](PHASE_6.md#one-live-run) lets the model
+name its own roles. Live calls can incur charges. Both modes produce text only.
 
 ## Benchmark four strategies
 
