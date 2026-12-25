@@ -8,6 +8,7 @@ import sqlite3
 import sys
 
 from delegation import normalize
+from integration import checked_spec
 
 
 DATABASE = Path(__file__).resolve().parent / ".originmind" / "projects.sqlite3"
@@ -53,6 +54,8 @@ class Workspace:
 
     def publish(self, base, audience, result):
         """Commit all artifacts together only if no other run has published first."""
+        if result.get("kind") == "interface":
+            checked_spec(result)
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             current, = db.execute("SELECT COALESCE(MAX(version),0) FROM revisions WHERE project=?",
@@ -60,6 +63,11 @@ class Workspace:
             if current != base:
                 raise ValueError(f"Project advanced from v{base} to v{current}. "
                                  "Inspect the latest revision before rerunning.")
+            if current:
+                prior, = db.execute("SELECT result FROM revisions WHERE project=? AND version=?",
+                                    (self.name, current)).fetchone()
+                if json.loads(prior).get("kind") != result.get("kind"):
+                    raise ValueError("Use separate project names for briefs and interfaces")
             db.execute("""INSERT INTO revisions(project,version,audience,provider,goal,result)
                           VALUES(?,?,?,?,?,?)""",
                        (self.name, base + 1, audience, result["provider"],
@@ -71,6 +79,8 @@ class Memory:
     """A read-only view of the previous run, indexed by assignment."""
     def __init__(self, workspace, audience=None):
         self.version, previous, result = workspace.read()
+        if result and result.get("kind") == "interface":
+            raise ValueError("Use integrate.py for an interface project")
         self.audience = audience or previous
         self.provider = result["provider"] if result else None
         self.artifacts = {}
@@ -124,7 +134,9 @@ def main(argv=None):
         if args.json:
             print(json.dumps(result, indent=2))
         else:
-            print(f"{args.project} v{version} | Audience: {audience}")
+            detail = ("Verified interface" if result.get("kind") == "interface"
+                      else f"Audience: {audience}")
+            print(f"{args.project} v{version} | {detail}")
             for node in contributions(result["tree"]):
                 print(f"\n{node['role']} | {node['id']}\n{node['objective']}\n{node['answer']}")
         return 0

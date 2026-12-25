@@ -18,6 +18,8 @@ Phase 7 branch: feature/phase-7-parallel, based on feature/phase-6-delegation. S
 
 Phase 8 branch: feature/phase-8-workspace, based on feature/phase-7-parallel. See [the workspace guide](PHASE_8.md).
 
+Phase 9 branch: feature/phase-9-verification, based on feature/phase-8-workspace. See [the integration guide](PHASE_9.md).
+
 ## Working agreement
 
 Rehan is learning engineering by building a multi-agent platform. Keep working code, tests and explanations together in this private repository. Proceed with routine engineering decisions without quizzes or repeated confirmations. Summarize decisions and unresolved limits. Keep secrets out of Git. Check the current branch and remote before editing. The original Windows workspace and GitHub were committed independently via the connector. Compare files or use a fresh clone instead of force-pushing.
@@ -71,8 +73,17 @@ Use `python workspace.py NAME --history` to inspect revisions. Keep stored
 content local by default. Live projects require explicit `--share-memory`.
 The adapter tests simulate network calls.
 
+## Phase 9 interface verification
+
+`python integrate.py` runs a local verifier and scoped specialist edits on
+JSON proposals. Named interface projects use Phase 8 storage and retain prior
+rules unless explicitly changed. Keep them separate from free-text briefs.
+Missing authority on disputed fields blocks publication. Recheck the actual
+contributions at the storage boundary. Tests cover ambiguous decisions,
+incorrect edits and failed publication.
+
 ## Next milestones
 
 1. Compare a verification-only path with independent review on new tasks to isolate the value of the critic.
 2. Evaluate the impact of unused branch capacity and compare matched workloads. Preserve the fixed benchmarks as regression checks.
-3. Explore verification of combined artifacts against project decisions before publication. Then consider strategy selection and a progress timeline.
+3. Exercise verified contracts against executable components. Then consider strategy selection and a progress timeline.
