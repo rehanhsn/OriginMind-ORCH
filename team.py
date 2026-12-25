@@ -40,6 +40,11 @@ class Task:
 Planner = Callable[[str, int], dict]
 
 
+def offline_revision(task, previous):
+    """Use the same scripted correction in the demo and the benchmark."""
+    return next((hint for hint in feasible_hints(task) if hint != previous), formats(task)[1])
+
+
 def execute(task: Task, *, provider: Planner = offline_planner, limits=Limits(), on_plan=None,
             roles=None, initial_draft=None):
     """Run a fresh team. The provider can propose data, never executable actions."""
@@ -66,7 +71,7 @@ def execute(task: Task, *, provider: Planner = offline_planner, limits=Limits(),
             return roles.write(goal, previous, feedback)
         if not feedback:
             return f"Press {task.key}."
-        return next((hint for hint in options if hint != previous), formats(task)[1])
+        return offline_revision(task, previous)
 
     def critique(goal, draft):
         return review_hint(task, draft)
