@@ -11,11 +11,23 @@ Project First is a Python experiment in how agents divide work, review answers a
 - [Phase 7 · Run independent agents in parallel](PHASE_7.md) compares elapsed time, shared limits and ordered results.
 - [Phase 8 · Share project memory and artifacts](PHASE_8.md) tracks a contribution across different teams and project revisions.
 - [Phase 9 · Verify integration and resolve conflicts](PHASE_9.md) compares API and database proposals, assigns corrections and checks the combined result.
+- [Phase 10 · Execute integration tests and repair failures](PHASE_10.md) runs a client against a local HTTP API and SQLite, then retests targeted fixes.
 
 Run from this folder with Python 3.10+ and no external packages.
 
     python demo.py
     python -m unittest -v
+
+## Watch a passing contract fail during execution
+
+    python integrate.py --execute --max-repairs 0
+    python integrate.py --execute
+    python integrate.py --execute --project users-lab --json
+
+The first run deliberately exits 1. The second repairs two settings and
+repeats all six checks. The third stores the evidence and working settings
+in a named project. These commands use a temporary loopback HTTP server,
+synthetic user IDs and an in-memory SQLite database. No API key is needed.
 
 ## Catch a disagreement between specialists
 
