@@ -1,9 +1,8 @@
 # OriginMind
 
 OriginMind is a Python project for learning how agents divide work, review
-each other's answers and test the result. The latest completed example
-repairs a small Python function and checks it against a local HTTP API and
-SQLite database.
+each other's answers and test the result. Its offline router chooses a workflow
+for a control hint, portfolio brief or user API exercise and explains the choice.
 
 [Quick start](#quick-start) · [Learning path](#learning-path) · [All commands](docs/commands.md) · [Project notes](docs/notes.md)
 
@@ -11,6 +10,16 @@ SQLite database.
 
 Use Python 3.10 or newer. Run these commands from the repository root.
 The examples below use the standard library and need no API key.
+
+**Try the router.** Preview a decision, then run the selected strategy.
+
+```sh
+python -m app.route --draft "Press J twice to jump." --plan
+python -m app.route --draft "Press J twice to jump."
+```
+
+[Phase 12](docs/12-routing.md) explains the benchmark comparison and how
+to route project work using saved decisions and worker limits.
 
 **Start with one agent.** Watch a writer revise a hint after a reviewer
 points out what is missing.
@@ -62,6 +71,7 @@ python -m unittest -q
 | 09 | [Verification](docs/09-verification.md) | A check for conflicting interfaces |
 | 10 | [Execution](docs/10-execution.md) | A local API and database test |
 | 11 | [Code repair](docs/11-repair.md) | A Python fix tested before saving |
+| 12 | [Routing](docs/12-routing.md) | A strategy selector with explanations and an offline evaluation |
 
 ## Local data and optional live runs
 

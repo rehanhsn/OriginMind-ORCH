@@ -2,6 +2,18 @@
 
 Run these from the repository root with Python 3.10 or newer.
 
+## Choose a workflow
+
+    python -m app.route --draft "Press J." --plan
+    python -m app.route "Plan introduction and contact" --workers 2
+    python -m app.route "Verify API contract" --static-only
+    python -m app.route "Test API"
+    python -m app.route "Repair client extractor"
+    python -m app.routing_eval
+
+Add `--plan` to any `app.route` command to preview the decision as JSON.
+See [Phase 12](12-routing.md) for supported goals and budgets.
+
 ## Repair the client extractor
 
     python -m app.integrate --repair-code offline --project extractor-lab

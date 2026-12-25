@@ -3,10 +3,11 @@ import json
 from pathlib import Path
 import re
 
-from benchmark import STRATEGIES, self_check
-from critic import feasible_hints, review_hint, verify_hint
-from delegate import TOPICS
-from team import offline_revision
+from app.benchmark import STRATEGIES, self_check
+from app.critic import feasible_hints, review_hint, verify_hint
+from app.delegate import TOPICS
+from app.delegation import normalize
+from app.team import offline_revision
 
 
 PROFILE = Path(__file__).with_name("routing_profile.json")
@@ -42,10 +43,12 @@ def hint_plan(task, draft, *, max_steps=5, profile=None):
     if CEILING[selected] > max_steps:
         raise ValueError(f"{group} needs up to {CEILING[selected]} steps for "
                          f"{STRATEGIES[selected]}. Budget is {max_steps}")
-    return dict(strategy=selected, label=STRATEGIES[selected], group=group,
+    return dict(domain="hint", strategy=selected, label=STRATEGIES[selected], group=group,
                 reason=f"{group} | {best}/{stats['cases']} successful training examples. "
                        f"Lowest step ceiling among leaders, up to {CEILING[selected]} steps.",
-                alternatives=stats["wins"], ceiling=CEILING[selected])
+                alternatives={s: dict(name=STRATEGIES[s], successes=stats["wins"][s],
+                                      max_steps=CEILING[s]) for s in STRATEGIES},
+                ceiling=CEILING[selected])
 
 
 def run_hint(task, draft, strategy):
@@ -98,12 +101,16 @@ def workflow(goal, *, workers=2, max_calls=12, prior=None, static_only=False):
             parts = parts.replace(topic, "TOPIC")
         if not re.fullmatch(r"(?:an? )?TOPIC(?:(?:, |,? and )(?:an? )?TOPIC)*", parts):
             raise ValueError("Use 'Plan' followed by supported portfolio topics only")
+        if (prior and prior.get("provider") == "offline"
+                and normalize(prior["tree"]["objective"]) == normalize(goal)):
+            return dict(domain="portfolio", strategy="reuse", max_calls=0,
+                        reason="The previous offline brief matches the goal and audience.")
         solo = len(topics) == 1 or max_calls < 4
         mode = "solo" if solo else ("parallel" if workers > 1 else "sequential")
         reason = f"{len(topics)} portfolio topic(s), {max_calls} calls available. "
         reason += ("One topic or too few calls for two children and synthesis." if solo
                    else f"Independent assignments with {workers} available worker(s).")
-        return dict(strategy=mode, reason=reason, workers=1 if solo else workers,
+        return dict(domain="portfolio", strategy=mode, reason=reason, workers=1 if solo else workers,
                     max_calls=1 if solo else max_calls)
     requested = next((s for s, pattern in REQUESTS.items() if re.fullmatch(pattern, text)), None)
     if not requested:
@@ -125,4 +132,5 @@ def workflow(goal, *, workers=2, max_calls=12, prior=None, static_only=False):
               "Verify the extractor after contract and runtime checks.")[level]
     if requested != STAGES[level]:
         reason += " The saved revision requires these additional checks."
-    return dict(strategy=STAGES[level], reason=reason, workers=workers, replay=replay)
+    return dict(domain="interface", strategy=STAGES[level], reason=reason, workers=workers,
+                replay=replay)

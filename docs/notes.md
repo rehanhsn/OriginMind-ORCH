@@ -24,6 +24,8 @@ Phase 10 branch: feature/phase-10-execution, based on feature/phase-9-verificati
 
 Phase 11 branch: feature/phase-11-code-repair, based on feature/phase-10-execution. See [the repair guide](11-repair.md).
 
+Phase 12 branch: feature/phase-12-routing, updated to the organized main layout. See [the routing guide](12-routing.md).
+
 ## Working agreement
 
 Rehan is learning engineering by building a multi-agent platform. Keep working code, tests and explanations together in this private repository. Proceed with routine engineering decisions without quizzes or repeated confirmations. Summarize decisions and unresolved limits. Keep secrets out of Git. Check the current branch and remote before editing. The original Windows workspace and GitHub were committed independently via the connector. Compare files or use a fresh clone instead of force-pushing.
@@ -104,8 +106,15 @@ Python isolated mode alone cannot contain arbitrary code. Revalidate saved
 source before each execution. Published projects automatically replay the
 accepted function without a paid request. Tests use simulated model replies.
 
+## Phase 12 routing
+
+`python -m app.route` selects an offline workflow. Keep preview mode read-only
+and preserve stronger project checks. Regenerate the hint profile with
+`python -m app.routing_eval --refresh` after intentional changes to the
+training examples or review policy. Run the parity tests against Phase 5.
+
 ## Next milestones
 
 1. Compare a verification-only path with independent review on new tasks to isolate the value of the critic.
 2. Evaluate the impact of unused branch capacity and compare matched workloads. Preserve the fixed benchmarks as regression checks.
-3. Extend execution coverage to more application behaviors and consider strategy selection and a progress timeline.
+3. Evaluate routing on fresh task patterns and consider a progress timeline.
