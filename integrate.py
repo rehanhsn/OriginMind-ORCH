@@ -75,7 +75,7 @@ def explain(result):
         print("No revision published.")
 
 
-def main(argv=None):
+def main(argv=None, *, static_only=False):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", help="Read and save a named interface project")
     parser.add_argument("--spec", type=Path, help="Use an explicit JSON contract and proposals")
@@ -114,6 +114,8 @@ def main(argv=None):
         result = integrate(spec, max_revisions=args.max_revisions, workers=args.workers)
         verified = result["status"] == "verified"
         saved = prior.get("execution") if prior else None
+        if static_only and (args.execute or args.runtime or saved or args.repair_code):
+            raise ValueError("Static-only mode blocks execution")
         if verified and (args.execute or args.runtime or saved or args.repair_code):
             if saved and not args.runtime:
                 settings = saved["settings"]

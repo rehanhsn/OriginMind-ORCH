@@ -24,11 +24,14 @@ def contributions(node):
 
 
 class Workspace:
-    def __init__(self, name, path=None):
+    def __init__(self, name, path=None, *, inspect_only=False):
         if not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", name):
             raise ValueError("Use 1-64 letters, digits, underscores or hyphens for the project")
         self.name = name
         self.path = path or DATABASE
+        self.inspect_only = inspect_only
+        if inspect_only:
+            return
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(self.path)) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS revisions (
@@ -44,7 +47,10 @@ class Workspace:
                    WHERE project=? ORDER BY version""", (self.name,))]
 
     def read(self, version=None):
-        with closing(sqlite3.connect(self.path)) as db:
+        if self.inspect_only and not self.path.exists():
+            return 0, "general", None
+        target = self.path.resolve().as_uri() + "?mode=ro" if self.inspect_only else self.path
+        with closing(sqlite3.connect(target, uri=self.inspect_only)) as db:
             row = db.execute("""SELECT version, audience, result FROM revisions
                 WHERE project=? AND (? IS NULL OR version=?) ORDER BY version DESC LIMIT 1""",
                              (self.name, version, version)).fetchone()
@@ -56,6 +62,8 @@ class Workspace:
 
     def publish(self, base, audience, result):
         """Commit all artifacts together only if no other run has published first."""
+        if self.inspect_only:
+            raise ValueError("Inspection does not publish revisions")
         if "execution" in result:
             verify_execution(result)
         elif result.get("kind") == "interface":
