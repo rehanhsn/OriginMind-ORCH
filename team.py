@@ -1,14 +1,18 @@
-"""A small offline team for game hints. Run python team.py --help."""
+"""A game hint team. Offline by default. Run python team.py --help."""
 import argparse
 import json
 import re
+import sqlite3
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+from models import MODEL, OpenAIRoles, load_key
 from orchestrator import Attempt, run_rounds
 from planning import Limits, offline_planner, validate_plan
 from registry import AgentFactory, Registry
+from usage import ModelError
 
 
 @dataclass(frozen=True)
@@ -35,7 +39,8 @@ class Task:
 Planner = Callable[[str, int], dict]
 
 
-def execute(task: Task, *, provider: Planner = offline_planner, limits=Limits(), on_plan=None):
+def execute(task: Task, *, provider: Planner = offline_planner, limits=Limits(), on_plan=None,
+            roles=None):
     """Run a fresh team. The provider can propose data, never executable actions."""
     registry = Registry()
 
@@ -62,12 +67,18 @@ def execute(task: Task, *, provider: Planner = offline_planner, limits=Limits(),
             errors.append(f"Use key {task.key}.")
         if len(draft) > task.max_chars:
             errors.append("Shorten the hint.")
+        if roles is not None and draft not in (
+            f"Press {task.key} to {task.action}.", f"{task.key}: {task.action}"
+        ):
+            errors.append(f"Use 'Press {task.key} to {task.action}.' or '{task.key}: {task.action}'.")
         return tuple(errors)
 
     def coordinate(goal):
         planner = factory.create("Planner", parent_id=root.id)
         proposal = invoke(planner, goal, task.max_revisions)
         plan = validate_plan(proposal, max_revisions=task.max_revisions, limits=limits)
+        if roles is not None and 2 * (1 + plan.max_revisions) > roles.meter.budget.requests:
+            raise ModelError("Plan exceeds the live request limit. Reduce the revision count.")
         if on_plan is not None:
             on_plan(plan)
 
@@ -93,8 +104,9 @@ def execute(task: Task, *, provider: Planner = offline_planner, limits=Limits(),
         return run_rounds(goal, run_round, plan.max_revisions)
 
     factory = AgentFactory(registry, {
-        "Coordinator": coordinate, "Planner": provider, "Writer": write,
-        "Critic": critique, "Verifier": verify,
+        "Coordinator": coordinate, "Planner": provider,
+        "Writer": roles.write if roles is not None else write,
+        "Critic": roles.critique if roles is not None else critique, "Verifier": verify,
     })
     root = factory.create("Coordinator")
     return invoke(root, task.goal), registry
@@ -116,7 +128,10 @@ def main(argv=None):
     parser.add_argument("--max-depth", type=int, default=Limits.max_depth,
                         help="Maximum dependency path length in one round")
     parser.add_argument("--plan", type=Path, help="Read a planner proposal from a JSON file")
+    parser.add_argument("--provider", choices=("offline", "openai"), default="offline",
+                        help="Writer and critic provider. OpenAI sends data and can incur charges.")
     args = parser.parse_args(argv)
+    roles = None
     try:
         task = Task(args.key, args.action, args.max_chars, args.max_revisions)
         limits = Limits(args.max_calls, args.max_depth)
@@ -125,10 +140,21 @@ def main(argv=None):
             return json.loads(args.plan.read_text(encoding="utf-8-sig"))
 
         provider = file_planner if args.plan else offline_planner
+        if args.provider == "openai":
+            roles = OpenAIRoles(load_key())
+            print(f"Live writer and critic: {MODEL}")
         print(task.goal, flush=True)
-        history, registry = execute(task, provider=provider, limits=limits, on_plan=show_plan)
+        history, registry = execute(task, provider=provider, limits=limits,
+                                    on_plan=show_plan, roles=roles)
+    except (ModelError, sqlite3.Error) as exc:
+        message = str(exc) if isinstance(exc, ModelError) else "Local usage ledger unavailable."
+        print(f"Stopped: {message}", file=sys.stderr)
+        return 3
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
+    finally:
+        if roles is not None:
+            print(roles.meter.summary(), flush=True)
     for i, attempt in enumerate(history, 1):
         print(f"{i}. {attempt.draft}")
         for issue in attempt.criticism + attempt.failures:
