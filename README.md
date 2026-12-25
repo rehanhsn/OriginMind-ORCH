@@ -1,19 +1,131 @@
-# First Orchestrator
+# OriginMind-ORCH
 
-Start with [Phase 1: Build a reusable Agent](PHASE_1.md). Can a reviewer catch a bad game hint and get it fixed?
+Project First is a Python experiment in how agents divide work, review answers and verify results. It runs offline by default.
+
+- [Phase 1 · Build a reusable Agent](PHASE_1.md) follows a draft through two rounds of review.
+- [Phase 2 · Validate a plan before running it](PHASE_2.md) follows dependencies, rejects cycles and counts calls.
+- [Phase 3 · Connect a real writer and critic](PHASE_3.md) traces a live GPT-6 Luna run, including token usage and cost.
+- [Phase 4 · Check the critic's evidence](PHASE_4.md) follows a correction and compares two critics against labeled examples.
+- [Phase 5 · Compare four strategies](PHASE_5.md) measures how often review helps, how much work it adds and when verification matters.
+- [Phase 6 · Let agents choose their own specialists](PHASE_6.md) follows a project brief down a tree of assignments and back up as a combined answer.
+- [Phase 7 · Run independent agents in parallel](PHASE_7.md) compares elapsed time, shared limits and ordered results.
+- [Phase 8 · Share project memory and artifacts](PHASE_8.md) tracks a contribution across different teams and project revisions.
+- [Phase 9 · Verify integration and resolve conflicts](PHASE_9.md) compares API and database proposals, assigns corrections and checks the combined result.
+- [Phase 10 · Execute integration tests and repair failures](PHASE_10.md) runs a client against a local HTTP API and SQLite, then retests targeted fixes.
 
 Run from this folder with Python 3.10+ and no external packages.
 
     python demo.py
     python -m unittest -v
 
-## Run the five-role team
+## Watch a passing contract fail during execution
+
+    python integrate.py --execute --max-repairs 0
+    python integrate.py --execute
+    python integrate.py --execute --project users-lab --json
+
+The first run deliberately exits 1. The second repairs two settings and
+repeats all six checks. The third stores the evidence and working settings
+in a named project. These commands use a temporary loopback HTTP server,
+synthetic user IDs and an in-memory SQLite database. No API key is needed.
+
+## Catch a disagreement between specialists
+
+    python integrate.py
+    python integrate.py --spec examples/ambiguous.json
+    python integrate.py --spec examples/ambiguous.json --id-field user_id
+
+The first command corrects three interface fields. The second deliberately
+stops with exit 1 because the ID naming rule is missing. The third supplies
+the decision and verifies the correction. Use `--project users` to save a
+verified revision. This offline example checks structured proposals only.
+
+## Reuse a specialist's work in a later run
+
+    python delegate.py --project portfolio --audience recruiters --workers 2
+    python delegate.py --project portfolio "Plan the introduction and contact"
+    python workspace.py portfolio --history
+    python workspace.py portfolio --version 1
+
+Watch the copywriter reuse the content designer's introduction. Named projects
+save goals and answers locally in plain text inside an ignored SQLite database.
+Without `--project`, runs remain independent. [Read the workspace guide](PHASE_8.md)
+for audience changes, individual artifacts, conflicts and optional live use.
+
+## Compare sequential and parallel work
+
+    python delegate.py --workers 1 --delay-ms 100
+    python delegate.py --workers 2 --delay-ms 100
+
+Both commands run offline. Each call simulates 100 ms of waiting. Compare
+the elapsed time and peak active calls printed below the tree. One worker
+is the default. Remove the delay to run without simulated waiting.
+
+## Watch the team change with the goal and budget
+
+    python delegate.py
+    python delegate.py --max-calls 5
+    python delegate.py "Plan the introduction and contact" --json
+
+The default portfolio brief creates five agents, including two grandchildren.
+With five calls available, three agents handle the same brief. Offline mode
+recognizes introduction, contact, project cards and keyboard navigation.
+For other topics, [the live example](PHASE_6.md#one-live-run) lets the model
+name its own roles. Live calls can incur charges. Both modes produce text only.
+
+## Benchmark four strategies
+
+    python benchmark.py
+    python benchmark.py --case extra-step-F
+    python benchmark.py --json
+
+Compare a worker alone, self-review, independent review and independent review
+with verification. The full offline run replays 60 first drafts for 240 paired
+results. Inspect one case to see what feedback changed the answer.
+The [Phase 5 results](PHASE_5.md) separate scripted scores from the live sample.
+
+## Review a draft and measure results
+
+    python team.py --draft "Press J or K to jump."
+    python evaluate.py
+
+The offline critic flags the extra key and suggests a replacement. The writer
+revises the hint and both reviewers check it again. The evaluation compares
+critic decisions separately from the shared verifier's formatting rules.
+Both commands work without credentials.
+
+## Run the five-role team offline
 
     python team.py --key Space --action "move left" --max-chars 16
 
 The planner requests a writer, a critic and an independent verifier. The coordinator creates them using the registry. The first draft omits the action. The revised hint fits exactly. Use --max-chars 1 to see an unresolved result (exit 1). Invalid arguments exit 2. Accepted runs exit 0.
 
+## Try two different plans
+
+    python team.py --plan examples/verify-first.json --max-calls 8
+    python team.py --plan examples/cycle.json
+
+The first plan lists the writer last. Dependencies put it first at execution time.
+The second plan deliberately fails with exit 2 because its reviewers wait on each other.
+The team reserves enough capacity for all proposed rounds before creating the writer.
+The default cap is 20 agent calls. Use `python team.py --help` for the other limits.
+
 See [the project handoff](HANDOFF.md) for current scope and design decisions.
+
+## Optional live mode
+
+With an authorized OpenAI API key in the environment or the ignored `.env.local`,
+this command sends the game hint task to OpenAI and may incur charges.
+
+    python team.py --provider openai --max-revisions 0 --max-calls 5
+
+The writer and critic each make one request. Planning, verification and
+retry decisions stay local. [Read the cost controls](PHASE_3.md) before enabling
+revisions. API or local budget failures stop the run with exit 3. The optional
+`python evaluate.py --live` compares two critic prompts on three cases and
+can use six paid requests.
+For one live four-strategy comparison, `python benchmark.py --live` generates
+a new first draft, reuses identical work and permits at most six paid requests.
 
 ## Read the code in this order
 
@@ -29,11 +141,8 @@ Change the revised hint to "Press K to jump." Predict the outcome, run the demo 
 
 ## Next milestones
 
-- Validate proposed task dependencies and shared budgets.
-
-- Replace the scripted worker and critic with separate model calls. Validate structured replies and record cost per run.
-- Compare worker-only and reviewed answers on the same held-out tasks.
-- Let a planner propose roles and task dependencies. Reject cycles and enforce a shared budget before starting children.
+- Test whether a planner can choose the least expensive strategy that satisfies each task.
+- Expand beyond the three required steps once we can measure how different teams perform.
 - Expose the recorded attempts through FastAPI and display them in a React timeline.
 
 Keep credentials outside Git. Review staged changes with git diff --cached before committing.
