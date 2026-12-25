@@ -8,6 +8,7 @@ import sqlite3
 import sys
 
 from delegation import normalize
+from execution import verify_execution
 from integration import checked_spec
 
 
@@ -54,7 +55,9 @@ class Workspace:
 
     def publish(self, base, audience, result):
         """Commit all artifacts together only if no other run has published first."""
-        if result.get("kind") == "interface":
+        if "execution" in result:
+            verify_execution(result)
+        elif result.get("kind") == "interface":
             checked_spec(result)
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
@@ -66,7 +69,10 @@ class Workspace:
             if current:
                 prior, = db.execute("SELECT result FROM revisions WHERE project=? AND version=?",
                                     (self.name, current)).fetchone()
-                if json.loads(prior).get("kind") != result.get("kind"):
+                previous = json.loads(prior)
+                if "execution" in previous and "execution" not in result:
+                    raise ValueError("This project requires execution tests")
+                if previous.get("kind") != result.get("kind"):
                     raise ValueError("Use separate project names for briefs and interfaces")
             db.execute("""INSERT INTO revisions(project,version,audience,provider,goal,result)
                           VALUES(?,?,?,?,?,?)""",
@@ -137,6 +143,9 @@ def main(argv=None):
             detail = ("Verified interface" if result.get("kind") == "interface"
                       else f"Audience: {audience}")
             print(f"{args.project} v{version} | {detail}")
+            if "execution" in result:
+                report = result["execution"]
+                print(f"Execution: {report['status']} | Test runs: {len(report['runs'])}")
             for node in contributions(result["tree"]):
                 print(f"\n{node['role']} | {node['id']}\n{node['objective']}\n{node['answer']}")
         return 0

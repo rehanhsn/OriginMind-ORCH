@@ -20,6 +20,8 @@ Phase 8 branch: feature/phase-8-workspace, based on feature/phase-7-parallel. Se
 
 Phase 9 branch: feature/phase-9-verification, based on feature/phase-8-workspace. See [the integration guide](PHASE_9.md).
 
+Phase 10 branch: feature/phase-10-execution, based on feature/phase-9-verification. See [the execution guide](PHASE_10.md).
+
 ## Working agreement
 
 Rehan is learning engineering by building a multi-agent platform. Keep working code, tests and explanations together in this private repository. Proceed with routine engineering decisions without quizzes or repeated confirmations. Summarize decisions and unresolved limits. Keep secrets out of Git. Check the current branch and remote before editing. The original Windows workspace and GitHub were committed independently via the connector. Compare files or use a fresh clone instead of force-pushing.
@@ -82,8 +84,17 @@ Missing authority on disputed fields blocks publication. Recheck the actual
 contributions at the storage boundary. Tests cover ambiguous decisions,
 incorrect edits and failed publication.
 
+## Phase 10 executable integration
+
+`python integrate.py --execute` adds six runtime checks after contract
+verification. The trusted demo uses loopback HTTP and in-memory SQLite.
+Only approved JSON settings can change. Execution-enabled revisions keep
+their tests on subsequent runs. Workspace publication repeats the suite
+before obtaining the write lock. Keep the runtime and contract budgets
+separate. Run `python -m unittest -v test_execution` for failure cases.
+
 ## Next milestones
 
 1. Compare a verification-only path with independent review on new tasks to isolate the value of the critic.
 2. Evaluate the impact of unused branch capacity and compare matched workloads. Preserve the fixed benchmarks as regression checks.
-3. Exercise verified contracts against executable components. Then consider strategy selection and a progress timeline.
+3. Extend execution coverage to more application behaviors and consider strategy selection and a progress timeline.

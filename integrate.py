@@ -1,15 +1,18 @@
 """Verify a shared interface and publish only compatible contributions."""
 import argparse
+from http.client import HTTPException
 import json
 from pathlib import Path
 import sqlite3
 import sys
 
+from execution import execute
 from integration import checked_spec, integrate, validate_spec
 from workspace import Workspace
 
 
 EXAMPLE = Path(__file__).with_name("examples") / "users.json"
+RUNTIME = EXAMPLE.with_name("runtime.json")
 
 
 def unique_object(pairs):
@@ -30,7 +33,23 @@ def explain(result):
                 print(f"    Decision needed. Set requirements.{item['field']}.")
             else:
                 print(f"    Required {item['expected']} | Responsible: {', '.join(item['owners'])}")
-    print(f"Result: {result['status']} | Agent calls: {result['calls']}")
+    print(f"Contract: {result['status']} | Agent calls: {result['calls']}")
+    if "execution" in result:
+        report = result["execution"]
+        for index, run in enumerate(report["runs"], 1):
+            print(f"Test run {index}")
+            for check in run["checks"]:
+                if check["passed"]:
+                    print(f"  PASS {check['name']}")
+                else:
+                    print(f"  FAIL {check['name']} | expected {check['expected']}, "
+                          f"observed {check['actual']}")
+            for owner, fix in run["repairs"].items():
+                print(f"  Repair assigned to {owner}: {fix}")
+        print(f"Execution: {report['status']} | Agent calls: {sum(report['calls'].values())}")
+        if report["status"] != "passed":
+            print("No revision published.")
+            return
     if result["status"] == "verified":
         print(f"Combined contract: {result['tree']['answer']}")
         if "project" in result:
@@ -46,6 +65,10 @@ def main(argv=None):
     parser.add_argument("--max-revisions", type=int, default=1)
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--execute", action="store_true", help="Test the local HTTP and SQLite app")
+    parser.add_argument("--runtime", type=Path, help="Use these JSON component settings and execute")
+    parser.add_argument("--max-repairs", type=int, choices=(0, 1, 2), default=1,
+                        help="Runtime repair rounds after the initial test")
     parser.add_argument("--endpoint", help="Set a new required API path")
     parser.add_argument("--id-field", help="Set the required shared identifier name")
     parser.add_argument("--id-type", choices=("integer", "string", "uuid"))
@@ -69,6 +92,17 @@ def main(argv=None):
                 spec["requirements"][key] = getattr(args, key)
         result = integrate(spec, max_revisions=args.max_revisions, workers=args.workers)
         verified = result["status"] == "verified"
+        saved = prior.get("execution") if prior else None
+        if verified and (args.execute or args.runtime or saved):
+            if saved and not args.runtime:
+                settings = saved["settings"]
+            else:
+                settings = json.loads((args.runtime or RUNTIME).read_text(encoding="utf-8-sig"),
+                                      object_pairs_hook=unique_object)
+            report = execute(result, settings, max_repairs=args.max_repairs, workers=args.workers)
+            result["execution"] = report
+            verified = report["status"] == "passed"
+            result["accepted"] = verified
         if project and verified:
             result["project"] = dict(name=project.name, version=base + 1)
             project.publish(base, audience, result)
@@ -80,8 +114,9 @@ def main(argv=None):
     except ValueError as exc:
         print(f"Stopped: {exc}", file=sys.stderr)
         return 2
-    except (OSError, sqlite3.Error):
-        print("Could not read the specification or access project storage.", file=sys.stderr)
+    except (OSError, sqlite3.Error, HTTPException) as exc:
+        print(f"Local file, database or HTTP operation failed ({type(exc).__name__}).",
+              file=sys.stderr)
         return 3
 
 

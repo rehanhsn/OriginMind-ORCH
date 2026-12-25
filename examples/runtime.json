@@ -1,0 +1,5 @@
+{
+  "Frontend": {"read_key": "users"},
+  "Backend": {"write_key": "items"},
+  "Database": {"order": "desc"}
+}
