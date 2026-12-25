@@ -1,0 +1,23 @@
+# Roadmap
+
+These are plans, not current features.
+
+## Next milestones
+
+1. Compare verification alone with independent review on new tasks.
+2. Measure the effect of unused branch capacity on matched workloads, keeping the current benchmarks as regression checks.
+3. Test routing on new task patterns and consider a progress timeline.
+
+## Direction
+
+- A coordinator that chooses strategy, model and roles for each goal.
+- Workers that request specialists within limits.
+- Critics that challenge an approach before expensive work and review results with concrete evidence and fixes.
+- Independent checks that can veto approval.
+- Saved history, capped retries, stall detection and honest reporting of uncertainty.
+
+The long-term aim is results verified for the user within time, cost and permission limits.
+
+## Any model
+
+Run with any model through one interface, test each the same way and publish accuracy, speed and cost, including a comparison on new tasks. Equal performance cannot be promised.
