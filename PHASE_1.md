@@ -83,4 +83,11 @@ The second identical answer triggers the loop's stop condition. Type exit() to l
 - Which object owns the call count? Where is the revision limit enforced?
 - Find the replacement-writer example in [test_agent.py](test_agent.py). Add a test where the writer returns the wrong key twice. Assert that the run stops and the last attempt fails.
 
-Next, design a structured task with explicit constraints so the same worker can handle a different key and action without editing its source.
+## 6. Follow the five-role team
+
+Run python team.py and open [team.py](team.py). Task stores the key, action, character limit and revision limit in one immutable object. Its goal property turns those fields into a sentence. Try changing them through the command line.
+
+- In [agent.py](agent.py), each instance has a unique ID and optional parent ID. A run moves from ready to running to completed or failed. Failed agents can retry. Re-entering a running agent raises an error.
+- In [registry.py](registry.py), get finds one agent by ID and children lists direct reports. A parent must already exist. The default limits are eight agents, three children per agent and depth three with a root at zero.
+- AgentFactory maps trusted role names to functions. The role list in plan is scripted. Each execution creates a fresh registry.
+- In [test_team.py](test_team.py), follow test_state_and_retry and test_impossible_length. The first checks whether code ran successfully. The second checks whether its output satisfied the user.
