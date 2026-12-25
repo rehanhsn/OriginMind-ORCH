@@ -1,7 +1,8 @@
 # Project First | Codex handoff
 
-Repository: https://github.com/rehanhsn/first-orchestrator
-Phase 1 branch: feature/core-agent. Review: https://github.com/rehanhsn/first-orchestrator/pull/1.
+Repository: https://github.com/rehanhsn/OriginMind-ORCH
+
+Phase 1 was merged into main from feature/core-agent in [pull request #1](https://github.com/rehanhsn/OriginMind-ORCH/pull/1).
 
 Phase 2 branch: feature/phase-2-planning, based on feature/core-agent. See [the Phase 2 guide](PHASE_2.md).
 
