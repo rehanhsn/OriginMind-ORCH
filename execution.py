@@ -28,9 +28,10 @@ def validate_settings(settings):
             raise ValueError(f"Invalid {role} runtime setting. Choose {key} from {choices}")
 
 
-def run_suite(goal, spec, settings):
+def run_suite(goal, spec, settings, *, decoder=None):
     """Observe each layer independently so downstream symptoms do not assign blame."""
     validate_settings(settings)
+    decoder = decoder or decode
     front, back, store = (spec["artifacts"][r] for r in ("Frontend", "Backend", "Database"))
     expected = list(SAMPLES[store["id_type"]])
     checks = []
@@ -46,13 +47,13 @@ def run_suite(goal, spec, settings):
         field = front["id_field"]
         key = settings["Frontend"]["read_key"]
         reference = {"users": [{field: value} for value in expected]}
-        check("Client reads known response", expected, decode(reference, key, field), "Frontend")
+        check("Client reads known response", expected, decoder(reference, key, field), "Frontend")
         with serve(db, back, settings) as port:
             status, body = fetch(port, front["endpoint"])
             check("GET user list", 200, status)
             check("API collection key", ["users"], sorted(body) if isinstance(body, dict) else None,
                   "Backend")
-            check("Client receives ordered IDs", expected, decode(body, key, field))
+            check("Client receives ordered IDs", expected, decoder(body, key, field))
             missing, _ = fetch(port, front["endpoint"] + "/missing")
             check("Unknown route", 404, missing)
     return checks

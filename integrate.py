@@ -6,7 +6,10 @@ from pathlib import Path
 import sqlite3
 import sys
 
+from code_repair import BROKEN, CodeWriter, offline, repair
 from execution import execute
+from models import load_key
+from usage import ModelError
 from integration import checked_spec, integrate, validate_spec
 from workspace import Workspace
 
@@ -50,6 +53,20 @@ def explain(result):
         if report["status"] != "passed":
             print("No revision published.")
             return
+    if "code_repair" in result:
+        code = result["code_repair"]
+        for index, attempt in enumerate(code["attempts"]):
+            if "rejected" in attempt:
+                print(f"Rejected before execution: {attempt['rejected']}")
+                continue
+            failures = [c for c in attempt["checks"] if not c["passed"]]
+            print(f"Code trial {index} | {len(failures)} failed\n{attempt['source']}")
+            for check in failures:
+                print(f"  {check['name']} expected {check['expected']}, observed {check['actual']}")
+        print(f"Code: {code['status']} | {code['provider']} proposals: {code['proposals']}")
+        if not result["accepted"]:
+            print("No revision published.")
+            return
     if result["status"] == "verified":
         print(f"Combined contract: {result['tree']['answer']}")
         if "project" in result:
@@ -66,6 +83,9 @@ def main(argv=None):
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--execute", action="store_true", help="Test the local HTTP and SQLite app")
+    parser.add_argument("--repair-code", choices=("offline", "openai"),
+                        help="Execute and repair the client extractor. OpenAI can incur charges.")
+    parser.add_argument("--max-proposals", type=int, choices=range(4), default=2)
     parser.add_argument("--runtime", type=Path, help="Use these JSON component settings and execute")
     parser.add_argument("--max-repairs", type=int, choices=(0, 1, 2), default=1,
                         help="Runtime repair rounds after the initial test")
@@ -73,6 +93,7 @@ def main(argv=None):
     parser.add_argument("--id-field", help="Set the required shared identifier name")
     parser.add_argument("--id-type", choices=("integer", "string", "uuid"))
     args = parser.parse_args(argv)
+    client = None
     try:
         project = Workspace(args.project) if args.project is not None else None
         base, audience, prior = project.read() if project else (0, "general", None)
@@ -93,7 +114,7 @@ def main(argv=None):
         result = integrate(spec, max_revisions=args.max_revisions, workers=args.workers)
         verified = result["status"] == "verified"
         saved = prior.get("execution") if prior else None
-        if verified and (args.execute or args.runtime or saved):
+        if verified and (args.execute or args.runtime or saved or args.repair_code):
             if saved and not args.runtime:
                 settings = saved["settings"]
             else:
@@ -103,6 +124,21 @@ def main(argv=None):
             result["execution"] = report
             verified = report["status"] == "passed"
             result["accepted"] = verified
+        previous_code = prior.get("code_repair") if prior else None
+        if verified and (args.repair_code or previous_code):
+            def propose(task, source, failures):
+                nonlocal client
+                if args.repair_code == "openai":
+                    if client is None:
+                        client = CodeWriter(load_key())
+                    return client.propose(task, source, failures)
+                return offline(task, source, failures)
+
+            code = repair(result, propose, provider=args.repair_code or "replay",
+                          limit=args.max_proposals if args.repair_code else 0,
+                          start=previous_code["source"] if previous_code else BROKEN)
+            result["code_repair"] = code
+            verified = result["accepted"] = code["status"] == "passed"
         if project and verified:
             result["project"] = dict(name=project.name, version=base + 1)
             project.publish(base, audience, result)
@@ -111,6 +147,9 @@ def main(argv=None):
         else:
             explain(result)
         return 0 if verified else 1
+    except ModelError as exc:
+        print(f"Stopped: {exc}", file=sys.stderr)
+        return 3
     except ValueError as exc:
         print(f"Stopped: {exc}", file=sys.stderr)
         return 2
@@ -118,6 +157,9 @@ def main(argv=None):
         print(f"Local file, database or HTTP operation failed ({type(exc).__name__}).",
               file=sys.stderr)
         return 3
+    finally:
+        if client:
+            print(client.meter.summary(), file=sys.stderr)
 
 
 if __name__ == "__main__":
