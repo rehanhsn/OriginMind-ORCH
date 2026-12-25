@@ -1,0 +1,134 @@
+# Commands
+
+Run these from the repository root with Python 3.10 or newer.
+
+## Repair the client extractor
+
+    python -m app.integrate --repair-code offline --project extractor-lab
+    python -m app.integrate --project extractor-lab --id-field member_key
+    python -m app.workspace extractor-lab --version 1 --json
+
+The offline writer supplies a scripted fix. The second run reuses the saved
+Python function against a different ID field. The [Phase 11 guide](11-repair.md)
+explains the restricted source format, rollback and optional paid OpenAI mode.
+
+## Watch a passing contract fail during execution
+
+    python -m app.integrate --execute --max-repairs 0
+    python -m app.integrate --execute
+    python -m app.integrate --execute --project users-lab --json
+
+The first run deliberately exits 1. The second repairs two settings and
+repeats all six checks. The third stores the evidence and working settings
+in a named project. These commands use a temporary loopback HTTP server,
+synthetic user IDs and an in-memory SQLite database. No API key is needed.
+
+## Catch a disagreement between specialists
+
+    python -m app.integrate
+    python -m app.integrate --spec examples/ambiguous.json
+    python -m app.integrate --spec examples/ambiguous.json --id-field user_id
+
+The first command corrects three interface fields. The second deliberately
+stops with exit 1 because the ID naming rule is missing. The third supplies
+the decision and verifies the correction. Use `--project users` to save a
+verified revision. This offline example checks structured proposals only.
+
+## Reuse a specialist's work in a later run
+
+    python -m app.delegate --project portfolio --audience recruiters --workers 2
+    python -m app.delegate --project portfolio "Plan the introduction and contact"
+    python -m app.workspace portfolio --history
+    python -m app.workspace portfolio --version 1
+
+Watch the copywriter reuse the content designer's introduction. Named projects
+save goals and answers locally in plain text inside an ignored SQLite database.
+Without `--project`, runs remain independent. [Read the workspace guide](08-memory.md)
+for audience changes, individual artifacts, conflicts and optional live use.
+
+## Compare sequential and parallel work
+
+    python -m app.delegate --workers 1 --delay-ms 100
+    python -m app.delegate --workers 2 --delay-ms 100
+
+Both commands run offline. Each call simulates 100 ms of waiting. Compare
+the elapsed time and peak active calls printed below the tree. One worker
+is the default. Remove the delay to run without simulated waiting.
+
+## Watch the team change with the goal and budget
+
+    python -m app.delegate
+    python -m app.delegate --max-calls 5
+    python -m app.delegate "Plan the introduction and contact" --json
+
+The default portfolio brief creates five agents, including two grandchildren.
+With five calls available, three agents handle the same brief. Offline mode
+recognizes introduction, contact, project cards and keyboard navigation.
+For other topics, [the live example](06-teams.md#one-live-run) lets the model
+name its own roles. Live calls can incur charges. Both modes produce text only.
+
+## Benchmark four strategies
+
+    python -m app.benchmark
+    python -m app.benchmark --case extra-step-F
+    python -m app.benchmark --json
+
+Compare a worker alone, self-review, independent review and independent review
+with verification. The full offline run replays 60 first drafts for 240 paired
+results. Inspect one case to see what feedback changed the answer.
+The [Phase 5 results](05-benchmarks.md) separate scripted scores from the live sample.
+
+## Review a draft and measure results
+
+    python -m app.team --draft "Press J or K to jump."
+    python -m app.evaluate
+
+The offline critic flags the extra key and suggests a replacement. The writer
+revises the hint and both reviewers check it again. The evaluation compares
+critic decisions separately from the shared verifier's formatting rules.
+Both commands work without credentials.
+
+## Run the five-role team offline
+
+    python -m app.team --key Space --action "move left" --max-chars 16
+
+The planner requests a writer, a critic and an independent verifier. The coordinator creates them using the registry. The first draft omits the action. The revised hint fits exactly. Use --max-chars 1 to see an unresolved result (exit 1). Invalid arguments exit 2. Accepted runs exit 0.
+
+## Try two different plans
+
+    python -m app.team --plan examples/verify-first.json --max-calls 8
+    python -m app.team --plan examples/cycle.json
+
+The first plan lists the writer last. Dependencies put it first at execution time.
+The second plan deliberately fails with exit 2 because its reviewers wait on each other.
+The team reserves enough capacity for all proposed rounds before creating the writer.
+The default cap is 20 agent calls. Use `python -m app.team --help` for the other limits.
+
+See [the project handoff](notes.md) for current scope and design decisions.
+
+## Optional live mode
+
+With an authorized OpenAI API key in the environment or the ignored `.env.local`,
+this command sends the game hint task to OpenAI and may incur charges.
+
+    python -m app.team --provider openai --max-revisions 0 --max-calls 5
+
+The writer and critic each make one request. Planning, verification and
+retry decisions stay local. [Read the cost controls](03-models.md) before enabling
+revisions. API or local budget failures stop the run with exit 3. The optional
+`python -m app.evaluate --live` compares two critic prompts on three cases and
+can use six paid requests.
+For one live four-strategy comparison, `python -m app.benchmark --live` generates
+a new first draft, reuses identical work and permits at most six paid requests.
+
+## Read the code in this order
+
+1. Open agent.py, then demo.py. The worker forgets to say what J does.
+2. Follow run() in orchestrator.py. Feedback goes back to the worker. Both the critic and the verifier must approve. The loop stops on success, an unchanged draft or the revision limit.
+3. Open test_orchestrator.py. Find the case where the reviewer approves a broken hint. The independent check catches the missing key.
+
+The demo roles are scripted for this one task. They illustrate control flow and cannot understand arbitrary goals. An accepted result only means the configured checks passed.
+
+## Your first exercise
+
+Change the revised hint to "Press K to jump." Predict the outcome, run the demo and inspect the failed check. Restore J. Add a test for a hint exactly 45 characters long.
