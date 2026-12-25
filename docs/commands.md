@@ -116,7 +116,7 @@ The second plan deliberately fails with exit 2 because its reviewers wait on eac
 The team reserves enough capacity for all proposed rounds before creating the writer.
 The default cap is 20 agent calls. Use `python -m app.team --help` for the other limits.
 
-See [the project handoff](notes.md) for current scope and design decisions.
+See the [roadmap](roadmap.md) for current direction.
 
 ## Optional live mode
 
