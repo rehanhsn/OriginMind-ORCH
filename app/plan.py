@@ -61,6 +61,12 @@ def show(plan):
             outcome = "passed" if event["exit_code"] == 0 else "failed"
             print(f"  {event['step']} | {event['strategy']} | {outcome}", *event["failures"])
         for change in report["decisions"]:
+            if "learning" in change:
+                learning = change["learning"]
+                print(f"  History ({learning['profile']})")
+                for step, stats in learning["candidates"].items():
+                    print(f"    {step} | {stats['strategy']} | "
+                          f"{stats['passed']}/{stats['trials']} passed | rank {stats['rank']:.2f}")
             print(f"  {change['step']} -> {change['strategy']} | {change['reason']}")
             for task in change.get("revised", []):
                 needs = ", ".join(task["requires"]) or "nothing"
@@ -83,6 +89,8 @@ def main(argv=None):
                         help="Recover failed demo tasks. OpenAI sends a paid failure summary.")
     parser.add_argument("--max-replans", type=int, choices=range(4), default=1)
     parser.add_argument("--checkpoint", help="Save progress or resume the same plan by name")
+    parser.add_argument("--learn", metavar="PROFILE",
+                        help="Rank recoveries from local history and reuse proven choices")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     client = None
@@ -91,6 +99,8 @@ def main(argv=None):
             raise ValueError("--replan requires --run")
         if args.checkpoint is not None and not args.replan:
             raise ValueError("--checkpoint requires --replan")
+        if args.learn is not None and not args.replan:
+            raise ValueError("--learn requires --replan")
         if args.checkpoint is not None and args.provider != "offline":
             raise ValueError("Named checkpoints need the reproducible offline initial plan")
         if not valid_text(args.request, 500):
@@ -112,7 +122,7 @@ def main(argv=None):
                 return client.choose(goal, evidence)
 
             report = recover(plan, choose, workers=args.workers, budget=args.max_replans,
-                             checkpoint=args.checkpoint)
+                             checkpoint=args.checkpoint, learn=args.learn)
             plan["recovery"] = report
             plan["status"] = report["status"]
             status = int(report["status"] != "completed")

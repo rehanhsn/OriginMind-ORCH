@@ -63,3 +63,6 @@ watch Python decide which steps can run locally.
 [When plans meet reality](14-recovery.md) shows what happens when three
 API checks fail. Save the successful work, repair one task and see when
 the next task becomes eligible.
+
+[What worked last time?](15-lessons.md) follows the same repair across
+three runs. See how a past failure can change which task goes first.

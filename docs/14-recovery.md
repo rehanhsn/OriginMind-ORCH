@@ -64,4 +64,4 @@ invalid proposals and conflicts between writers.
 
 ---
 
-[Previous ← What has to happen first?](13-plans.md) | [Field Guide](README.md)
+[Previous ← What has to happen first?](13-plans.md) | [Field Guide](README.md) | [Next → What worked last time?](15-lessons.md)
