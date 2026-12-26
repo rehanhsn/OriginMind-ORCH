@@ -77,3 +77,7 @@ where the strongest past evidence leads to the wrong choice.
 [When should we trust experience?](18-confidence.md) adds a fourth
 policy and shows what changes when the latest retry contradicts the
 earlier ones.
+
+[What changed?](19-environment.md) follows a dependency change across
+two releases. See when separating their histories helps and what happens
+when an outage changes without a visible signal.

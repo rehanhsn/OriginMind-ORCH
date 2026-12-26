@@ -12,7 +12,7 @@ from app import recovery
 from app.task_plan import offline, validate
 
 
-MODES = ("none", "exact", "transfer", "confidence")
+MODES = ("none", "exact", "transfer", "confidence", "environment")
 PROFILE = "practice"
 GOOD = "Plan introduction and contact"
 BAD = "Plan project cards and keyboard navigation"
@@ -25,6 +25,7 @@ class Case:
     persistent: tuple[str, ...] = ()
     budget: int = 1
     healthy: bool = False
+    release: str = "A"
 
 
 def cases():
@@ -62,11 +63,13 @@ def run(case, mode, path):
     start = perf_counter_ns()
     report = recovery.recover(plan, choose, budget=case.budget, database=path, execute=execute,
                               learn=None if mode == "none" else PROFILE, transfer=mode == "transfer",
-                              confidence=mode == "confidence")
+                              confidence=mode == "confidence", adaptive=mode == "environment",
+                              manifest_root=path.parent)
     elapsed = (perf_counter_ns() - start) / 1_000_000
     actions = {step["id"]: step["action"] for step in plan["steps"]}
     retries = [a for a in report["attempts"] if a["strategy"] != "initial"]
     return dict(group=case.group, mode=mode, actions=case.actions, persistent=case.persistent,
+                release=case.release, environment=report.get("environment"),
                 healthy=case.healthy,
                 budget=case.budget, retried=[actions[a["step"]] for a in retries],
                 recoveries=sum(a["exit_code"] == 0 for a in retries),
@@ -75,13 +78,13 @@ def run(case, mode, path):
                 history=[d.get("learning") for d in report["decisions"]], elapsed_ms=elapsed)
 
 
-def seed(path, outcomes=(True, True)):
+def seed(path, outcomes=(True, True), mode="transfer"):
     # The second brief always gets the opposite outcome. Never score training.
     training = {GOOD: [], BAD: []}
     for passed in outcomes:
         for action, expected in ((GOOD, passed), (BAD, not passed)):
             case = Case("train", (action,), () if expected else (action,))
-            row = run(case, "transfer", path)
+            row = run(case, mode, path)
             if row["completed"] != expected:
                 raise RuntimeError("Unexpected training outcome")
             training[action].append(row["completed"])
@@ -95,7 +98,7 @@ def summarize(rows):
                 tasks=sum(len(r["actions"]) for r in rows), passed=sum(r["passed"] for r in rows),
                 attempts=attempts, recovered=recovered, retry_rate=recovered / attempts if attempts else None,
                 planner_calls=sum(r["planner_calls"] for r in rows),
-                median_ms=median(r["elapsed_ms"] for r in rows),
+                median_ms=median(r["elapsed_ms"] for r in rows) if rows else None,
                 api_calls=0, input_tokens=0, output_tokens=0, estimated_usd=0)
 
 
@@ -103,35 +106,60 @@ def compare(rows):
     return {m: summarize([r for r in rows if r["mode"] == m]) for m in MODES}
 
 
-def evaluate(scenarios, outcomes):
+def release(root, version):
+    # Only the contents of a temporary manifest change. Nothing is installed.
+    (root / "requirements.txt").write_text(f"demo-library=={version}\n", encoding="utf8")
+
+
+def evaluate(scenarios, outcomes, *, revisit=False):
     rows = []
     with TemporaryDirectory() as temp:
         root = Path(temp)
         snapshot = root / "training.db"
-        training = seed(snapshot, outcomes)
+        scoped = root / "scoped.db"
+        training_by_release = {}
+        versions = {"A": "1.0", "B": "2.0"}
+        histories = {"A": outcomes}
+        if revisit:
+            histories["B"] = tuple(not passed for passed in outcomes)
+        for label, history in histories.items():
+            release(root, versions[label])
+            training_by_release[label] = seed(snapshot, history)
+            if seed(scoped, history, "environment") != training_by_release[label]:
+                raise RuntimeError("Training outcomes diverged")
+        training = training_by_release["A"]
         for index, case in enumerate(scenarios):
+            release(root, versions[case.release])
             offset = index % len(MODES)
             for mode in MODES[offset:] + MODES[:offset]:
                 # The seed is closed. Each run can write lessons to its own copy.
                 path = root / f"{index}-{mode}.db"
                 if mode != "none":
-                    copyfile(snapshot, path)
+                    copyfile(scoped if mode == "environment" else snapshot, path)
                 rows.append(run(case, mode, path))
     groups = dict.fromkeys(r["group"] for r in rows)
     unfamiliar = [r for r in rows if r["budget"] == 1 and not r["healthy"]
                   and training.keys().isdisjoint(r["actions"])]
     return dict(mode="offline simulated outages", training=training, summary=compare(rows),
+                training_by_release=training_by_release,
                 unfamiliar=compare(unfamiliar),
                 groups={g: compare([r for r in rows if r["group"] == g]) for g in groups}, rows=rows)
 
 
-def challenges():
+def challenges(release="A"):
     # Cross the evidence type with both possible outages, in both orders.
     for kind, a, b in (("exact", GOOD, BAD),
                        ("related", GOOD + " and project cards", BAD + " and introduction")):
         for label, persistent in (("usual", b), ("reversed", a)):
             for pair in ((a, b), (b, a)):
-                yield Case(f"{kind} {label}", pair, (persistent,))
+                yield Case(f"{kind} {label}", pair, (persistent,), release=release)
+
+
+def revisits():
+    # Both releases have been observed. Replay each under its own outage pattern.
+    for label, persistent in (("A", BAD), ("B", GOOD)):
+        for pair in ((GOOD, BAD), (BAD, GOOD)):
+            yield Case(f"release {label}", pair, (persistent,), release=label)
 
 
 def benchmark():
@@ -139,6 +167,10 @@ def benchmark():
     report["challenges"] = {
         "consistent": evaluate(challenges(), (True, True, True)),
         "contradictory": evaluate(challenges(), (True, True, False)),
+    }
+    report["environments"] = {
+        "unseen release": evaluate(challenges("B"), (True, True, True)),
+        "known releases": evaluate(revisits(), (True, True, True), revisit=True),
     }
     return report
 
@@ -162,6 +194,9 @@ def display(report):
     display_groups({**report["groups"], "Unfamiliar subtotal": report["unfamiliar"]})
     for name, challenge in report["challenges"].items():
         print(f"\nSeparate challenge with {name} history (successful retries)")
+        display_groups(challenge["groups"])
+    for name, challenge in report["environments"].items():
+        print(f"\nDependency change: {name} (successful retries)")
         display_groups(challenge["groups"])
     print("All modes use 0 API calls, 0 model tokens and $0.00. Planner calls are local.")
 

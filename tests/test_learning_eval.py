@@ -23,7 +23,7 @@ class LearningBenchmarkTests(unittest.TestCase):
 
     def test_all_modes_receive_the_same_outages_and_budget(self):
         rows = self.report["rows"]
-        self.assertEqual(len(rows), 48)
+        self.assertEqual(len(rows), 60)
         for case in evaluation.cases():
             block = [r for r in rows if r["group"] == case.group and r["actions"] == case.actions]
             self.assertCountEqual([r["mode"] for r in block], evaluation.MODES)
@@ -59,7 +59,7 @@ class LearningBenchmarkTests(unittest.TestCase):
                     self.assertNotIn("related", stats)
 
     def test_counts_include_unsuccessful_attempts_and_stopped_plans(self):
-        for mode, expected in zip(evaluation.MODES, (7, 8, 9, 8), strict=True):
+        for mode, expected in zip(evaluation.MODES, (7, 8, 9, 8, 8), strict=True):
             stats = self.report["summary"][mode]
             self.assertEqual((stats["recovered"], stats["attempts"]), (expected, 12))
             self.assertEqual((stats["passed"], stats["tasks"]), (expected + 2, 24))
@@ -71,7 +71,7 @@ class LearningBenchmarkTests(unittest.TestCase):
                 self.assertEqual(stats[metric], 0)
 
     def test_transfer_can_help_or_hurt_on_unseen_pairs(self):
-        for mode, wins in zip(evaluation.MODES, (4, 4, 5, 4), strict=True):
+        for mode, wins in zip(evaluation.MODES, (4, 4, 5, 4, 4), strict=True):
             stats = self.report["unfamiliar"][mode]
             self.assertEqual((stats["recovered"], stats["attempts"]), (wins, 8))
         groups = self.report["groups"]
@@ -82,7 +82,7 @@ class LearningBenchmarkTests(unittest.TestCase):
 
     def test_balanced_challenges_use_the_same_inputs_and_separate_history(self):
         for name, report in self.report["challenges"].items():
-            self.assertEqual(len(report["rows"]), 32)
+            self.assertEqual(len(report["rows"]), 40)
             expected = [True, True, name == "consistent"]
             self.assertEqual(report["training"][evaluation.GOOD], expected)
             self.assertEqual(report["training"][evaluation.BAD], [not x for x in expected])
@@ -103,6 +103,45 @@ class LearningBenchmarkTests(unittest.TestCase):
                 self.assertEqual(strong[group]["confidence"]["recovered"], wins)
                 self.assertEqual(mixed[group]["confidence"]["recovered"], 1)
                 self.assertEqual(mixed[group]["transfer"]["recovered"], wins)
+
+    def test_manifest_change_and_silent_reversal_use_identical_outages(self):
+        visible = self.report["environments"]["unseen release"]
+        silent = self.report["challenges"]["consistent"]
+        self.assertEqual(visible["training"], silent["training"])
+        self.assertEqual(len(visible["rows"]), 40)
+        for before, after in zip(silent["rows"], visible["rows"], strict=True):
+            for key in ("mode", "actions", "persistent", "budget"):
+                self.assertEqual(before[key], after[key])
+            self.assertEqual(after["release"], "B")
+            if after["mode"] == "environment":
+                self.assertEqual(before["environment"]["changed"], [])
+                self.assertEqual(after["environment"]["changed"], ["dependencies"])
+                self.assertFalse(after["environment"]["known"])
+                self.assertFalse(after["history"][0]["reused"])
+                self.assertEqual(after["planner_calls"], 1)
+            else:
+                self.assertEqual(before["retried"], after["retried"])
+        for kind in ("exact", "related"):
+            for label, previous in (("usual", 2), ("reversed", 0)):
+                group = f"{kind} {label}"
+                self.assertEqual(silent["groups"][group]["environment"]["recovered"], previous)
+                self.assertEqual(visible["groups"][group]["environment"]["recovered"], 1)
+
+    def test_both_releases_have_separate_history_in_environment_mode(self):
+        report = self.report["environments"]["known releases"]
+        self.assertEqual(len(report["rows"]), 20)
+        self.assertEqual(report["training_by_release"]["B"][evaluation.GOOD], [False] * 3)
+        for case in evaluation.revisits():
+            block = [r for r in report["rows"] if r["release"] == case.release
+                     and r["actions"] == case.actions and r["persistent"] == case.persistent]
+            self.assertCountEqual([r["mode"] for r in block], evaluation.MODES)
+            scoped = next(r for r in block if r["mode"] == "environment")
+            self.assertTrue(scoped["environment"]["known"])
+            self.assertTrue(scoped["history"][0]["reused"])
+            self.assertEqual(scoped["recoveries"], 1)
+        for mode, stats in report["summary"].items():
+            self.assertEqual(stats["recovered"], 4 if mode == "environment" else 2)
+            self.assertIsNone(report["unfamiliar"][mode]["median_ms"])
 
     def test_controls_and_json(self):
         for mode in evaluation.MODES:

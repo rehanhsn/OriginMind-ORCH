@@ -5,9 +5,9 @@ Can previous results help it choose the right task?
 
     python -m app.learning_eval
 
-The [benchmark](../app/learning_eval.py) now includes a fourth policy.
+The [benchmark](../app/learning_eval.py) includes five policies.
 This chapter covers the original three. See [When should we trust experience?](18-confidence.md)
-for the confidence rules and the extra challenges.
+for confidence rules and [What changed?](19-environment.md) for environment tracking.
 
 The original comparison runs three policies using
 the same [recovery loop](../app/recovery.py). In this exercise, transfer

@@ -38,7 +38,7 @@ the scoring rule and the `--transfer` option.
     python -m app.learning_eval
     python -m app.learning_eval --json
 
-Run all four policies offline in temporary databases. The
+Run all five policies offline in temporary databases. The
 [benchmark walkthrough](17-learning.md) separates unfamiliar tasks
 from familiar ones and explains why retry and plan scores differ.
 
@@ -48,6 +48,13 @@ from familiar ones and explains why retry and plan scores differ.
 
 Use a fresh profile and repeat four times. [When should we trust experience?](18-confidence.md)
 explains each verdict and the two extra benchmark challenges.
+
+## Track environment changes
+
+    python -m app.plan "Test API" --run --replan offline --learn studio --environment --workers 2
+
+Switch to three workers, then return to two. [What changed?](19-environment.md)
+shows how to read the environment report and compare releases.
 
 ## Choose a workflow
 
