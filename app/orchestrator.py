@@ -35,7 +35,7 @@ Check = Callable[[str, str], tuple[str, ...]]
 
 def run(goal: str, worker: Worker, critic: Check, verify: Check,
         max_revisions: int = 2) -> list[Attempt]:
-    """Phase 1 entry point for a fixed team."""
+    """Entry point for a fixed team."""
     def round_trip(previous, feedback):
         draft = worker(goal, previous, feedback)
         return Attempt(draft, critic(goal, draft), verify(goal, draft))

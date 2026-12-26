@@ -1,4 +1,4 @@
-"""Bounded repair of one Python function used by the Phase 10 client."""
+"""Bounded repair of one Python function used by the user API client."""
 import ast
 from contextlib import contextmanager
 import json

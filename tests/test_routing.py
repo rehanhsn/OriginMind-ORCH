@@ -22,7 +22,7 @@ class HintTests(unittest.TestCase):
         self.assertEqual(len(TRAIN) + len(TEST), len(CASES))
         self.assertEqual(fit(TRAIN), json.loads(PROFILE.read_text()))
 
-    def test_individual_strategies_match_phase_five(self):
+    def test_individual_strategies_match_benchmark(self):
         for case in CASES:
             for baseline in run_case(case):
                 with self.subTest(case=case.name, strategy=baseline.strategy):

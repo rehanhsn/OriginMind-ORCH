@@ -1,11 +1,11 @@
-# Phase 1 | Build a reusable Agent
+# One draft, two agents
 
-**Goal**: explain how two instances of one Python class can do different jobs.
+A writer and a reviewer share the same Agent class. Their actions give them different jobs.
 The demo runs offline. All decisions are scripted. No model, keys or packages are needed.
 
-## 1. Run the example
+## Run the example
 
-From this repository in the VS Code terminal, run these commands.
+Run both commands from the repository root.
 
     python -m app.demo
     python -m unittest -v
@@ -14,7 +14,7 @@ The writer tries "Press J." The verifier finds the key and accepts the length.
 The critic sees no action word and requests a revision. "Press J to jump." passes both.
 Expect two calls per agent. Each run of the demo creates fresh objects.
 
-## 2. Read [agent.py](../app/agent.py) line by line
+## Read [agent.py](../app/agent.py) line by line
 
 | Python | What happens |
 | --- | --- |
@@ -35,7 +35,7 @@ Expect two calls per agent. Each run of the demo creates fresh objects.
 
 The str annotations document expected inputs. The explicit checks enforce them.
 
-## 3. Follow the first draft in [demo.py](../app/demo.py)
+## Follow the first draft in [demo.py](../app/demo.py)
 
     writer = Agent("Hint writer", worker)
     reviewer = Agent("Clarity critic", critic)
@@ -54,7 +54,7 @@ The comma in ("fix this",) creates a one-item tuple. In [orchestrator.py](../app
 the loop joins the critic's suggestions and verifier failures into one tuple for the writer.
 This worker only checks whether feedback exists. It cannot interpret arbitrary instructions.
 
-## 4. Try a change without modifying any files
+## Try a change without modifying any files
 
 Run python in the terminal, then paste this snippet into the Python prompt.
 
@@ -77,13 +77,13 @@ Now change J to K in the function and repeat the snippet with fresh agents.
 Expect False 2 2. The reviewer accepts the action word, but the verifier rejects the key.
 The second identical answer triggers the loop's stop condition. Type exit() to leave Python.
 
-## 5. Check your understanding
+## Try a different reviewer
 
 - If you rename "New writer" to "Expert", will the output improve? Explain why.
 - Which object owns the call count? Where is the revision limit enforced?
 - Find the replacement-writer example in [test_agent.py](../tests/test_agent.py). Add a test where the writer returns the wrong key twice. Assert that the run stops and the last attempt fails.
 
-## 6. Follow the five-role team
+## Follow the five-role team
 
 Run python -m app.team and open [team.py](../app/team.py). Task stores the key, action, character limit and revision limit in one immutable object. Its goal property turns those fields into a sentence. Try changing them through the command line.
 
@@ -91,3 +91,7 @@ Run python -m app.team and open [team.py](../app/team.py). Task stores the key, 
 - In [registry.py](../app/registry.py), get finds one agent by ID and children lists direct reports. A parent must already exist. The default limits are eight agents, three children per agent and depth three with a root at zero.
 - AgentFactory maps trusted role names to functions. The role list in plan is scripted. Each execution creates a fresh registry.
 - In [test_team.py](../tests/test_team.py), follow test_state_and_retry and test_impossible_length. The first checks whether code ran successfully. The second checks whether its output satisfied the user.
+
+---
+
+[Field Guide](README.md) | [Next → Before the first call](02-planning.md)

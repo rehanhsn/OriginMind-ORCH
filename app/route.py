@@ -68,7 +68,7 @@ def dispatch(args, plan, context):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("goal", nargs="?", help="For example 'Test API' or 'Plan introduction and contact'")
-    parser.add_argument("--draft", help="Route a control hint through one Phase 5 strategy")
+    parser.add_argument("--draft", help="Route a control hint through one review strategy")
     parser.add_argument("--key", default="J")
     parser.add_argument("--action", default="jump")
     parser.add_argument("--max-chars", type=int, default=44)
@@ -77,7 +77,7 @@ def main(argv=None):
     parser.add_argument("--max-calls", type=int, help="Portfolio call budget (1-64)")
     parser.add_argument("--project")
     parser.add_argument("--audience", choices=AUDIENCES)
-    parser.add_argument("--spec", help="Phase 9 interface specification")
+    parser.add_argument("--spec", help="User API contract in JSON")
     parser.add_argument("--static-only", action="store_true", help="Block local service or code trials")
     parser.add_argument("--plan", action="store_true", help="Print the decision as JSON and stop")
     args = parser.parse_args(argv)

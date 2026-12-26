@@ -1,8 +1,7 @@
-# Phase 6 | Who decides which agents to create?
+# Who joins the team?
 
-[Phase 5](05-benchmarks.md) gave four fixed teams the same hint. That let us
-compare their results fairly. Here we give one coordinator a brief and let
-the team grow as individual agents discover smaller assignments.
+The [hint benchmark](05-benchmarks.md) compares four fixed teams. In the portfolio
+planner, each agent can request specialists as it discovers smaller assignments.
 
 ## Watch one decision change the team
 
@@ -98,11 +97,11 @@ it has zero child slots before it decides.
 
 This optional command sends the brief, generated assignments and contributions
 to OpenAI. Use your own authorized credential as described in
-[Phase 3](03-models.md). It can incur charges.
+[the model guide](03-models.md). It can incur charges.
 
     python -m app.delegate --provider openai --max-calls 4 --json "Plan a student portfolio homepage. Delegate the opening introduction and keyboard navigation to two specialists of your choice. Combine their advice into a short brief."
 
-We specified the two tasks and the number of specialists. GPT-6 Luna chose
+The prompt specified the two tasks and the number of specialists. GPT-6 Luna chose
 the titles and wrote the narrower objectives. Each specialist ran in a
 separate request using the same model.
 
@@ -125,8 +124,8 @@ it a goal without a team size. It can answer on its own.
 
 ## What counts as success?
 
-Exit 0 means a complete text brief was returned. A reviewer title gives
-advice and has no veto. We have no independent check that the final brief
+Exit 0 means a complete text brief was returned. Reviewers can offer
+advice but cannot veto publication. No independent check confirms that the final brief
 satisfies every requirement. This demo does not build or test a website.
 Exit 2 means invalid input or a rejected decision. Exit 3 means a provider,
 request size, ledger or spending error. A failed child stops the run.
@@ -134,4 +133,8 @@ Earlier live requests may already have incurred charges.
 
 Run `python -m unittest -v tests.test_delegation` to inspect the offline tests,
 including a provider that always asks for as many children as possible.
-Run `python -m app.benchmark` to reproduce the separate Phase 5 comparison.
+Run `python -m app.benchmark` to reproduce the four-strategy comparison.
+
+---
+
+[Field Guide](README.md) | [Next → The critical path](07-parallel.md)

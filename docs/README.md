@@ -1,0 +1,55 @@
+# The OriginMind Field Guide
+
+How does a team of agents know when its work is done? Follow a two-word
+hint through review, watch a team divide a portfolio brief, then trace a
+failed API request back to the code that needs fixing.
+
+[Commands](commands.md) · [Architecture](notes.md) · [Repository](../README.md)
+
+## The review desk
+
+Start with `python -m app.demo`. The first draft says “Press J.” The key
+is right. The action is missing. Which check catches it?
+
+| Guide | Question |
+| --- | --- |
+| [One draft, two agents](01-agents.md) | How can one class play both writer and reviewer? |
+| [Before the first call](02-planning.md) | Which plans would leave the team waiting forever? |
+| [One model, two roles](03-models.md) | What changes when a model takes over the writing and review? |
+| [Show the evidence](04-review.md) | Can the critic point to the words that need fixing? |
+| [The cost of a second opinion](05-benchmarks.md) | When does another review improve the answer? |
+
+## Inside the team
+
+Run `python -m app.delegate --workers 2 --delay-ms 100` and watch the
+interface designer ask for help with layout and keyboard navigation.
+
+| Guide | Question |
+| --- | --- |
+| [Who joins the team?](06-teams.md) | When should an agent delegate work? |
+| [The critical path](07-parallel.md) | Why can four workers take as long as two? |
+| [What the team remembers](08-memory.md) | How can a new writer reuse a previous designer's work? |
+
+## The test bench
+
+Run `python -m app.integrate --execute`. The server responds successfully,
+but the client receives no usable list. Follow the evidence to the two
+settings responsible for three failures.
+
+| Guide | Question |
+| --- | --- |
+| [When interfaces disagree](09-verification.md) | Who decides whether an ID should be called `id` or `user_id`? |
+| [Why HTTP 200 can still fail](10-execution.md) | How can a successful request produce a broken result? |
+| [A fix that survives a rename](11-repair.md) | Will a proposed patch still work when the field name changes? |
+
+## The decision behind the workflow
+
+[How much review is enough?](12-routing.md) brings the three examples
+together. Try a decision without running the selected workflow.
+
+```sh
+python -m app.route --draft "Press J twice to jump." --plan
+```
+
+The router compares previous results and estimates the work each strategy
+could require. Remove `--plan` to see what happens to the word “twice.”

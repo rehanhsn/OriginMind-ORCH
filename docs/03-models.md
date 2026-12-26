@@ -1,8 +1,6 @@
-# Phase 3 | Connect a real writer and critic
+# One model, two roles
 
-In Phase 1 we wrapped functions in agents. Phase 2 put a validated plan and
-a shared call limit around those agents. Phase 3 changes the functions that
-write and review a hint. Python still controls the order and the stopping rules.
+The writer and the critic can use the same model with different instructions. Python still controls the order and the stopping rules.
 
 ## Run the two modes
 
@@ -46,7 +44,7 @@ Only these two language tasks use a model.
 3. [usage.py](../app/usage.py) reserves capacity before sending the request. It
    records reported token counts even when the model declines or runs out
    of output tokens. The client does not retry a failed HTTP request.
-4. Back in `parse_reply`, we check completion, refusal and response structure.
+4. Back in `parse_reply`, the adapter checks completion, refusal and response structure.
    The role methods check field names, lengths and types. A broken review
    cannot silently become an approval. See [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs).
 5. [orchestrator.py](../app/orchestrator.py) combines the critic's feedback and
@@ -72,7 +70,7 @@ draft, each finding separates the evidence from a proposed repair.
 Valid JSON can contain incorrect advice. For this small live experiment,
 the verifier accepts only `Press KEY to ACTION.` or `KEY: ACTION` with the
 exact task values and a valid length. This catches contradictory additions
-but can reject valid paraphrases. Offline mode retains the Phase 2 checks.
+but can reject valid paraphrases. Offline and live runs use the same format checks.
 Use the same scoring rules for all variants in future quality comparisons.
 
 ## What the first live run cost
@@ -93,14 +91,14 @@ output tokens. This trial had no cache reads or writes. The calculation is
 included in output. The estimator also handles cache reads at $0.01 and
 short cache writes at $0.125 per million tokens.
 
-We separately asked the critic to review `Press J to crouch, not to jump.`
+A second trial asked the critic to review `Press J to crouch, not to jump.`
 It identified the contradiction and recommended the intended action. This
 single additional request used 141 input and 70 output tokens ($0.0000491).
 One successful example cannot establish a general accuracy rate.
 
 ## Two independent limits
 
-- **Agent calls.** Phase 2 counts every role. Two setup calls plus three calls
+- **Agent calls.** The planner counts every role. Two setup calls plus three calls
   per round give a maximum of eleven with two revisions.
 - **API requests.** Each live round uses two requests. The app allows at most
   six per run, reserves $0.001 for each before sending, and limits each JSON
@@ -130,3 +128,7 @@ In [test_models.py](../tests/test_models.py), follow
 `test_live_revision_uses_separate_requests_and_tracks_cost`. It supplies four
 simulated replies for two rounds. The test checks what each agent sees and
 what the meter records without spending API credits.
+
+---
+
+[Field Guide](README.md) | [Next → Show the evidence](04-review.md)

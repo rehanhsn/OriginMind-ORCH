@@ -1,8 +1,7 @@
-# Phase 8 | How does one team pick up another team's work?
+# What the team remembers
 
-In [Phase 7](07-parallel.md), each parent waited for its children and combined
-their reports. After the program exited, a new team had to start over.
-Now a named project can carry two kinds of information between runs.
+In a [parallel run](07-parallel.md), each parent combines reports from its children.
+A named project keeps two kinds of information available after the run ends.
 
 | Kind | Portfolio example | Who sees it |
 | --- | --- | --- |
@@ -63,7 +62,7 @@ calls. These artifacts are text contributions, not executable files.
 2. Each worker receives the same starting snapshot. It can consult its
    assignment through `Memory.context`. Parallel siblings cannot see each
    other's unfinished drafts. Parents still get the current reports through
-   [the Phase 7 scheduler](../app/delegation.py).
+   [the parallel scheduler](../app/delegation.py).
 3. Matching ignores capitalization and repeated whitespace. Punctuation,
    changed wording and paraphrases can prevent a match. Duplicate assignments
    are ambiguous, so neither prior answer is selected. Older revisions are
@@ -98,3 +97,7 @@ limits still apply. A conflict after paid calls cannot reverse their cost.
 
 Run `python -m unittest -v tests.test_workspace` to test cross-run reuse, isolation,
 failed teams, concurrent publication and a simulated OpenAI request.
+
+---
+
+[Field Guide](README.md) | [Next → When interfaces disagree](09-verification.md)

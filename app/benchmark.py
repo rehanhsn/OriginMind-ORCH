@@ -1,4 +1,4 @@
-"""Compare four hint workflows. Offline by default. See PHASE_5.md."""
+"""Compare four hint workflows. Offline by default. See docs/benchmarks.md."""
 import argparse
 from dataclasses import asdict, dataclass, replace
 import json
@@ -203,7 +203,7 @@ def benchmark(roles=None, case_name=None):
 
 
 def display(report):
-    print(f"Phase 5 | {report['mode']} | one review and one rewrite at most")
+    print(f"Hint benchmark | {report['mode']} | one review and one rewrite at most")
     print("Strategy           Success    Format   Fixed  False OK  Rewrites  Unneeded  Regressions")
     for key, s in report["summary"].items():
         name = f"{key} {STRATEGIES[key]}"

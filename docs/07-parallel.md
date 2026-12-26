@@ -1,7 +1,7 @@
-# Phase 7 | Which agents can work at the same time?
+# The critical path
 
-The [Phase 6 team](06-teams.md) has five agents. Two make a second call to
-combine their children's work. Can we finish those seven calls sooner?
+The [portfolio team](06-teams.md) has five agents. Two make a second call to
+combine their children's work. Which of those seven calls can overlap?
 
 ## Run the experiment
 
@@ -9,7 +9,7 @@ combine their children's work. Can we finish those seven calls sooner?
     python -m app.delegate --workers 2 --delay-ms 100
     python -m app.delegate --workers 4 --delay-ms 100
 
-Each command adds 100 ms of simulated waiting to each offline call. We saw
+Each command adds 100 ms of simulated waiting to each offline call. The example produced
 the same answer and seven calls in all three runs.
 
 | Worker limit | Peak simultaneous calls | Elapsed time in one run |
@@ -44,7 +44,7 @@ designer takes longer, the interface branch can still move ahead.
 ## Follow the implementation
 
 1. [delegate.py](../app/delegate.py) accepts a worker limit from 1 to 8. One keeps
-   the Phase 6 traversal. Two or more enable parallel branches. Add `--json`
+   the sequential traversal. Two or more enable parallel branches. Add `--json`
    to inspect `workers`, `peak_active`, `elapsed_ms` and the result tree.
 2. In [delegation.py](../app/delegation.py), `visit` registers siblings on the
    event loop. An event loop tracks work that is ready and work that is
@@ -87,3 +87,7 @@ a barrier. Both must reach it before either can proceed. This proves overlap
 without relying on a machine-specific timing threshold. Other tests exercise
 reverse completion, nested teams, failed children, shared accounting and
 budgets from 1 to 64 calls. The OpenAI test uses simulated responses.
+
+---
+
+[Field Guide](README.md) | [Next → What the team remembers](08-memory.md)

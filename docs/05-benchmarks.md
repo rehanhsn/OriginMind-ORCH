@@ -1,7 +1,6 @@
-# Phase 5 | When does a second opinion help?
+# The cost of a second opinion
 
-Phase 4 asked whether a critic could spot a mistake. Phase 5 measures the
-answer a user would receive after the writer acts on that review. A critic
+A review earns its keep when it improves the final answer. A critic
 can catch an error and still suggest a bad fix. It can also waste a rewrite
 on a good answer.
 
@@ -16,7 +15,7 @@ with **Press F twice to mark target.** The extra instruction is unsupported.
 | --- | --- | --- |
 | A · Worker | Submit the first draft | Press F twice to mark target. |
 | B · Self-review | The scripted author finds F, the action and a valid length | Press F twice to mark target. |
-| C · Independent critic | The Phase 4 critic misses “twice” | Press F twice to mark target. |
+| C · Independent critic | The critic misses “twice” | Press F twice to mark target. |
 | D · Critic + checks | The exact format check requests a rewrite and checks it again | Press F to mark target. |
 
 Now try `python -m app.benchmark --case reversed-G`. “To drop item, press G.”
@@ -48,13 +47,13 @@ For a local copy in PowerShell, use
 - Each strategy can use at most one review and one rewrite. A always stops
   immediately. B and C deliver the rewrite without a second review. D runs
   its local check again and withholds a failing rewrite. The normal
-  [team](../app/team.py) command keeps its longer Phase 4 review loop.
+  [team](../app/team.py) command keeps its longer review loop.
 - All offline rewrites use the same scripted writer. It knows the two
   acceptable templates and chooses an alternative that fits. It reacts
   to the decision to revise and cannot interpret individual suggestions.
   This isolates which drafts each strategy sends back.
 
-### What changed in our offline run?
+### Offline results
 
 | Strategy | Successful deliveries | Exact format | Errors fixed | Bad drafts approved | Rewrites | Already correct before rewrite |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -67,7 +66,7 @@ Adding checks to C fixed five additional errors and triggered ten extra
 rewrites. Five of those rewrites only changed the format. There were no
 regressions or withheld answers in this run. The verifier and the scripted
 writer share two templates, which makes this a favorable setting for D.
-To find out how much the critic contributes to D, we would also need a
+To find out how much the critic contributes to D, the benchmark would also need a
 worker with verification alone.
 
 ## How to read the measurements
@@ -84,7 +83,7 @@ worker with verification alone.
    stay in the denominator.
 3. **Timing** sums the operations each strategy would need on its own.
    It excludes grading. Offline A replays a stored answer and has zero
-   measured generation time. We take the median of five timing runs per
+   measured generation time. The benchmark takes the median of five timing runs per
    offline case, then report the median and 95th percentile across cases.
    Repeating a deterministic fixture does not create more independent tasks.
 4. **Cost per success** divides all estimated spend, including failures, by
@@ -96,13 +95,13 @@ worker with verification alone.
 
     python -m app.benchmark --live
 
-This optional command uses the [Phase 3 credentials and budget](03-models.md)
+This optional command uses the [model credentials and budget](03-models.md)
 and can incur charges. It selects the tight length limit in `too-long-F`,
 then asks GPT-6 Luna to write a fresh hint. The offline first draft and
 its label never enter the request. Use `--live --case reversed-G` to select
 a different goal. It still generates a fresh answer.
 
-In our live sample the writer returned **F: switch view** in exactly
+In the live sample the writer returned **F: switch view** in exactly
 14 characters. Everyone accepted it. No rewrite was needed.
 
 | Strategy | Standalone time | Requests | Input tokens | Output tokens | Estimated USD per success |
@@ -131,3 +130,7 @@ reports usage and exits with code 3 without ranking incomplete results.
 [test_benchmark.py](../tests/test_benchmark.py) covers the failure cases, including a
 mistaken suggestion that spoils a correct answer, a verifier veto, and an
 incomplete API response. Its network calls are simulated.
+
+---
+
+[Field Guide](README.md) | [Next → Who joins the team?](06-teams.md)

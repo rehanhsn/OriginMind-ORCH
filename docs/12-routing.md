@@ -1,11 +1,11 @@
-# Phase 12 | How should the orchestrator choose a strategy?
+# How much review is enough?
 
 Run these from the repository root. The router works offline. It recognizes
-three exercises and uses different evidence for each.
+three task families and uses different evidence for each.
 
 | Input | Evidence | Decision |
 | --- | --- | --- |
-| A control hint | Draft features and Phase 5 results | How much review to use |
+| A control hint | Draft features and benchmark results | How much review to use |
 | A portfolio brief | Prior work, audience, topics and limits | Reuse, work alone or delegate |
 | A user API goal | Requested outcome and saved checks | Verify, execute or repair |
 
@@ -96,10 +96,14 @@ The final preview shows that the saved extractor also needs verification.
 The router replays existing code without requesting a new proposal. With
 `--static-only` it stops if a required check would involve execution.
 
-[The entry point](../app/route.py) accepts `--spec` for the Phase 9 contract.
+[The entry point](../app/route.py) accepts `--spec` for the API contract.
 Unknown or mixed requests stop with exit 2. A preview selects a workflow
 without running it or validating the contents of the spec. The existing
 workflow handles validation, unresolved results and publication.
 
 Run `python -m unittest -v tests.test_routing` for the routing tests,
-including parity checks against all 240 Phase 5 strategy outcomes.
+including parity checks against all 240 benchmark outcomes.
+
+---
+
+[Field Guide](README.md)

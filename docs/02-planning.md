@@ -1,10 +1,9 @@
-# Phase 2 | Validate a plan before running it
+# Before the first call
 
-How can we let a planner choose an execution order while keeping control of
-the work it can request? Follow one run from a JSON proposal to a verified hint.
+The planner proposes an execution order. The coordinator decides whether the plan fits the budget. Follow one run from a JSON proposal to a verified hint.
 Everything here runs locally with Python 3.10+ and the standard library.
 
-## 1. Start with a plan that looks backwards
+## Start with a plan that looks backwards
 
     python -m app.team --plan examples/verify-first.json --max-calls 8
 
@@ -29,7 +28,7 @@ first. The program still runs them one at a time. In both plans, the critic
 gets the goal and draft, and the verifier keeps its own findings separate.
 A dependency can control timing without granting access to another review.
 
-## 2. Follow the code
+## Follow the code
 
 | Where to look | What happens in this run |
 | --- | --- |
@@ -45,7 +44,7 @@ The execution order and the reporting hierarchy answer different questions.
 The verifier can run before the critic and still report to the coordinator.
 The [registry](../app/registry.py) limits the depth of that hierarchy separately.
 
-## 3. Count the calls
+## Count the calls
 
 The coordinator and planner use two setup calls. Each round costs three more.
 The first draft also needs both reviews, even if no revisions are allowed.
@@ -68,7 +67,7 @@ team checks the worst case. During execution, `invoke` also sums each agent's
 call counter before allowing another call. These counts include local Python
 functions. Token usage, elapsed time and money require separate measurements.
 
-## 4. See why a run stops
+## See why a run stops
 
 Run each command from the repository root. The last three intentionally fail
 validation, before the team creates a writer, critic or verifier.
@@ -85,7 +84,7 @@ A revision repeats a **finished round** under the orchestrator's control.
 A cycle inside the round can prevent it from ever finishing. This is why
 the orchestrator owns retries and the graph describes a single round.
 
-## 5. How a future model fits in
+## How a future model fits in
 
 The default `offline_planner(goal, max_revisions)` returns a Python dictionary.
 A future adapter can send those inputs to a model, decode its JSON response
@@ -106,3 +105,7 @@ can wait for the other.
 The tests establish execution behavior. The hint rules still rely on text
 patterns and can accept contradictory sentences such as
 `Press J to crouch, not to jump.` Keep that case for future quality evaluations.
+
+---
+
+[Field Guide](README.md) | [Next → One model, two roles](03-models.md)

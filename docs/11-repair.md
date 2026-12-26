@@ -1,6 +1,7 @@
-# Phase 11 | How can an agent repair a Python function?
+# A fix that survives a rename
 
-[Phase 10](10-execution.md) changed runtime settings. Here the writer proposes
+The [integration suite](10-execution.md) can catch a wrong setting. What if the
+client itself needs a change? The writer proposes
 the Python source of one function. The tester runs it with the API response
 and additional inputs. The workspace stores the passing source with the
 project. Your repository files stay unchanged during the experiment.
@@ -63,8 +64,8 @@ new proposal. A passing saved function requires no model request.
    the loop. Failed attempts leave the prior revision intact.
 
 The initial trial is free. Each live proposal costs one model request. The
-default limit is two proposals, configurable from zero to three. The Phase 9
-contract and Phase 10 runtime checks have separate budgets. Both must pass
+default limit is two proposals, configurable from zero to three. The
+contract and runtime checks have separate budgets. Both must pass
 before any model request. All automated OpenAI tests use simulated replies.
 
 ## See whether the change generalizes
@@ -77,7 +78,7 @@ Version 2 reuses the saved function and runs the tests with a different ID
 field. Without an explicit writer, a failed replay stops with no new revision.
 In JSON, inspect `code_repair.attempts` for the evidence, `code_repair.source`
 for the accepted function and `accepted` for the overall result. The outer
-`status` still describes the Phase 9 contract.
+`status` still describes the interface contract.
 
 ## What keeps the trial bounded?
 
@@ -95,3 +96,7 @@ rewrite the production client or execute unrestricted model-generated code.
 
 Run `python -m unittest -v tests.test_code_repair` to inspect retries, rejection,
 cleanup, request limits and verification of saved source.
+
+---
+
+[Field Guide](README.md) | [Next → How much review is enough?](12-routing.md)
