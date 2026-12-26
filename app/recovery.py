@@ -102,10 +102,11 @@ def choices(row, outcome, used):
 
 
 def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None, transfer=False,
-            database=None, execute=None):
+            database=None, execute=None, confidence=False):
     """Run a validated plan. Benchmarks can isolate storage and inject outages."""
     database = database or DATABASE
     execute = execute or attempt
+    transfer = transfer or confidence
     if plan["status"] != "ready" or not plan["steps"]:
         raise ValueError("Resolve questions and manual work before recovery")
     if type(budget) is not int or not 0 <= budget <= 3:
@@ -162,7 +163,7 @@ def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None, t
                 if transfer:
                     context = lessons.related_context(rows[name], results[name], options[0], workers)
                 with closing(sqlite3.connect(database)) as db:
-                    history = lessons.review(db, learn, key, context)
+                    history = lessons.review(db, learn, key, context, confidence=confidence)
             candidates[name] = (options, key, context)
             histories[name] = history
         if not candidates:
@@ -174,7 +175,10 @@ def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None, t
                         failures=results[name]["failures"], completed=sorted(done),
                         blocked=[s for s in pending if s not in ready], available=options,
                         remaining=budget - len(state["decisions"]))
-        trusted = history and history["trials"] >= 2 and history["passed"] == history["trials"]
+        if confidence:
+            trusted = history["trust"]["verdict"] == "reuse"
+        else:
+            trusted = history and history["trials"] >= 2 and history["passed"] == history["trials"]
         if trusted:
             decision = dict(strategy=options[0], reason="All recent matching attempts passed. "
                             "Reuse the local strategy and verify again.")

@@ -73,3 +73,7 @@ retry left. Only one team has seen a related portfolio brief before.
 [Does learning actually help?](17-learning.md) runs the same outages
 with no history, exact matches and related experience. Find the case
 where the strongest past evidence leads to the wrong choice.
+
+[When should we trust experience?](18-confidence.md) adds a fourth
+policy and shows what changes when the latest retry contradicts the
+earlier ones.

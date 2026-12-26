@@ -71,6 +71,9 @@ def show(plan):
                         match = stats["related"]
                         print(f"      Related: {match['passed']}/{match['trials']} passed | "
                               f"{match['similarity']:.0%} overlap | shared: {', '.join(match['shared'])}")
+                    if "trust" in stats:
+                        trust = stats["trust"]
+                        print(f"      Trust: {trust['verdict']} | {trust['reason']}")
             print(f"  {change['step']} -> {change['strategy']} | {change['reason']}")
             for task in change.get("revised", []):
                 needs = ", ".join(task["requires"]) or "nothing"
@@ -95,8 +98,11 @@ def main(argv=None):
     parser.add_argument("--checkpoint", help="Save progress or resume the same plan by name")
     parser.add_argument("--learn", metavar="PROFILE",
                         help="Rank recoveries from local history and reuse proven choices")
-    parser.add_argument("--transfer", action="store_true",
+    policy = parser.add_mutually_exclusive_group()
+    policy.add_argument("--transfer", action="store_true",
                         help="Use related portfolio outcomes to rank recovery attempts")
+    policy.add_argument("--confidence", action="store_true",
+                        help="Require consistent evidence before ranking or reusing repairs")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     client = None
@@ -109,6 +115,8 @@ def main(argv=None):
             raise ValueError("--learn requires --replan")
         if args.transfer and not args.learn:
             raise ValueError("--transfer requires --learn")
+        if args.confidence and not args.learn:
+            raise ValueError("--confidence requires --learn")
         if args.checkpoint is not None and args.provider != "offline":
             raise ValueError("Named checkpoints need the reproducible offline initial plan")
         if not valid_text(args.request, 500):
@@ -130,7 +138,8 @@ def main(argv=None):
                 return client.choose(goal, evidence)
 
             report = recover(plan, choose, workers=args.workers, budget=args.max_replans,
-                             checkpoint=args.checkpoint, learn=args.learn, transfer=args.transfer)
+                             checkpoint=args.checkpoint, learn=args.learn, transfer=args.transfer,
+                             confidence=args.confidence)
             plan["recovery"] = report
             plan["status"] = report["status"]
             status = int(report["status"] != "completed")

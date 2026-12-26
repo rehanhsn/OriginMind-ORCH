@@ -190,8 +190,9 @@ Local limits are 6 requests and $0.01 per run, $0.20 per day and $5 per month. T
 
 ## Results
 
-Run `python -m app.learning_eval` to [compare three learning policies](17-learning.md)
+Run `python -m app.learning_eval` to [compare four learning policies](18-confidence.md)
 on matched portfolio outages. Use `--json` to inspect individual choices.
+For the original three policies, see [Does learning actually help?](17-learning.md).
 
 Offline run on 26 Dec 2026, commit `6ae081f`. **148 of 148 tests passed.**
 

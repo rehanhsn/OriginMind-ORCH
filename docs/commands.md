@@ -38,9 +38,16 @@ the scoring rule and the `--transfer` option.
     python -m app.learning_eval
     python -m app.learning_eval --json
 
-Run all three policies offline in temporary databases. The
+Run all four policies offline in temporary databases. The
 [benchmark walkthrough](17-learning.md) separates unfamiliar tasks
 from familiar ones and explains why retry and plan scores differ.
+
+## Check whether a repair has earned trust
+
+    python -m app.plan "Test API" --run --replan offline --learn practice --confidence
+
+Use a fresh profile and repeat four times. [When should we trust experience?](18-confidence.md)
+explains each verdict and the two extra benchmark challenges.
 
 ## Choose a workflow
 

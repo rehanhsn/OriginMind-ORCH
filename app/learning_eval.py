@@ -12,7 +12,7 @@ from app import recovery
 from app.task_plan import offline, validate
 
 
-MODES = ("none", "exact", "transfer")
+MODES = ("none", "exact", "transfer", "confidence")
 PROFILE = "practice"
 GOOD = "Plan introduction and contact"
 BAD = "Plan project cards and keyboard navigation"
@@ -61,7 +61,8 @@ def run(case, mode, path):
     plan = validate(offline(" alongside ".join(case.actions), 4), 4)
     start = perf_counter_ns()
     report = recovery.recover(plan, choose, budget=case.budget, database=path, execute=execute,
-                              learn=None if mode == "none" else PROFILE, transfer=mode == "transfer")
+                              learn=None if mode == "none" else PROFILE, transfer=mode == "transfer",
+                              confidence=mode == "confidence")
     elapsed = (perf_counter_ns() - start) / 1_000_000
     actions = {step["id"]: step["action"] for step in plan["steps"]}
     retries = [a for a in report["attempts"] if a["strategy"] != "initial"]
@@ -74,15 +75,16 @@ def run(case, mode, path):
                 history=[d.get("learning") for d in report["decisions"]], elapsed_ms=elapsed)
 
 
-def seed(path):
-    # Same four observations for both learning policies. Never score training.
+def seed(path, outcomes=(True, True)):
+    # The second brief always gets the opposite outcome. Never score training.
     training = {GOOD: [], BAD: []}
-    for _ in range(2):
-        for case in (Case("train", (GOOD,)), Case("train", (BAD,), (BAD,))):
+    for passed in outcomes:
+        for action, expected in ((GOOD, passed), (BAD, not passed)):
+            case = Case("train", (action,), () if expected else (action,))
             row = run(case, "transfer", path)
-            if row["completed"] != (case.actions == (GOOD,)):
+            if row["completed"] != expected:
                 raise RuntimeError("Unexpected training outcome")
-            training[case.actions[0]].append(row["completed"])
+            training[action].append(row["completed"])
     return training
 
 
@@ -101,13 +103,13 @@ def compare(rows):
     return {m: summarize([r for r in rows if r["mode"] == m]) for m in MODES}
 
 
-def benchmark():
+def evaluate(scenarios, outcomes):
     rows = []
     with TemporaryDirectory() as temp:
         root = Path(temp)
         snapshot = root / "training.db"
-        training = seed(snapshot)
-        for index, case in enumerate(cases()):
+        training = seed(snapshot, outcomes)
+        for index, case in enumerate(scenarios):
             offset = index % len(MODES)
             for mode in MODES[offset:] + MODES[:offset]:
                 # The seed is closed. Each run can write lessons to its own copy.
@@ -123,21 +125,44 @@ def benchmark():
                 groups={g: compare([r for r in rows if r["group"] == g]) for g in groups}, rows=rows)
 
 
+def challenges():
+    # Cross the evidence type with both possible outages, in both orders.
+    for kind, a, b in (("exact", GOOD, BAD),
+                       ("related", GOOD + " and project cards", BAD + " and introduction")):
+        for label, persistent in (("usual", b), ("reversed", a)):
+            for pair in ((a, b), (b, a)):
+                yield Case(f"{kind} {label}", pair, (persistent,))
+
+
+def benchmark():
+    report = evaluate(cases(), (True, True))
+    report["challenges"] = {
+        "consistent": evaluate(challenges(), (True, True, True)),
+        "contradictory": evaluate(challenges(), (True, True, False)),
+    }
+    return report
+
+
+def display_groups(groups):
+    print(f"{'Group':<22}" + "".join(f"{m:>13}" for m in MODES))
+    for group, scores in groups.items():
+        values = [f"{s['recovered']}/{s['attempts']}" if s["attempts"] else "-" for s in scores.values()]
+        print(f"{group:<22}" + "".join(f"{value:>13}" for value in values))
+
+
 def display(report):
     print("Offline comparison with simulated outages and local portfolio workflows")
-    print("Mode        Retry success Tasks passed   Plans complete   Planner calls   Median ms")
+    print("Mode        Retry success   Tasks passed   Plans complete   Planner calls   Median ms")
     for mode, s in report["summary"].items():
         retries = f"{s['recovered']}/{s['attempts']} ({s['retry_rate']:.0%})"
         tasks = f"{s['passed']}/{s['tasks']}"
         plans = f"{s['completed']}/{s['plans']}"
-        print(f"{mode:<12}{retries:<14}{tasks:<15}{plans:<17}{s['planner_calls']:<16}{s['median_ms']:.2f}")
+        print(f"{mode:<12}{retries:<16}{tasks:<15}{plans:<17}{s['planner_calls']:<16}{s['median_ms']:.2f}")
     print("\nSuccessful retries by group (both task orders for contested pairs)")
-    print(f"{'Group':<22}" + "".join(f"{m:>10}" for m in MODES))
-    print(f"{'Unfamiliar pairs':<22}" + "".join(
-        f"{s['recovered']:>8}/{s['attempts']}" for s in report["unfamiliar"].values()))
-    for group, scores in report["groups"].items():
-        values = [f"{s['recovered']}/{s['attempts']}" if s["attempts"] else "-" for s in scores.values()]
-        print(f"{group:<22}" + "".join(f"{value:>10}" for value in values))
+    display_groups({**report["groups"], "Unfamiliar subtotal": report["unfamiliar"]})
+    for name, challenge in report["challenges"].items():
+        print(f"\nSeparate challenge with {name} history (successful retries)")
+        display_groups(challenge["groups"])
     print("All modes use 0 API calls, 0 model tokens and $0.00. Planner calls are local.")
 
 
