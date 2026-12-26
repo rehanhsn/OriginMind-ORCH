@@ -52,8 +52,8 @@ CHECK_CASES = (
 )
 
 
-def phase3_approves(task, draft):
-    """Frozen offline check from Phase 3 team.py."""
+def baseline_approves(task, draft):
+    """Baseline critic checks only the end of the hint."""
     return bool(re.search(rf"(?: to |: ){re.escape(task.action)}[.]?$", draft))
 
 
@@ -85,19 +85,19 @@ def score(cases, approves):
 
 def compare(cases, roles=None):
     if roles is None:
-        old = phase3_approves
-        new = lambda task, draft: not review_hint(task, draft).findings
+        baseline = baseline_approves
+        evidence_review = lambda task, draft: not review_hint(task, draft).findings
     else:
         if len(cases) * 2 > roles.meter.budget.requests - roles.meter.requests:
             raise ModelError("Paired comparison exceeds the remaining request limit.")
-        old = lambda task, draft: not roles.critique(task.goal, draft)
-        new = lambda task, draft: not roles.review(task.goal, draft).findings
-    return score(cases, old), score(cases, new)
+        baseline = lambda task, draft: not roles.critique(task.goal, draft)
+        evidence_review = lambda task, draft: not roles.review(task.goal, draft).findings
+    return score(cases, baseline), score(cases, evidence_review)
 
 
 def report(cases, roles=None):
-    for phase, result in enumerate(compare(cases, roles), 3):
-        print(f"Phase {phase}: {result.correct}/{result.total} correct critic decisions | "
+    for label, result in zip(("Baseline", "Evidence review"), compare(cases, roles), strict=True):
+        print(f"{label}: {result.correct}/{result.total} correct critic decisions | "
               f"false approvals {result.false_approvals} | false rejections {result.false_rejections} | "
               f"bad hints passing both checks {result.escaped}")
 
@@ -126,7 +126,7 @@ def main(argv=None):
         for case in flawed:
             history, _ = execute(case.task, initial_draft=case.draft)
             repaired += len(history) > 1 and history[-1].accepted
-        print(f"Phase 4 offline team: {repaired}/{len(flawed)} flawed hints revised and accepted")
+        print(f"Offline repair team: {repaired}/{len(flawed)} flawed hints revised and accepted")
         print("Separate offline check set")
         report(CHECK_CASES)
     return 0

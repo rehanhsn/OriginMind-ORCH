@@ -115,7 +115,7 @@ async def _execute(goal, decide, limits, workers, pool):
                     failure = exc
                 raise
 
-    # Serial traversal reuses all unspent capacity, as in Phase 6.
+    # Serial traversal reuses all unspent capacity.
     spare_calls = limits.max_calls - 1
 
     async def visit(agent, objective, ancestors, agent_slots, extra_calls):

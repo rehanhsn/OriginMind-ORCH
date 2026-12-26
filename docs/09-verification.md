@@ -1,8 +1,8 @@
-# Phase 9 | Can the three contributions work together?
+# When interfaces disagree
 
-[Phase 8](08-memory.md) kept two writers from overwriting a revision.
-It could still save two contributions with conflicting assumptions. Phase 9
-introduces a project type for checking a small, explicit interface contract.
+The [workspace](08-memory.md) prevents concurrent writers from overwriting a revision.
+Two saved contributions can still disagree about what to call a user ID.
+An interface contract makes those assumptions explicit.
 
 ## Follow one conflict from detection to correction
 
@@ -68,7 +68,7 @@ saves version 2. The database has no endpoint and needs no changes.
 
 [Workspace.publish](../app/workspace.py) recomputes compatibility from the final
 artifacts and checks the displayed answers before writing. This extra local
-check is outside the agent call count. The Phase 8 transaction also rejects
+check is outside the agent call count. The workspace transaction also rejects
 stale writes. Use a different project name for a portfolio brief.
 
 ## Try your own specification
@@ -95,8 +95,12 @@ named runs create revisions. Use `--json` to inspect a failed run immediately.
 The verifier checks declared values for a direct mapping across components.
 It assumes no ID conversion or database alias. It does not infer rules from
 the goal sentence, inspect arbitrary prose, call an API or migrate a database.
-Existing brief projects retain their Phase 8 behavior. The editor applies
+Portfolio briefs use their own publication rules. The editor applies
 deterministic changes without a model or API key.
 
 Run `python -m unittest -v tests.test_integration` to see the failure cases, including
 a deliberately incorrect editor and a changed artifact with a stale success label.
+
+---
+
+[Field Guide](README.md) | [Next → Why HTTP 200 can still fail](10-execution.md)

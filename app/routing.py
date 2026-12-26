@@ -52,7 +52,7 @@ def hint_plan(task, draft, *, max_steps=5, profile=None):
 
 
 def run_hint(task, draft, strategy):
-    """Execute only the selected Phase 5 arm. Grading happens separately."""
+    """Execute only the selected hint strategy. Grading happens separately."""
     if strategy not in STRATEGIES:
         raise ValueError("Unknown review strategy")
     feedback = ()

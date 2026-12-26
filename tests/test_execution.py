@@ -1,4 +1,4 @@
-"""Real loopback and SQLite checks with a temporary Phase 8 workspace."""
+"""Real loopback and SQLite checks with a temporary project workspace."""
 from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
 from io import StringIO
@@ -110,7 +110,7 @@ class ExecutionWorkspaceTests(unittest.TestCase):
         self.assertNotIn("execution", result)
         self.assertFalse(self.project.history())
 
-    def test_upgrade_phase_nine_and_reuse_repairs_without_downgrade(self):
+    def test_upgrade_contract_and_reuse_repairs_without_downgrade(self):
         original = self.cli()
         self.assertNotIn("execution", original)
         failed = self.cli("--execute", "--max-repairs", "0", expected=1)

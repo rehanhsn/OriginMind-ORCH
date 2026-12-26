@@ -72,7 +72,7 @@ def diagnose(goal, checks, settings):
 
 
 def execute(result, settings, *, max_repairs=1, workers=2, editor=revise):
-    """Only a compatible Phase 9 contract may reach the execution agent."""
+    """Only a compatible interface contract may reach the execution agent."""
     spec = checked_spec(result)
     validate_settings(settings)
     if type(max_repairs) is not int or not 0 <= max_repairs <= 2:

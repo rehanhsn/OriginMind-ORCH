@@ -12,7 +12,7 @@ Run these from the repository root with Python 3.10 or newer.
     python -m app.routing_eval
 
 Add `--plan` to any `app.route` command to preview the decision as JSON.
-See [Phase 12](12-routing.md) for supported goals and budgets.
+See [Routing](12-routing.md) for supported goals and budgets.
 
 ## Repair the client extractor
 
@@ -21,7 +21,7 @@ See [Phase 12](12-routing.md) for supported goals and budgets.
     python -m app.workspace extractor-lab --version 1 --json
 
 The offline writer supplies a scripted fix. The second run reuses the saved
-Python function against a different ID field. The [Phase 11 guide](11-repair.md)
+Python function against a different ID field. The [code repair guide](11-repair.md)
 explains the restricted source format, rollback and optional paid OpenAI mode.
 
 ## Watch a passing contract fail during execution
@@ -88,7 +88,7 @@ name its own roles. Live calls can incur charges. Both modes produce text only.
 Compare a worker alone, self-review, independent review and independent review
 with verification. The full offline run replays 60 first drafts for 240 paired
 results. Inspect one case to see what feedback changed the answer.
-The [Phase 5 results](05-benchmarks.md) separate scripted scores from the live sample.
+The [benchmark results](05-benchmarks.md) separate scripted scores from the live sample.
 
 ## Review a draft and measure results
 
@@ -116,7 +116,8 @@ The second plan deliberately fails with exit 2 because its reviewers wait on eac
 The team reserves enough capacity for all proposed rounds before creating the writer.
 The default cap is 20 agent calls. Use `python -m app.team --help` for the other limits.
 
-See the [roadmap](roadmap.md) for current direction.
+See the [architecture notes](notes.md) for design decisions and the
+[roadmap](roadmap.md) for planned work.
 
 ## Optional live mode
 
@@ -141,6 +142,6 @@ a new first draft, reuses identical work and permits at most six paid requests.
 
 The demo roles are scripted for this one task. They illustrate control flow and cannot understand arbitrary goals. An accepted result only means the configured checks passed.
 
-## Your first exercise
+## Try a failing hint
 
 Change the revised hint to "Press K to jump." Predict the outcome, run the demo and inspect the failed check. Restore J. Add a test for a hint exactly 45 characters long.

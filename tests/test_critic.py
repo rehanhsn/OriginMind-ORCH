@@ -102,7 +102,7 @@ class LiveReviewTests(LocalTest):
         with patch("app.evaluate.load_key", return_value="test-only"), \
                 patch("app.evaluate.OpenAIRoles", return_value=self.roles), redirect_stdout(StringIO()) as out:
             self.assertEqual(evaluate(["--live"]), 0)
-        self.assertIn("Phase 4: 3/3", out.getvalue())
+        self.assertIn("Evidence review: 3/3", out.getvalue())
         self.assertIn("API requests: 6", out.getvalue())
         self.assertEqual(self.send.call_count, 6)
 

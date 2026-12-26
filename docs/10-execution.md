@@ -1,6 +1,6 @@
-# Phase 10 | What happens when the agents run the application?
+# Why HTTP 200 can still fail
 
-[Phase 9](09-verification.md) checks the path, identifier name and type that the
+[Contract verification](09-verification.md) checks the path, identifier name and type that the
 three specialists agree to use. A client can still receive an HTTP 200 and
 fail to display a single record. This exercise shows how to find out why.
 
@@ -8,7 +8,7 @@ fail to display a single record. This exercise shows how to find out why.
 
     python -m app.integrate --execute --max-repairs 0
 
-Phase 9 resolves the interface disagreements first. Phase 10 then runs a
+The verifier resolves interface disagreements first. The tester then runs a
 small application with [two deliberate configuration errors](../examples/runtime.json).
 The command exits 1 after the initial suite. No project revision is saved.
 
@@ -37,7 +37,7 @@ last step catches a repair that breaks previously working behavior.
 
 ## Follow the execution in the code
 
-1. [integrate.py](../app/integrate.py) runs the Phase 9 checks first. A rejected
+1. [integrate.py](../app/integrate.py) runs the contract checks first. A rejected
    contract never starts the server. The goal and verified artifacts feed
    the execution stage.
 2. [execution.py](../app/execution.py) registers a tester, a verifier and three
@@ -52,18 +52,18 @@ last step catches a repair that breaks previously working behavior.
    component check with a known wrong setting can trigger an edit. If an
    unexplained failure remains or the same failed state repeats, the run
    stops as unresolved. The default allows one repair round, with a maximum
-   of two. The Phase 9 `--max-revisions` budget is separate.
+   of two. The contract review `--max-revisions` budget is separate.
 5. [workspace.py](../app/workspace.py) runs the suite once more on the proposed
    final settings before writing a named revision. It checks that the
    evidence still matches. This storage check is outside the agent count.
 
-For the default example, Phase 9 uses four agent calls. Phase 10 uses six
+For the default example, contract review uses four agent calls. Runtime testing uses six
 more, two calls each for the tester and verifier and one for each editor.
 These are local Python calls. There is no paid model request.
 
 ## Save the evidence and reuse the repairs
 
-Use a fresh project name, or add `--execute` to an existing Phase 9 project.
+Use a fresh project name, or add `--execute` to an existing interface project.
 
     python -m app.integrate --execute --project users-lab
     python -m app.integrate --project users-lab --endpoint /v2/users
@@ -76,7 +76,7 @@ route. Once a project passes execution, a contract-only update cannot replace
 it. An unsuccessful run leaves the last saved version intact. Add `--json`
 to the integration command to inspect a failed attempt immediately.
 
-The top-level `status` and `calls` describe Phase 9. For a run that reached
+The top-level `status` and `calls` describe contract review. For a run that reached
 execution, inspect `accepted`, `execution.status`, `execution.calls` and
 `execution.runs`. A clean contract alone is insufficient for acceptance.
 
@@ -99,3 +99,7 @@ and reads settings as data. It does not generate source patches, run
 arbitrary commands, contact an external API or change a production database.
 Passing covers the six checks for the supplied fixtures. It gives no
 assurance about authentication, writes, load or unrelated application logic.
+
+---
+
+[Field Guide](README.md) | [Next → A fix that survives a rename](11-repair.md)

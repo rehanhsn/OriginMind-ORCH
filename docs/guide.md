@@ -6,7 +6,7 @@ The full reference. For the short overview, see the [README](../README.md).
 
 ## How it works
 
-**Words used:** an *agent* is a function with a name and a role. *Checks* are fixed pass or fail rules; in the hint workflow the **verifier** runs them. A *contract* is an agreed endpoint, field name and type. A *call budget* caps agent calls. A *phase* is one project stage.
+**Words used:** an *agent* is a function with a name and a role. *Checks* are fixed pass or fail rules; in the hint workflow the **verifier** runs them. A *contract* is an agreed endpoint, field name and type. A *call budget* caps agent calls.
 
 ### Router paths
 
@@ -57,19 +57,21 @@ A **step** is one unit of hint work: the starting draft, a review, a check, a re
 - A failed run leaves the last saved version unchanged.
 - The router shows which workflow it chose and why, and keeps stronger saved project checks.
 
-### Parts and lessons
+### Inside OriginMind
 
-| Part | What it does | Lesson |
+Explore the [OriginMind Field Guide](README.md) by topic.
+
+| Component | What it does | Field Guide |
 | --- | --- | --- |
-| Agents and planning | Checks roles, dependencies and call limits before creating a team | [01](01-agents.md), [02](02-planning.md) |
-| Review | The critic quotes problems; a separate verifier applies fixed rules | [04](04-review.md) |
-| Live models | Optional OpenAI writer and critic | [03](03-models.md) |
-| Benchmarks | Compares four review strategies | [05](05-benchmarks.md) |
-| Delegation | Agents request specialists, optionally in parallel | [06](06-teams.md), [07](07-parallel.md) |
-| Memory | Saves versions in local SQLite, as unencrypted text | [08](08-memory.md) |
-| Verification and execution | Finds interface conflicts, then tests a temporary local API and database | [09](09-verification.md), [10](10-execution.md) |
-| Code repair | Rewrites one restricted function and saves it only if tests pass. Not a general sandbox | [11](11-repair.md) |
-| Routing | Picks a strategy from task type, benchmark data, budget and saved checks | [12](12-routing.md) |
+| Agents and planning | Checks roles, dependencies and call limits before creating a team | [One draft, two agents](01-agents.md), [Before the first call](02-planning.md) |
+| Review | The critic quotes problems; a separate verifier applies fixed rules | [Show the evidence](04-review.md) |
+| Live models | Optional OpenAI writer and critic | [One model, two roles](03-models.md) |
+| Benchmarks | Compares four review strategies | [The cost of a second opinion](05-benchmarks.md) |
+| Delegation | Agents request specialists, optionally in parallel | [Who joins the team?](06-teams.md), [The critical path](07-parallel.md) |
+| Memory | Saves versions in local SQLite, as unencrypted text | [What the team remembers](08-memory.md) |
+| Verification and execution | Finds interface conflicts, then tests a temporary local API and database | [When interfaces disagree](09-verification.md), [Why HTTP 200 can still fail](10-execution.md) |
+| Code repair | Rewrites one restricted function and saves it only if tests pass. Not a general sandbox | [A fix that survives a rename](11-repair.md) |
+| Routing | Picks a strategy from task type, benchmark data, budget and saved checks | [How much review is enough?](12-routing.md) |
 
 
 ## Usage
@@ -187,8 +189,8 @@ Offline run on 26 Dec 2026, commit `6ae081f`. **148 of 148 tests passed.**
 | Comparison | Baseline | Compared with |
 | --- | --- | --- |
 | [Steps](#router-strategies): total across 24 test cases, always D vs. router (both solved all 24) | 112 | 76 |
-| Critic on development examples (Phase 3 to 4) | 9/18 | 18/18 |
-| Critic on a separate check set (Phase 3 to 4) | 4/8 | 6/8 |
+| Critic on development examples (baseline vs. evidence review) | 9/18 | 18/18 |
+| Critic on a separate check set (baseline vs. evidence review) | 4/8 | 6/8 |
 | 1 vs. 2 workers, 100 ms simulated delay, one run each | 703 ms | 504 ms |
 
 The 18/18 is on public examples used during development, so it does not show how the critic handles new input. To reproduce:
@@ -204,7 +206,7 @@ python -m app.delegate --workers 2 --delay-ms 100
 
 ## Code layout
 
-Lessons are in `docs/`, sample inputs in `examples/` and tests in `tests/`.
+Guides are in `docs/`, sample inputs in `examples/` and tests in `tests/`.
 
 | File in `app/` | Job |
 | --- | --- |
