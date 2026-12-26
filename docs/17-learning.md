@@ -5,7 +5,11 @@ Can previous results help it choose the right task?
 
     python -m app.learning_eval
 
-The [benchmark](../app/learning_eval.py) compares three policies using
+The [benchmark](../app/learning_eval.py) now includes a fourth policy.
+This chapter covers the original three. See [When should we trust experience?](18-confidence.md)
+for the confidence rules and the extra challenges.
+
+The original comparison runs three policies using
 the same [recovery loop](../app/recovery.py). In this exercise, transfer
 won one more retry than exact matching. All three finished the same
 number of plans.
@@ -76,4 +80,4 @@ check the matched inputs, isolation, scores and reversal.
 
 ---
 
-[Previous ← Does the lesson travel?](16-transfer.md) | [Field Guide](README.md)
+[Previous ← Does the lesson travel?](16-transfer.md) | [Field Guide](README.md) | [Next → When should we trust experience?](18-confidence.md)
