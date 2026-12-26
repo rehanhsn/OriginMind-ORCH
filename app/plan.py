@@ -7,6 +7,7 @@ import sqlite3
 import sys
 
 from app import route
+from app.recovery import Replanner, offline as local_choice, recover
 from app.agent import Agent
 from app.models import load_key, valid_text
 from app.task_plan import Planner, offline, validate
@@ -53,6 +54,19 @@ def show(plan):
             print(f"    Action: {row['action']}")
             if name in plan.get("results", {}):
                 print(plan["results"][name]["output"])
+    if "recovery" in plan:
+        report = plan["recovery"]
+        print("Reused:", ", ".join(report["resumed"]) or "none")
+        for event in report["attempts"]:
+            outcome = "passed" if event["exit_code"] == 0 else "failed"
+            print(f"  {event['step']} | {event['strategy']} | {outcome}", *event["failures"])
+        for change in report["decisions"]:
+            print(f"  {change['step']} -> {change['strategy']} | {change['reason']}")
+            for task in change.get("revised", []):
+                needs = ", ".join(task["requires"]) or "nothing"
+                print(f"    {task['step']} | {task['strategy']} | waits for {needs}")
+        if report["blocked"]:
+            print("Blocked:", ", ".join(report["blocked"]))
     print(f"Plan: {plan['status']}")
 
 
@@ -65,10 +79,20 @@ def main(argv=None):
     parser.add_argument("--workers", type=int, choices=(1, 2, 3), default=2)
     parser.add_argument("--static-only", action="store_true", help="Block API tests and code trials")
     parser.add_argument("--run", action="store_true", help="Run supported offline demos only")
+    parser.add_argument("--replan", choices=("offline", "openai"),
+                        help="Recover failed demo tasks. OpenAI sends a paid failure summary.")
+    parser.add_argument("--max-replans", type=int, choices=range(4), default=1)
+    parser.add_argument("--checkpoint", help="Save progress or resume the same plan by name")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     client = None
     try:
+        if args.replan and not args.run:
+            raise ValueError("--replan requires --run")
+        if args.checkpoint is not None and not args.replan:
+            raise ValueError("--checkpoint requires --replan")
+        if args.checkpoint is not None and args.provider != "offline":
+            raise ValueError("Named checkpoints need the reproducible offline initial plan")
         if not valid_text(args.request, 500):
             raise ValueError("Use a single-line request of 1 to 500 printable characters")
         if args.provider == "openai":
@@ -78,7 +102,21 @@ def main(argv=None):
         plan = validate(proposal, args.max_steps, workers=args.workers, static_only=args.static_only)
         plan["provider"] = args.provider
         status = int(plan["status"] == "needs clarification")
-        if args.run:
+        if args.replan and plan["status"] == "ready":
+            def choose(goal, evidence):
+                nonlocal client
+                if args.replan == "offline":
+                    return local_choice(goal, evidence)
+                if not isinstance(client, Replanner):
+                    client = Replanner(load_key(), meter=client.meter if client else None)
+                return client.choose(goal, evidence)
+
+            report = recover(plan, choose, workers=args.workers, budget=args.max_replans,
+                             checkpoint=args.checkpoint)
+            plan["recovery"] = report
+            plan["status"] = report["status"]
+            status = int(report["status"] != "completed")
+        elif args.run:
             status = run_local(plan, args.workers, args.static_only)
         if args.json:
             print(json.dumps(plan, indent=2))
