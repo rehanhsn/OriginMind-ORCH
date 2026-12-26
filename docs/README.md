@@ -4,7 +4,7 @@ How does a team of agents know when its work is done? Follow a two-word
 hint through review, watch a team divide a portfolio brief, then trace a
 failed API request back to the code that needs fixing.
 
-[Commands](commands.md) · [Architecture](notes.md) · [Repository](../README.md)
+[Reference](guide.md) · [Commands](commands.md) · [Architecture](notes.md) · [Roadmap](roadmap.md) · [Repository](../README.md)
 
 ## The review desk
 

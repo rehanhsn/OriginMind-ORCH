@@ -1,85 +1,102 @@
+<p align="center"><img src="banner.svg" alt="OriginMind: write, question, check" width="100%"></p>
+
 # OriginMind
 
-OriginMind is a Python project for learning how agents divide work, review
-each other's answers and test the result. Its offline router chooses a workflow
-for a control hint, portfolio brief or user API exercise and explains the choice.
+**Learn how a team of AI agents can catch a mistake that one reviewer misses.**
 
-[Quick start](#quick-start) · [Learning path](#learning-path) · [All commands](docs/commands.md) · [Project notes](docs/notes.md)
+[![Tests](https://github.com/rehanhsn/OriginMind-ORCH/actions/workflows/tests.yml/badge.svg)](https://github.com/rehanhsn/OriginMind-ORCH/actions/workflows/tests.yml) · [MIT license](LICENSE) · Python 3.10+ · no API key needed
 
-## Quick start
+A small, readable multi-agent system built for learning, not production. It runs offline with **scripted** agents that follow fixed rules.
 
-Use Python 3.10 or newer. Run these commands from the repository root.
-The examples below use the standard library and need no API key.
+## See a mistake get caught
 
-**Try the router.** Preview a decision, then run the selected strategy.
+The task: tell a player how to "mark target" with the F key. The first draft wrongly says to press it twice.
 
 ```sh
-python -m app.route --draft "Press J twice to jump." --plan
-python -m app.route --draft "Press J twice to jump."
+python -m app.benchmark --case extra-step-F
 ```
 
-[Phase 12](docs/12-routing.md) explains the benchmark comparison and how
-to route project work using saved decisions and worker limits.
+The end of the output:
 
-**Start with one agent.** Watch a writer revise a hint after a reviewer
-points out what is missing.
+```text
+Explain how to mark target with F in at most 44 characters.
+Shared first draft: Press F twice to mark target.
+A Press F twice to mark target.
+B Press F twice to mark target.
+C Press F twice to mark target.
+D Press F to mark target.
+   Use exactly 'Press KEY to ACTION.' or 'KEY: ACTION'.
+```
+
+A writer alone (A), self-review (B) and an independent critic (C) all let it through. Adding a **verifier**, a fixed-rule check (D), catches it.
+
+## Why it matters
+
+An agent can sound confident and still be wrong, and more agents do not help if they simply agree. The idea is to **trust checks, not claims**.
+
+## How it works
+
+```mermaid
+flowchart LR
+    W[Writer drafts] --> C[Critic reviews]
+    W --> V[Verifier checks]
+    C --> D{Both pass?}
+    V --> D
+    D -- no: feedback --> W
+    D -- yes --> A[Accepted]
+```
+
+The loop also stops, unresolved, if the draft stops changing or reaches the revision limit.
+
+The project builds on this loop with planning, delegation to specialists, parallel work, saved versions, API tests, code repair and a router that picks a strategy. **Not every path is fully checked:** some routed hints and all delegated briefs are returned without a final independent check.
+
+## Results
+
+**In scripted tests, adding the verifier to an independent critic raised success from 55/60 to 60/60.** The verifier and scripted writer share templates, which favours this result.
+
+| Strategy | Success | Rewrites |
+| --- | ---: | ---: |
+| A: writer only | 20/60 | 0 |
+| B: self-review | 40/60 | 20 |
+| C: independent critic | 55/60 | 40 |
+| D: critic and verifier | 60/60 | 50 |
+
+The router also solved all 24 of its test cases with 76 total steps, against 112 when always using D. [Full results and how to reproduce them](docs/guide.md#results)
+
+## Try it
+
+You need Git and Python 3.10+. If `python` is not found, use `python3`.
 
 ```sh
+git clone https://github.com/rehanhsn/OriginMind-ORCH
+cd OriginMind-ORCH
 python -m app.demo
 ```
 
-**Try the full repair demo.** The client looks for the wrong ID field.
-The offline writer proposes a fix. Look for four failed checks on the first
-trial and zero on the second.
+Then try five more things:
 
-```sh
-python -m app.integrate --repair-code offline --project lab
-python -m app.workspace lab --version 1
-```
+| Task | Command |
+| --- | --- |
+| Let the router choose and run | `python -m app.route --draft "Press J twice to jump."` |
+| Improve a sample game hint | `python -m app.team --draft "Press J or K to jump."` |
+| Build a sample portfolio brief | `python -m app.delegate --workers 2` |
+| Test the built-in demo API | `python -m app.integrate --execute` |
+| Repair the demo function | `python -m app.integrate --repair-code offline --project lab` |
 
-Use a fresh project name to repeat the initial failure. Later runs reuse
-the saved fix. The repair exercise accepts a restricted Python function.
-[Phase 11](docs/11-repair.md) explains how the checks work.
+## Limitations
 
-**Run the test suite.**
+- Results come from scripted agents and small examples. They do not predict real model quality, speed or cost.
+- Offline portfolio briefs cover only introduction, contact, project cards and keyboard navigation.
+- API tests and code repair work on built-in demos, not your own code.
+- The optional [live mode](docs/guide.md#live-mode-paid) is paid, **sends task data to OpenAI** and is untested.
+- Planning is scripted, and there is no web interface.
 
-```sh
-python -m unittest -q
-```
+## Learn more
 
-## Where to find things
+- [Guide](docs/guide.md): options, exit codes, router, live mode, troubleshooting
+- [Commands](docs/commands.md) and [first lesson](docs/01-agents.md)
+- [Roadmap](docs/roadmap.md)
 
-| Folder | Contents | Start here |
-| --- | --- | --- |
-| [app](app/) | Agents, planning, execution and repair | [Agent](app/agent.py) · [Demo](app/demo.py) |
-| [docs](docs/) | Numbered lessons and command reference | [First lesson](docs/01-agents.md) |
-| [examples](examples/) | Sample plans, contracts and settings | [User API](examples/users.json) |
-| [tests](tests/) | Automated checks for each feature | [Repair tests](tests/test_code_repair.py) |
+## Contributing and contact
 
-## Learning path
-
-| Phase | Guide | What you build |
-| --- | --- | --- |
-| 01 | [Agents](docs/01-agents.md) | A writer that revises a draft |
-| 02 | [Planning](docs/02-planning.md) | A team with dependencies and call limits |
-| 03 | [Models](docs/03-models.md) | An optional OpenAI writer and critic |
-| 04 | [Review](docs/04-review.md) | A critic that cites evidence |
-| 05 | [Benchmarks](docs/05-benchmarks.md) | A comparison of four review strategies |
-| 06 | [Teams](docs/06-teams.md) | Agents that request specialists |
-| 07 | [Parallel work](docs/07-parallel.md) | Independent agents that run together |
-| 08 | [Memory](docs/08-memory.md) | A workspace with version history |
-| 09 | [Verification](docs/09-verification.md) | A check for conflicting interfaces |
-| 10 | [Execution](docs/10-execution.md) | A local API and database test |
-| 11 | [Code repair](docs/11-repair.md) | A Python fix tested before saving |
-| 12 | [Routing](docs/12-routing.md) | A strategy selector with explanations and an offline evaluation |
-
-## Local data and optional live runs
-
-Project history and usage records stay in `.originmind/`. Keep credentials
-in the environment or the ignored `.env.local` file at the repository root.
-Live requests can incur charges. [Read the setup and cost guide](docs/03-models.md)
-before enabling them.
-
-If you used an earlier branch, the command `python integrate.py` is now
-`python -m app.integrate`. The [command reference](docs/commands.md) lists
-the updated examples.
+Run `python -m unittest -q` before proposing a change. For questions or bugs, [open an issue](https://github.com/rehanhsn/OriginMind-ORCH/issues). Never commit API keys.
