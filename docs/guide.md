@@ -76,6 +76,10 @@ Explore the [OriginMind Field Guide](README.md) by topic.
 
 ## Usage
 
+For a request with multiple tasks, [preview a plan](13-plans.md) with
+`python -m app.plan "Verify API contract then test API"`. The offline planner
+uses a small command grammar. The optional OpenAI planner accepts free text.
+
 Run from the repository root.
 
 | Task | Command |
@@ -223,6 +227,7 @@ Guides are in `docs/`, sample inputs in `examples/` and tests in `tests/`.
 | `execution.py`, `user_service.py` | Runtime checks on a test service |
 | `code_repair.py` | Repair one function |
 | `routing.py`, `route.py` | Choose and run a workflow |
+| `task_plan.py`, `plan.py` | Interpret a brief, validate dependencies and preview a task plan |
 | `routing_eval.py`, `routing_profile.json` | Evaluate the router and store its data |
 
 If you used an earlier branch, `python integrate.py` is now `python -m app.integrate`.

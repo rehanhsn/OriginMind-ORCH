@@ -2,6 +2,15 @@
 
 Run these from the repository root with Python 3.10 or newer.
 
+## Break a request into tasks
+
+    python -m app.plan "Plan introduction and contact alongside verify API contract then test API"
+    python -m app.plan "Verify API contract then test API" --run
+    python -m app.plan "Verify API contract then test API" --json
+
+The default is a free preview. See [What has to happen first?](13-plans.md)
+for the optional paid planner, review rules and limits.
+
 ## Choose a workflow
 
     python -m app.route --draft "Press J." --plan
