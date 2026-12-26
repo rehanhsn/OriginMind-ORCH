@@ -25,6 +25,14 @@ Add `--json` to inspect the evidence and revised steps. See
 Run three times with the same profile. [What worked last time?](15-lessons.md)
 explains when the planner can reuse a choice and why checks still run.
 
+## Compare related portfolio tasks
+
+    python -m examples.transfer
+
+This offline example simulates initial outages and executes real retries
+in temporary storage. See [Does the lesson travel?](16-transfer.md) for
+the scoring rule and the `--transfer` option.
+
 ## Choose a workflow
 
     python -m app.route --draft "Press J." --plan

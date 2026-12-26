@@ -66,3 +66,6 @@ the next task becomes eligible.
 
 [What worked last time?](15-lessons.md) follows the same repair across
 three runs. See how a past failure can change which task goes first.
+
+[Does the lesson travel?](16-transfer.md) compares two teams with one
+retry left. Only one team has seen a related portfolio brief before.

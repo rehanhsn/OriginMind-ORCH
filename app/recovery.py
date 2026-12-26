@@ -100,28 +100,32 @@ def choices(row, outcome, used):
     return [s for s in options if s not in used] + ["stop"]
 
 
-def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None):
+def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None, transfer=False):
     if plan["status"] != "ready" or not plan["steps"]:
         raise ValueError("Resolve questions and manual work before recovery")
     if type(budget) is not int or not 0 <= budget <= 3:
         raise ValueError("Choose zero to three replans")
     rows = {s["id"]: s for s in plan["steps"]}
+    if transfer and learn is None:
+        raise ValueError("Transfer requires a learning profile")
     if learn is not None:
         DATABASE.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(DATABASE)) as db, db:
             lessons.prepare(db, learn)
+            if transfer:
+                lessons.prepare_transfer(db)
     store = Checkpoint(checkpoint, plan) if checkpoint is not None else None
     state = store.state if store and store.state else dict(attempts=[], decisions=[], results={})
     results = state["results"]
     planner = Agent("Recovery planner", choose)
     resumed = [name for name, result in results.items() if result["exit_code"] == 0]
 
-    def run(name, strategy, key=None):
+    def run(name, strategy, key=None, context=None):
         outcome = attempt(rows[name], strategy, workers)
         results[name] = outcome
         state["attempts"].append(dict(step=name, strategy=strategy,
                                       exit_code=outcome["exit_code"], failures=outcome["failures"]))
-        lesson = (learn, key, outcome["exit_code"] == 0) if key else None
+        lesson = (learn, key, outcome["exit_code"] == 0, context) if key else None
         if store:
             store.save(state, lesson)
         elif lesson:
@@ -139,22 +143,28 @@ def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None):
         if (not pending or not ready or len(state["decisions"]) >= budget
                 or any(d["strategy"] == "stop" for d in state["decisions"])):
             break
-        candidates = []
+        candidates = {}
+        histories = {}
         for name in ready:
             used = {item["strategy"] for item in state["decisions"] if item["step"] == name}
             options = choices(rows[name], results[name], used)
             if options == ["stop"]:
                 continue
             # Each supported failure has one applicable action plus stop.
-            key, history = None, {}
+            key, history, context = None, {}, None
             if learn is not None:
                 key = lessons.signature(rows[name], results[name], options[0], workers)
+                if transfer:
+                    context = lessons.related_context(rows[name], results[name], options[0], workers)
                 with closing(sqlite3.connect(DATABASE)) as db:
-                    history = lessons.review(db, learn, key)
-            candidates.append((name, options, key, history))
+                    history = lessons.review(db, learn, key, context)
+            candidates[name] = (options, key, context)
+            histories[name] = history
         if not candidates:
             break
-        name, options, key, history = max(candidates, key=lambda c: c[3].get("rank", 0))
+        name = max(candidates, key=lambda step: histories[step].get("rank", 0))
+        options, key, context = candidates[name]
+        history = histories[name]
         evidence = dict(failed=name, workflow=rows[name]["route"]["strategy"],
                         failures=results[name]["failures"], completed=sorted(done),
                         blocked=[s for s in pending if s not in ready], available=options,
@@ -180,11 +190,12 @@ def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None):
         if history:
             state["decisions"][-1]["learning"] = dict(
                 profile=learn, reused=bool(trusted),
-                candidates={s: dict(strategy=opts[0], **stats) for s, opts, _, stats in candidates})
+                candidates={s: dict(strategy=opts[0], **histories[s])
+                            for s, (opts, _, _) in candidates.items()})
         if decision["strategy"] == "stop":
             if store:
                 store.save(state)
             break
-        run(name, decision["strategy"], key)
+        run(name, decision["strategy"], key, context)
     return dict(**state, resumed=resumed, blocked=[s for s in pending if s not in ready],
                 status="stopped" if pending else "completed")

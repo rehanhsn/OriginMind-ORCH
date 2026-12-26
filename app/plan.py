@@ -67,6 +67,10 @@ def show(plan):
                 for step, stats in learning["candidates"].items():
                     print(f"    {step} | {stats['strategy']} | "
                           f"{stats['passed']}/{stats['trials']} passed | rank {stats['rank']:.2f}")
+                    if "related" in stats:
+                        match = stats["related"]
+                        print(f"      Related: {match['passed']}/{match['trials']} passed | "
+                              f"{match['similarity']:.0%} overlap | shared: {', '.join(match['shared'])}")
             print(f"  {change['step']} -> {change['strategy']} | {change['reason']}")
             for task in change.get("revised", []):
                 needs = ", ".join(task["requires"]) or "nothing"
@@ -91,6 +95,8 @@ def main(argv=None):
     parser.add_argument("--checkpoint", help="Save progress or resume the same plan by name")
     parser.add_argument("--learn", metavar="PROFILE",
                         help="Rank recoveries from local history and reuse proven choices")
+    parser.add_argument("--transfer", action="store_true",
+                        help="Use related portfolio outcomes to rank recovery attempts")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     client = None
@@ -101,6 +107,8 @@ def main(argv=None):
             raise ValueError("--checkpoint requires --replan")
         if args.learn is not None and not args.replan:
             raise ValueError("--learn requires --replan")
+        if args.transfer and not args.learn:
+            raise ValueError("--transfer requires --learn")
         if args.checkpoint is not None and args.provider != "offline":
             raise ValueError("Named checkpoints need the reproducible offline initial plan")
         if not valid_text(args.request, 500):
@@ -122,7 +130,7 @@ def main(argv=None):
                 return client.choose(goal, evidence)
 
             report = recover(plan, choose, workers=args.workers, budget=args.max_replans,
-                             checkpoint=args.checkpoint, learn=args.learn)
+                             checkpoint=args.checkpoint, learn=args.learn, transfer=args.transfer)
             plan["recovery"] = report
             plan["status"] = report["status"]
             status = int(report["status"] != "completed")

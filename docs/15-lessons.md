@@ -68,4 +68,4 @@ one recovery slot, runs the workflow and must pass. Setting
 
 ---
 
-[Previous ← When plans meet reality](14-recovery.md) | [Field Guide](README.md)
+[Previous ← When plans meet reality](14-recovery.md) | [Field Guide](README.md) | [Next → Does the lesson travel?](16-transfer.md)
