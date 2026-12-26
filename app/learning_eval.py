@@ -1,0 +1,156 @@
+"""Compare recovery priorities on matched offline portfolio outages."""
+import argparse
+from dataclasses import dataclass
+import json
+from pathlib import Path
+from shutil import copyfile
+from statistics import median
+from tempfile import TemporaryDirectory
+from time import perf_counter_ns
+
+from app import recovery
+from app.task_plan import offline, validate
+
+
+MODES = ("none", "exact", "transfer")
+PROFILE = "practice"
+GOOD = "Plan introduction and contact"
+BAD = "Plan project cards and keyboard navigation"
+
+
+@dataclass(frozen=True)
+class Case:
+    group: str
+    actions: tuple[str, ...]
+    persistent: tuple[str, ...] = ()
+    budget: int = 1
+    healthy: bool = False
+
+
+def cases():
+    # Every contested pair appears in both orders. Persistent outages follow
+    # the action, never its position or the policy that selected it.
+    first = GOOD + " and project cards"
+    second = BAD + " and introduction"
+    for group, transient, persistent in [
+        ("familiar", GOOD, BAD),
+        ("related cards", first, second),
+        ("related contact", GOOD + " and keyboard navigation", BAD + " and contact"),
+        ("reversed outcomes", second, first),
+        ("weak overlap", "Plan introduction and project cards", "Plan contact and keyboard navigation"),
+    ]:
+        yield Case(group, (transient, persistent), (persistent,))
+        yield Case(group, (persistent, transient), (persistent,))
+    yield Case("healthy", (first, second), healthy=True)
+    yield Case("two retries", (first, second), budget=2)
+
+
+def run(case, mode, path):
+    def execute(row, strategy, workers):
+        if not case.healthy and (strategy == "initial" or row["action"] in case.persistent):
+            return dict(exit_code=3, failures=["Local workflow failed"], output="")
+        return recovery.attempt(row, strategy, workers)
+
+    calls = 0
+
+    def choose(goal, evidence):
+        nonlocal calls
+        calls += 1
+        return recovery.offline(goal, evidence)
+
+    plan = validate(offline(" alongside ".join(case.actions), 4), 4)
+    start = perf_counter_ns()
+    report = recovery.recover(plan, choose, budget=case.budget, database=path, execute=execute,
+                              learn=None if mode == "none" else PROFILE, transfer=mode == "transfer")
+    elapsed = (perf_counter_ns() - start) / 1_000_000
+    actions = {step["id"]: step["action"] for step in plan["steps"]}
+    retries = [a for a in report["attempts"] if a["strategy"] != "initial"]
+    return dict(group=case.group, mode=mode, actions=case.actions, persistent=case.persistent,
+                healthy=case.healthy,
+                budget=case.budget, retried=[actions[a["step"]] for a in retries],
+                recoveries=sum(a["exit_code"] == 0 for a in retries),
+                passed=sum(r["exit_code"] == 0 for r in report["results"].values()),
+                completed=report["status"] == "completed", planner_calls=calls,
+                history=[d.get("learning") for d in report["decisions"]], elapsed_ms=elapsed)
+
+
+def seed(path):
+    # Same four observations for both learning policies. Never score training.
+    training = {GOOD: [], BAD: []}
+    for _ in range(2):
+        for case in (Case("train", (GOOD,)), Case("train", (BAD,), (BAD,))):
+            row = run(case, "transfer", path)
+            if row["completed"] != (case.actions == (GOOD,)):
+                raise RuntimeError("Unexpected training outcome")
+            training[case.actions[0]].append(row["completed"])
+    return training
+
+
+def summarize(rows):
+    attempts = sum(len(r["retried"]) for r in rows)
+    recovered = sum(r["recoveries"] for r in rows)
+    return dict(plans=len(rows), completed=sum(r["completed"] for r in rows),
+                tasks=sum(len(r["actions"]) for r in rows), passed=sum(r["passed"] for r in rows),
+                attempts=attempts, recovered=recovered, retry_rate=recovered / attempts if attempts else None,
+                planner_calls=sum(r["planner_calls"] for r in rows),
+                median_ms=median(r["elapsed_ms"] for r in rows),
+                api_calls=0, input_tokens=0, output_tokens=0, estimated_usd=0)
+
+
+def compare(rows):
+    return {m: summarize([r for r in rows if r["mode"] == m]) for m in MODES}
+
+
+def benchmark():
+    rows = []
+    with TemporaryDirectory() as temp:
+        root = Path(temp)
+        snapshot = root / "training.db"
+        training = seed(snapshot)
+        for index, case in enumerate(cases()):
+            offset = index % len(MODES)
+            for mode in MODES[offset:] + MODES[:offset]:
+                # The seed is closed. Each run can write lessons to its own copy.
+                path = root / f"{index}-{mode}.db"
+                if mode != "none":
+                    copyfile(snapshot, path)
+                rows.append(run(case, mode, path))
+    groups = dict.fromkeys(r["group"] for r in rows)
+    unfamiliar = [r for r in rows if r["budget"] == 1 and not r["healthy"]
+                  and training.keys().isdisjoint(r["actions"])]
+    return dict(mode="offline simulated outages", training=training, summary=compare(rows),
+                unfamiliar=compare(unfamiliar),
+                groups={g: compare([r for r in rows if r["group"] == g]) for g in groups}, rows=rows)
+
+
+def display(report):
+    print("Offline comparison with simulated outages and local portfolio workflows")
+    print("Mode        Retry success Tasks passed   Plans complete   Planner calls   Median ms")
+    for mode, s in report["summary"].items():
+        retries = f"{s['recovered']}/{s['attempts']} ({s['retry_rate']:.0%})"
+        tasks = f"{s['passed']}/{s['tasks']}"
+        plans = f"{s['completed']}/{s['plans']}"
+        print(f"{mode:<12}{retries:<14}{tasks:<15}{plans:<17}{s['planner_calls']:<16}{s['median_ms']:.2f}")
+    print("\nSuccessful retries by group (both task orders for contested pairs)")
+    print(f"{'Group':<22}" + "".join(f"{m:>10}" for m in MODES))
+    print(f"{'Unfamiliar pairs':<22}" + "".join(
+        f"{s['recovered']:>8}/{s['attempts']}" for s in report["unfamiliar"].values()))
+    for group, scores in report["groups"].items():
+        values = [f"{s['recovered']}/{s['attempts']}" if s["attempts"] else "-" for s in scores.values()]
+        print(f"{group:<22}" + "".join(f"{value:>10}" for value in values))
+    print("All modes use 0 API calls, 0 model tokens and $0.00. Planner calls are local.")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--json", action="store_true", help="Include each retry and its learning evidence")
+    args = parser.parse_args(argv)
+    report = benchmark()
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        display(report)
+
+
+if __name__ == "__main__":
+    main()

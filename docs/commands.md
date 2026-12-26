@@ -33,6 +33,15 @@ This offline example simulates initial outages and executes real retries
 in temporary storage. See [Does the lesson travel?](16-transfer.md) for
 the scoring rule and the `--transfer` option.
 
+## Compare learning policies
+
+    python -m app.learning_eval
+    python -m app.learning_eval --json
+
+Run all three policies offline in temporary databases. The
+[benchmark walkthrough](17-learning.md) separates unfamiliar tasks
+from familiar ones and explains why retry and plan scores differ.
+
 ## Choose a workflow
 
     python -m app.route --draft "Press J." --plan

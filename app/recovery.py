@@ -60,13 +60,14 @@ def attempt(row, strategy, workers):
 
 class Checkpoint:
     """Keep local progress under a name. Reject stale concurrent saves."""
-    def __init__(self, name, plan):
+    def __init__(self, name, plan, database=None):
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", name):
             raise ValueError("Invalid checkpoint name")
         self.name = name
         self.plan = json.dumps(plan, sort_keys=True)
-        DATABASE.parent.mkdir(parents=True, exist_ok=True)
-        with closing(sqlite3.connect(DATABASE)) as db:
+        self.database = database or DATABASE
+        self.database.parent.mkdir(parents=True, exist_ok=True)
+        with closing(sqlite3.connect(self.database)) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS runs
                         (name TEXT PRIMARY KEY, plan TEXT, revision INTEGER, state TEXT)""")
             row = db.execute("SELECT plan,revision,state FROM runs WHERE name=?", (name,)).fetchone()
@@ -76,7 +77,7 @@ class Checkpoint:
         self.state = json.loads(row[2]) if row else None
 
     def save(self, state, lesson=None):
-        with closing(sqlite3.connect(DATABASE)) as db, db:
+        with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT revision FROM runs WHERE name=?", (self.name,)).fetchone()
             if (row[0] if row else 0) != self.revision:
@@ -100,7 +101,11 @@ def choices(row, outcome, used):
     return [s for s in options if s not in used] + ["stop"]
 
 
-def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None, transfer=False):
+def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None, transfer=False,
+            database=None, execute=None):
+    """Run a validated plan. Benchmarks can isolate storage and inject outages."""
+    database = database or DATABASE
+    execute = execute or attempt
     if plan["status"] != "ready" or not plan["steps"]:
         raise ValueError("Resolve questions and manual work before recovery")
     if type(budget) is not int or not 0 <= budget <= 3:
@@ -109,19 +114,19 @@ def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None, t
     if transfer and learn is None:
         raise ValueError("Transfer requires a learning profile")
     if learn is not None:
-        DATABASE.parent.mkdir(parents=True, exist_ok=True)
-        with closing(sqlite3.connect(DATABASE)) as db, db:
+        database.parent.mkdir(parents=True, exist_ok=True)
+        with closing(sqlite3.connect(database)) as db, db:
             lessons.prepare(db, learn)
             if transfer:
                 lessons.prepare_transfer(db)
-    store = Checkpoint(checkpoint, plan) if checkpoint is not None else None
+    store = Checkpoint(checkpoint, plan, database) if checkpoint is not None else None
     state = store.state if store and store.state else dict(attempts=[], decisions=[], results={})
     results = state["results"]
     planner = Agent("Recovery planner", choose)
     resumed = [name for name, result in results.items() if result["exit_code"] == 0]
 
     def run(name, strategy, key=None, context=None):
-        outcome = attempt(rows[name], strategy, workers)
+        outcome = execute(rows[name], strategy, workers)
         results[name] = outcome
         state["attempts"].append(dict(step=name, strategy=strategy,
                                       exit_code=outcome["exit_code"], failures=outcome["failures"]))
@@ -129,7 +134,7 @@ def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None, t
         if store:
             store.save(state, lesson)
         elif lesson:
-            with closing(sqlite3.connect(DATABASE)) as db, db:
+            with closing(sqlite3.connect(database)) as db, db:
                 lessons.record(db, *lesson)
 
     while True:
@@ -156,7 +161,7 @@ def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None, t
                 key = lessons.signature(rows[name], results[name], options[0], workers)
                 if transfer:
                     context = lessons.related_context(rows[name], results[name], options[0], workers)
-                with closing(sqlite3.connect(DATABASE)) as db:
+                with closing(sqlite3.connect(database)) as db:
                     history = lessons.review(db, learn, key, context)
             candidates[name] = (options, key, context)
             histories[name] = history
