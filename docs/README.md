@@ -53,3 +53,9 @@ python -m app.route --draft "Press J twice to jump." --plan
 
 The router compares previous results and estimates the work each strategy
 could require. Remove `--plan` to see what happens to the word “twice.”
+
+## From a brief to a plan
+
+[What has to happen first?](13-plans.md) follows a request through the
+planner. See how a model can propose roles, dependencies and checks, then
+watch Python decide which steps can run locally.
