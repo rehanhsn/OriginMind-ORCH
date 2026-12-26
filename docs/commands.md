@@ -11,6 +11,13 @@ Run these from the repository root with Python 3.10 or newer.
 The default is a free preview. See [What has to happen first?](13-plans.md)
 for the optional paid planner, review rules and limits.
 
+## Recover a failed task
+
+    python -m app.plan "Plan introduction alongside Test API then Repair client extractor" --run --replan offline
+
+Add `--json` to inspect the evidence and revised steps. See
+[When plans meet reality](14-recovery.md) to pause and resume the same run.
+
 ## Choose a workflow
 
     python -m app.route --draft "Press J." --plan

@@ -59,3 +59,7 @@ could require. Remove `--plan` to see what happens to the word “twice.”
 [What has to happen first?](13-plans.md) follows a request through the
 planner. See how a model can propose roles, dependencies and checks, then
 watch Python decide which steps can run locally.
+
+[When plans meet reality](14-recovery.md) shows what happens when three
+API checks fail. Save the successful work, repair one task and see when
+the next task becomes eligible.

@@ -89,7 +89,7 @@ a text brief.
     python -m app.plan "Verify API contract then test API" --run
 
 The [runner](../app/plan.py) executes the validated demo actions in order.
-It stops on the first unsuccessful action. Independent tasks are eligible
+By default it stops on the first unsuccessful action. Independent tasks are eligible
 to run together, but the runner currently executes them sequentially.
 `--workers` controls parallel work inside each workflow. Dependencies govern
 ordering only. Each demo uses its own default inputs and built-in checks.
@@ -109,4 +109,4 @@ responses and exercise the local workflows.
 
 ---
 
-[Field Guide](README.md)
+[Field Guide](README.md) | [Next → When plans meet reality](14-recovery.md)

@@ -76,6 +76,10 @@ Explore the [OriginMind Field Guide](README.md) by topic.
 
 ## Usage
 
+To keep completed work and revisit a failed task, add `--run --replan offline`
+to a plan preview. See [When plans meet reality](14-recovery.md) for a
+checkpoint you can reopen.
+
 For a request with multiple tasks, [preview a plan](13-plans.md) with
 `python -m app.plan "Verify API contract then test API"`. The offline planner
 uses a small command grammar. The optional OpenAI planner accepts free text.
@@ -228,6 +232,7 @@ Guides are in `docs/`, sample inputs in `examples/` and tests in `tests/`.
 | `code_repair.py` | Repair one function |
 | `routing.py`, `route.py` | Choose and run a workflow |
 | `task_plan.py`, `plan.py` | Interpret a brief, validate dependencies and preview a task plan |
+| `recovery.py` | Save progress, choose a recovery action and recheck dependencies |
 | `routing_eval.py`, `routing_profile.json` | Evaluate the router and store its data |
 
 If you used an earlier branch, `python integrate.py` is now `python -m app.integrate`.
