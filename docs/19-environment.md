@@ -53,6 +53,9 @@ never grant an extra retry or waive verification.
 
 ## Compare five policies
 
+This chapter covers the first five policies. The command also runs
+[runtime monitoring](20-runtime.md) and two additional comparisons.
+
     python -m app.learning_eval
     python -m app.learning_eval --json
 
@@ -92,4 +95,4 @@ can cause a fresh history. The results describe these controlled cases.
 
 ---
 
-[Previous ← When should we trust experience?](18-confidence.md) | [Field Guide](README.md)
+[Previous ← When should we trust experience?](18-confidence.md) | [Field Guide](README.md) | [Next → When reality disagrees](20-runtime.md)

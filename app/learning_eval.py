@@ -12,7 +12,8 @@ from app import recovery
 from app.task_plan import offline, validate
 
 
-MODES = ("none", "exact", "transfer", "confidence", "environment")
+MODES = ("none", "exact", "transfer", "confidence", "environment", "runtime")
+VERSIONS = {"A": "1.0", "B": "2.0"}
 PROFILE = "practice"
 GOOD = "Plan introduction and contact"
 BAD = "Plan project cards and keyboard navigation"
@@ -26,6 +27,7 @@ class Case:
     budget: int = 1
     healthy: bool = False
     release: str = "A"
+    switch_to: str | None = None
 
 
 def cases():
@@ -48,6 +50,8 @@ def cases():
 
 def run(case, mode, path):
     def execute(row, strategy, workers):
+        if case.switch_to and row["id"] == "t1" and strategy == "initial":
+            release(path.parent, VERSIONS[case.switch_to])
         if not case.healthy and (strategy == "initial" or row["action"] in case.persistent):
             return dict(exit_code=3, failures=["Local workflow failed"], output="")
         return recovery.attempt(row, strategy, workers)
@@ -64,12 +68,14 @@ def run(case, mode, path):
     report = recovery.recover(plan, choose, budget=case.budget, database=path, execute=execute,
                               learn=None if mode == "none" else PROFILE, transfer=mode == "transfer",
                               confidence=mode == "confidence", adaptive=mode == "environment",
-                              manifest_root=path.parent)
+                              manifest_root=path.parent, monitor=mode == "runtime")
     elapsed = (perf_counter_ns() - start) / 1_000_000
     actions = {step["id"]: step["action"] for step in plan["steps"]}
     retries = [a for a in report["attempts"] if a["strategy"] != "initial"]
     return dict(group=case.group, mode=mode, actions=case.actions, persistent=case.persistent,
                 release=case.release, environment=report.get("environment"),
+                switch_to=case.switch_to,
+                samples=[a["runtime"] for a in report["attempts"] if "runtime" in a],
                 healthy=case.healthy,
                 budget=case.budget, retried=[actions[a["step"]] for a in retries],
                 recoveries=sum(a["exit_code"] == 0 for a in retries),
@@ -118,24 +124,24 @@ def evaluate(scenarios, outcomes, *, revisit=False):
         snapshot = root / "training.db"
         scoped = root / "scoped.db"
         training_by_release = {}
-        versions = {"A": "1.0", "B": "2.0"}
         histories = {"A": outcomes}
         if revisit:
             histories["B"] = tuple(not passed for passed in outcomes)
         for label, history in histories.items():
-            release(root, versions[label])
+            release(root, VERSIONS[label])
             training_by_release[label] = seed(snapshot, history)
             if seed(scoped, history, "environment") != training_by_release[label]:
                 raise RuntimeError("Training outcomes diverged")
         training = training_by_release["A"]
         for index, case in enumerate(scenarios):
-            release(root, versions[case.release])
             offset = index % len(MODES)
             for mode in MODES[offset:] + MODES[:offset]:
+                # Restore the same starting conditions even after an in-flight switch.
+                release(root, VERSIONS[case.release])
                 # The seed is closed. Each run can write lessons to its own copy.
                 path = root / f"{index}-{mode}.db"
                 if mode != "none":
-                    copyfile(scoped if mode == "environment" else snapshot, path)
+                    copyfile(scoped if mode in ("environment", "runtime") else snapshot, path)
                 rows.append(run(case, mode, path))
     groups = dict.fromkeys(r["group"] for r in rows)
     unfamiliar = [r for r in rows if r["budget"] == 1 and not r["healthy"]
@@ -162,6 +168,20 @@ def revisits():
             yield Case(f"release {label}", pair, (persistent,), release=label)
 
 
+def switches():
+    for start, end, persistent in (("A", "B", GOOD), ("B", "A", BAD)):
+        for pair in ((GOOD, BAD), (BAD, GOOD)):
+            yield Case(f"{start} to {end}", pair, (persistent,), release=start, switch_to=end)
+
+
+def surprises():
+    # The favorite fails. The second retry tests whether distrust helps or hurts.
+    unknown = "Plan introduction and project cards"
+    for label, other_failure in (("shared reversal", unknown), ("isolated failure", BAD)):
+        for pair in ((BAD, unknown), (unknown, BAD)):
+            yield Case(label, (GOOD, *pair), (GOOD, other_failure), budget=2)
+
+
 def benchmark():
     report = evaluate(cases(), (True, True))
     report["challenges"] = {
@@ -172,6 +192,15 @@ def benchmark():
         "unseen release": evaluate(challenges("B"), (True, True, True)),
         "known releases": evaluate(revisits(), (True, True, True), revisit=True),
     }
+    report["runtime"] = {
+        "mid-run switch": evaluate(switches(), (True, True, True), revisit=True),
+        "unexpected retry": evaluate(surprises(), (True, True, True)),
+    }
+    all_rows = list(report["rows"])
+    for section in ("challenges", "environments", "runtime"):
+        for suite in report[section].values():
+            all_rows.extend(suite["rows"])
+    report["overall"] = compare(all_rows)
     return report
 
 
@@ -182,14 +211,18 @@ def display_groups(groups):
         print(f"{group:<22}" + "".join(f"{value:>13}" for value in values))
 
 
-def display(report):
-    print("Offline comparison with simulated outages and local portfolio workflows")
+def display_summary(summary):
     print("Mode        Retry success   Tasks passed   Plans complete   Planner calls   Median ms")
-    for mode, s in report["summary"].items():
+    for mode, s in summary.items():
         retries = f"{s['recovered']}/{s['attempts']} ({s['retry_rate']:.0%})"
         tasks = f"{s['passed']}/{s['tasks']}"
         plans = f"{s['completed']}/{s['plans']}"
         print(f"{mode:<12}{retries:<16}{tasks:<15}{plans:<17}{s['planner_calls']:<16}{s['median_ms']:.2f}")
+
+
+def display(report):
+    print("Original offline comparison with simulated outages and local portfolio workflows")
+    display_summary(report["summary"])
     print("\nSuccessful retries by group (both task orders for contested pairs)")
     display_groups({**report["groups"], "Unfamiliar subtotal": report["unfamiliar"]})
     for name, challenge in report["challenges"].items():
@@ -198,6 +231,11 @@ def display(report):
     for name, challenge in report["environments"].items():
         print(f"\nDependency change: {name} (successful retries)")
         display_groups(challenge["groups"])
+    for name, challenge in report["runtime"].items():
+        print(f"\nRuntime: {name} (successful retries)")
+        display_groups(challenge["groups"])
+    print("\nAll scored plans combined (training excluded)")
+    display_summary(report["overall"])
     print("All modes use 0 API calls, 0 model tokens and $0.00. Planner calls are local.")
 
 

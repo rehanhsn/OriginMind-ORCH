@@ -65,6 +65,16 @@ def show(plan):
         for event in report["attempts"]:
             outcome = "passed" if event["exit_code"] == 0 else "failed"
             print(f"  {event['step']} | {event['strategy']} | {outcome}", *event["failures"])
+            if "runtime" in event:
+                sample = event["runtime"]
+                print(f"    {sample['elapsed_ms']:.2f} ms | expected {sample['expected'] or 'unknown'}"
+                      f" | observed {sample['actual']}")
+                if sample["changed"]:
+                    print("    Switched history after change in", ", ".join(sample["changed"]))
+                if sample["withheld"]:
+                    print("    Skipped learning from a retry spanning two environments.")
+                if sample["unexpected"]:
+                    print("    Unexpected result.", sample["diagnosis"])
         for change in report["decisions"]:
             if "learning" in change:
                 learning = change["learning"]
@@ -110,6 +120,8 @@ def main(argv=None):
                         help="Require consistent evidence before ranking or reusing repairs")
     policy.add_argument("--environment", action="store_true",
                         help="Apply confidence rules only to lessons from matching local conditions")
+    policy.add_argument("--monitor", action="store_true",
+                        help="Check conditions and compare predictions after every attempt")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     client = None
@@ -126,6 +138,8 @@ def main(argv=None):
             raise ValueError("--confidence requires --learn")
         if args.environment and not args.learn:
             raise ValueError("--environment requires --learn")
+        if args.monitor and not args.learn:
+            raise ValueError("--monitor requires --learn")
         if args.checkpoint is not None and args.provider != "offline":
             raise ValueError("Named checkpoints need the reproducible offline initial plan")
         if not valid_text(args.request, 500):
@@ -148,7 +162,7 @@ def main(argv=None):
 
             report = recover(plan, choose, workers=args.workers, budget=args.max_replans,
                              checkpoint=args.checkpoint, learn=args.learn, transfer=args.transfer,
-                             confidence=args.confidence, adaptive=args.environment)
+                             confidence=args.confidence, adaptive=args.environment, monitor=args.monitor)
             plan["recovery"] = report
             plan["status"] = report["status"]
             status = int(report["status"] != "completed")
