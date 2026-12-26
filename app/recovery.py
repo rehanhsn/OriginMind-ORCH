@@ -6,8 +6,9 @@ import json
 from pathlib import Path
 import re
 import sqlite3
+from time import perf_counter_ns
 
-from app import environment, integrate, lessons, route
+from app import environment, integrate, lessons, route, runtime
 from app.agent import Agent
 from app.models import OpenAIClient, STRING, object_schema, valid_text
 
@@ -104,10 +105,11 @@ def choices(row, outcome, used):
 
 def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None, transfer=False,
             database=None, execute=None, confidence=False, adaptive=False,
-            manifest_root=environment.ROOT):
+            manifest_root=environment.ROOT, monitor=False):
     """Run a validated plan. Benchmarks can isolate storage and inject outages."""
     database = database or DATABASE
     execute = execute or attempt
+    adaptive = adaptive or monitor
     confidence = confidence or adaptive
     transfer = transfer or confidence
     if plan["status"] != "ready" or not plan["steps"]:
@@ -122,6 +124,8 @@ def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None, t
     if adaptive:
         snapshot = environment.capture(workers, manifest_root)
         identity = dict(plan, environment=environment.fingerprint(snapshot), profile=learn)
+        if monitor:
+            identity["monitor"] = True
     store = Checkpoint(checkpoint, identity, database) if checkpoint is not None else None
     if learn is not None:
         database.parent.mkdir(parents=True, exist_ok=True)
@@ -136,12 +140,30 @@ def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None, t
     planner = Agent("Recovery planner", choose)
     resumed = [name for name, result in results.items() if result["exit_code"] == 0]
 
-    def run(name, strategy, key=None, context=None):
+    def run(name, strategy, key=None, context=None, history=None):
+        nonlocal scope, snapshot
+        original = results.get(name)
+        pattern = runtime.pattern(rows[name], original, strategy) if monitor and key else None
+        started = perf_counter_ns()
         outcome = execute(rows[name], strategy, workers)
+        elapsed = (perf_counter_ns() - started) / 1_000_000
         results[name] = outcome
         state["attempts"].append(dict(step=name, strategy=strategy,
                                       exit_code=outcome["exit_code"], failures=outcome["failures"]))
         lesson = (scope, key, outcome["exit_code"] == 0, context) if key else None
+        if monitor:
+            current = environment.capture(workers, manifest_root)
+            sample = runtime.measure(snapshot, current, elapsed, outcome, history, pattern, original)
+            state["attempts"][-1]["runtime"] = sample
+            if sample["changed"]:
+                # An attempt spanning two environments cannot teach either one.
+                lesson = None
+                snapshot = current
+                with closing(sqlite3.connect(database)) as db, db:
+                    scope, _ = environment.observe(db, learn, snapshot)
+                if store:
+                    identity["environment"] = environment.fingerprint(snapshot)
+                    store.plan = json.dumps(identity, sort_keys=True)
         if store:
             store.save(state, lesson)
         elif lesson:
@@ -174,6 +196,9 @@ def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None, t
                     context = lessons.related_context(rows[name], results[name], options[0], workers)
                 with closing(sqlite3.connect(database)) as db:
                     history = lessons.review(db, scope, key, context, confidence=confidence)
+                if monitor:
+                    pattern = runtime.pattern(rows[name], results[name], options[0])
+                    runtime.reconsider(history, state["attempts"], pattern)
             candidates[name] = (options, key, context)
             histories[name] = history
         if not candidates:
@@ -215,7 +240,7 @@ def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None, t
             if store:
                 store.save(state)
             break
-        run(name, decision["strategy"], key, context)
+        run(name, decision["strategy"], key, context, history)
     report = dict(**state, resumed=resumed, blocked=[s for s in pending if s not in ready],
                   status="stopped" if pending else "completed")
     if adaptive:

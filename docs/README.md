@@ -81,3 +81,7 @@ earlier ones.
 [What changed?](19-environment.md) follows a dependency change across
 two releases. See when separating their histories helps and what happens
 when an outage changes without a visible signal.
+
+[When reality disagrees](20-runtime.md) follows a trusted retry that
+fails. Watch the runner reconsider its next choice and compare all six
+strategies on the same recovery budget.
