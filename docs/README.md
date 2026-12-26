@@ -69,3 +69,7 @@ three runs. See how a past failure can change which task goes first.
 
 [Does the lesson travel?](16-transfer.md) compares two teams with one
 retry left. Only one team has seen a related portfolio brief before.
+
+[Does learning actually help?](17-learning.md) runs the same outages
+with no history, exact matches and related experience. Find the case
+where the strongest past evidence leads to the wrong choice.

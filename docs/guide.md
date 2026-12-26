@@ -190,6 +190,9 @@ Local limits are 6 requests and $0.01 per run, $0.20 per day and $5 per month. T
 
 ## Results
 
+Run `python -m app.learning_eval` to [compare three learning policies](17-learning.md)
+on matched portfolio outages. Use `--json` to inspect individual choices.
+
 Offline run on 26 Dec 2026, commit `6ae081f`. **148 of 148 tests passed.**
 
 | Review strategy (60 cases) | Success | Wrongly marked OK | Rewrites (unneeded) |
@@ -239,6 +242,7 @@ Guides are in `docs/`, sample inputs in `examples/` and tests in `tests/`.
 | `task_plan.py`, `plan.py` | Interpret a brief, validate dependencies and preview a task plan |
 | `recovery.py` | Save progress, choose a recovery action and recheck dependencies |
 | `lessons.py` | Rank eligible fixes using exact history or overlapping portfolio topics |
+| `learning_eval.py` | Compare recovery decisions with and without prior experience |
 | `routing_eval.py`, `routing_profile.json` | Evaluate the router and store its data |
 
 If you used an earlier branch, `python integrate.py` is now `python -m app.integrate`.

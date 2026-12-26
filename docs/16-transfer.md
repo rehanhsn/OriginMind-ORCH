@@ -68,4 +68,4 @@ evidence, replayed checkpoints and unrelated tasks.
 
 ---
 
-[Previous ← What worked last time?](15-lessons.md) | [Field Guide](README.md)
+[Previous ← What worked last time?](15-lessons.md) | [Field Guide](README.md) | [Next → Does learning actually help?](17-learning.md)
