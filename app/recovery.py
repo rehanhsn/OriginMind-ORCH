@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import sqlite3
 
-from app import integrate, lessons, route
+from app import environment, integrate, lessons, route
 from app.agent import Agent
 from app.models import OpenAIClient, STRING, object_schema, valid_text
 
@@ -72,7 +72,8 @@ class Checkpoint:
                         (name TEXT PRIMARY KEY, plan TEXT, revision INTEGER, state TEXT)""")
             row = db.execute("SELECT plan,revision,state FROM runs WHERE name=?", (name,)).fetchone()
         if row and row[0] != self.plan:
-            raise ValueError("Checkpoint belongs to a different plan. Choose a new name.")
+            raise ValueError("Checkpoint belongs to a different plan, profile or environment. "
+                             "Choose a new name.")
         self.revision = row[1] if row else 0
         self.state = json.loads(row[2]) if row else None
 
@@ -102,10 +103,12 @@ def choices(row, outcome, used):
 
 
 def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None, transfer=False,
-            database=None, execute=None, confidence=False):
+            database=None, execute=None, confidence=False, adaptive=False,
+            manifest_root=environment.ROOT):
     """Run a validated plan. Benchmarks can isolate storage and inject outages."""
     database = database or DATABASE
     execute = execute or attempt
+    confidence = confidence or adaptive
     transfer = transfer or confidence
     if plan["status"] != "ready" or not plan["steps"]:
         raise ValueError("Resolve questions and manual work before recovery")
@@ -114,13 +117,20 @@ def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None, t
     rows = {s["id"]: s for s in plan["steps"]}
     if transfer and learn is None:
         raise ValueError("Transfer requires a learning profile")
+    scope = learn
+    identity = plan
+    if adaptive:
+        snapshot = environment.capture(workers, manifest_root)
+        identity = dict(plan, environment=environment.fingerprint(snapshot), profile=learn)
+    store = Checkpoint(checkpoint, identity, database) if checkpoint is not None else None
     if learn is not None:
         database.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(database)) as db, db:
             lessons.prepare(db, learn)
             if transfer:
                 lessons.prepare_transfer(db)
-    store = Checkpoint(checkpoint, plan, database) if checkpoint is not None else None
+            if adaptive:
+                scope, observation = environment.observe(db, learn, snapshot)
     state = store.state if store and store.state else dict(attempts=[], decisions=[], results={})
     results = state["results"]
     planner = Agent("Recovery planner", choose)
@@ -131,7 +141,7 @@ def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None, t
         results[name] = outcome
         state["attempts"].append(dict(step=name, strategy=strategy,
                                       exit_code=outcome["exit_code"], failures=outcome["failures"]))
-        lesson = (learn, key, outcome["exit_code"] == 0, context) if key else None
+        lesson = (scope, key, outcome["exit_code"] == 0, context) if key else None
         if store:
             store.save(state, lesson)
         elif lesson:
@@ -163,7 +173,7 @@ def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None, t
                 if transfer:
                     context = lessons.related_context(rows[name], results[name], options[0], workers)
                 with closing(sqlite3.connect(database)) as db:
-                    history = lessons.review(db, learn, key, context, confidence=confidence)
+                    history = lessons.review(db, scope, key, context, confidence=confidence)
             candidates[name] = (options, key, context)
             histories[name] = history
         if not candidates:
@@ -206,5 +216,8 @@ def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None, t
                 store.save(state)
             break
         run(name, decision["strategy"], key, context)
-    return dict(**state, resumed=resumed, blocked=[s for s in pending if s not in ready],
-                status="stopped" if pending else "completed")
+    report = dict(**state, resumed=resumed, blocked=[s for s in pending if s not in ready],
+                  status="stopped" if pending else "completed")
+    if adaptive:
+        report["environment"] = observation
+    return report

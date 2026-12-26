@@ -56,6 +56,11 @@ def show(plan):
                 print(plan["results"][name]["output"])
     if "recovery" in plan:
         report = plan["recovery"]
+        if "environment" in report:
+            env = report["environment"]
+            change = ", ".join(env["changed"]) or ("first run" if env["first"] else "unchanged")
+            history = "matching history available" if env["known"] else "no matching history"
+            print(f"Environment: {change} | {history}")
         print("Reused:", ", ".join(report["resumed"]) or "none")
         for event in report["attempts"]:
             outcome = "passed" if event["exit_code"] == 0 else "failed"
@@ -103,6 +108,8 @@ def main(argv=None):
                         help="Use related portfolio outcomes to rank recovery attempts")
     policy.add_argument("--confidence", action="store_true",
                         help="Require consistent evidence before ranking or reusing repairs")
+    policy.add_argument("--environment", action="store_true",
+                        help="Apply confidence rules only to lessons from matching local conditions")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     client = None
@@ -117,6 +124,8 @@ def main(argv=None):
             raise ValueError("--transfer requires --learn")
         if args.confidence and not args.learn:
             raise ValueError("--confidence requires --learn")
+        if args.environment and not args.learn:
+            raise ValueError("--environment requires --learn")
         if args.checkpoint is not None and args.provider != "offline":
             raise ValueError("Named checkpoints need the reproducible offline initial plan")
         if not valid_text(args.request, 500):
@@ -139,7 +148,7 @@ def main(argv=None):
 
             report = recover(plan, choose, workers=args.workers, budget=args.max_replans,
                              checkpoint=args.checkpoint, learn=args.learn, transfer=args.transfer,
-                             confidence=args.confidence)
+                             confidence=args.confidence, adaptive=args.environment)
             plan["recovery"] = report
             plan["status"] = report["status"]
             status = int(report["status"] != "completed")

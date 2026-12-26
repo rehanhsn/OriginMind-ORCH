@@ -190,7 +190,7 @@ Local limits are 6 requests and $0.01 per run, $0.20 per day and $5 per month. T
 
 ## Results
 
-Run `python -m app.learning_eval` to [compare four learning policies](18-confidence.md)
+Run `python -m app.learning_eval` to [compare five learning policies](19-environment.md)
 on matched portfolio outages. Use `--json` to inspect individual choices.
 For the original three policies, see [Does learning actually help?](17-learning.md).
 
@@ -243,6 +243,7 @@ Guides are in `docs/`, sample inputs in `examples/` and tests in `tests/`.
 | `task_plan.py`, `plan.py` | Interpret a brief, validate dependencies and preview a task plan |
 | `recovery.py` | Save progress, choose a recovery action and recheck dependencies |
 | `lessons.py` | Rank eligible fixes using exact history or overlapping portfolio topics |
+| `environment.py` | Detect local changes and keep recovery lessons separate by environment |
 | `learning_eval.py` | Compare recovery decisions with and without prior experience |
 | `routing_eval.py`, `routing_profile.json` | Evaluate the router and store its data |
 

@@ -50,6 +50,9 @@ Use `--confidence` with `--learn`. It includes topic matching. Choose
 
 ## Compare all four policies
 
+This comparison covers the first four policies. The command also runs
+the [environment-aware policy](19-environment.md).
+
     python -m app.learning_eval
     python -m app.learning_eval --json
 
@@ -98,4 +101,4 @@ Each candidate has a rank, a trust verdict and a reason.
 
 ---
 
-[Previous ← Does learning actually help?](17-learning.md) | [Field Guide](README.md)
+[Previous ← Does learning actually help?](17-learning.md) | [Field Guide](README.md) | [Next → What changed?](19-environment.md)
