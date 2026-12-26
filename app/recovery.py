@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import sqlite3
 
-from app import integrate, route
+from app import integrate, lessons, route
 from app.agent import Agent
 from app.models import OpenAIClient, STRING, object_schema, valid_text
 
@@ -75,7 +75,7 @@ class Checkpoint:
         self.revision = row[1] if row else 0
         self.state = json.loads(row[2]) if row else None
 
-    def save(self, state):
+    def save(self, state, lesson=None):
         with closing(sqlite3.connect(DATABASE)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT revision FROM runs WHERE name=?", (self.name,)).fetchone()
@@ -83,6 +83,8 @@ class Checkpoint:
                 raise ValueError("Checkpoint changed during execution")
             db.execute("INSERT OR REPLACE INTO runs VALUES(?,?,?,?)",
                        (self.name, self.plan, self.revision + 1, json.dumps(state)))
+            if lesson:
+                lessons.record(db, *lesson)
         self.revision += 1
 
 
@@ -98,28 +100,33 @@ def choices(row, outcome, used):
     return [s for s in options if s not in used] + ["stop"]
 
 
-def recover(plan, choose, *, workers=2, budget=1, checkpoint=None):
+def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None):
     if plan["status"] != "ready" or not plan["steps"]:
         raise ValueError("Resolve questions and manual work before recovery")
     if type(budget) is not int or not 0 <= budget <= 3:
         raise ValueError("Choose zero to three replans")
     rows = {s["id"]: s for s in plan["steps"]}
+    if learn is not None:
+        DATABASE.parent.mkdir(parents=True, exist_ok=True)
+        with closing(sqlite3.connect(DATABASE)) as db, db:
+            lessons.prepare(db, learn)
     store = Checkpoint(checkpoint, plan) if checkpoint is not None else None
     state = store.state if store and store.state else dict(attempts=[], decisions=[], results={})
     results = state["results"]
     planner = Agent("Recovery planner", choose)
     resumed = [name for name, result in results.items() if result["exit_code"] == 0]
 
-    def save():
-        if store:
-            store.save(state)
-
-    def run(name, strategy):
+    def run(name, strategy, key=None):
         outcome = attempt(rows[name], strategy, workers)
         results[name] = outcome
         state["attempts"].append(dict(step=name, strategy=strategy,
                                       exit_code=outcome["exit_code"], failures=outcome["failures"]))
-        save()
+        lesson = (learn, key, outcome["exit_code"] == 0) if key else None
+        if store:
+            store.save(state, lesson)
+        elif lesson:
+            with closing(sqlite3.connect(DATABASE)) as db, db:
+                lessons.record(db, *lesson)
 
     while True:
         done = {name for name, outcome in results.items() if outcome["exit_code"] == 0}
@@ -132,18 +139,32 @@ def recover(plan, choose, *, workers=2, budget=1, checkpoint=None):
         if (not pending or not ready or len(state["decisions"]) >= budget
                 or any(d["strategy"] == "stop" for d in state["decisions"])):
             break
+        candidates = []
         for name in ready:
             used = {item["strategy"] for item in state["decisions"] if item["step"] == name}
             options = choices(rows[name], results[name], used)
-            if options != ["stop"]:
-                break
-        else:
+            if options == ["stop"]:
+                continue
+            # Each supported failure has one applicable action plus stop.
+            key, history = None, {}
+            if learn is not None:
+                key = lessons.signature(rows[name], results[name], options[0], workers)
+                with closing(sqlite3.connect(DATABASE)) as db:
+                    history = lessons.review(db, learn, key)
+            candidates.append((name, options, key, history))
+        if not candidates:
             break
+        name, options, key, history = max(candidates, key=lambda c: c[3].get("rank", 0))
         evidence = dict(failed=name, workflow=rows[name]["route"]["strategy"],
                         failures=results[name]["failures"], completed=sorted(done),
                         blocked=[s for s in pending if s not in ready], available=options,
                         remaining=budget - len(state["decisions"]))
-        decision = planner.run(plan["objective"], deepcopy(evidence))
+        trusted = history and history["trials"] >= 2 and history["passed"] == history["trials"]
+        if trusted:
+            decision = dict(strategy=options[0], reason="All recent matching attempts passed. "
+                            "Reuse the local strategy and verify again.")
+        else:
+            decision = planner.run(plan["objective"], deepcopy(evidence))
         if (not isinstance(decision, dict) or set(decision) != {"strategy", "reason"}
                 or decision["strategy"] not in options or not valid_text(decision["reason"], 200)):
             raise ValueError("Invalid recovery proposal")
@@ -156,9 +177,14 @@ def recover(plan, choose, *, workers=2, budget=1, checkpoint=None):
                    for s in [name, *remaining]]
         state["decisions"].append(dict(step=name, **decision, evidence=evidence,
                                        revised=[] if decision["strategy"] == "stop" else revised))
+        if history:
+            state["decisions"][-1]["learning"] = dict(
+                profile=learn, reused=bool(trusted),
+                candidates={s: dict(strategy=opts[0], **stats) for s, opts, _, stats in candidates})
         if decision["strategy"] == "stop":
-            save()
+            if store:
+                store.save(state)
             break
-        run(name, decision["strategy"])
+        run(name, decision["strategy"], key)
     return dict(**state, resumed=resumed, blocked=[s for s in pending if s not in ready],
                 status="stopped" if pending else "completed")

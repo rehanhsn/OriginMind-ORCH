@@ -76,6 +76,9 @@ Explore the [OriginMind Field Guide](README.md) by topic.
 
 ## Usage
 
+Add `--learn practice` to a recovery run to [learn from past repairs](15-lessons.md).
+Use the same profile for related runs and a new one for a fresh history.
+
 To keep completed work and revisit a failed task, add `--run --replan offline`
 to a plan preview. See [When plans meet reality](14-recovery.md) for a
 checkpoint you can reopen.
@@ -233,6 +236,7 @@ Guides are in `docs/`, sample inputs in `examples/` and tests in `tests/`.
 | `routing.py`, `route.py` | Choose and run a workflow |
 | `task_plan.py`, `plan.py` | Interpret a brief, validate dependencies and preview a task plan |
 | `recovery.py` | Save progress, choose a recovery action and recheck dependencies |
+| `lessons.py` | Rank eligible fixes using recent outcomes across runs |
 | `routing_eval.py`, `routing_profile.json` | Evaluate the router and store its data |
 
 If you used an earlier branch, `python integrate.py` is now `python -m app.integrate`.

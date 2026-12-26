@@ -18,6 +18,13 @@ for the optional paid planner, review rules and limits.
 Add `--json` to inspect the evidence and revised steps. See
 [When plans meet reality](14-recovery.md) to pause and resume the same run.
 
+## Learn from earlier repairs
+
+    python -m app.plan "Test API" --run --replan offline --learn practice
+
+Run three times with the same profile. [What worked last time?](15-lessons.md)
+explains when the planner can reuse a choice and why checks still run.
+
 ## Choose a workflow
 
     python -m app.route --draft "Press J." --plan
