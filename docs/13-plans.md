@@ -30,20 +30,36 @@ information. The planner makes one request per invocation, including previews.
 
     python -m app.plan --provider openai --max-steps 3 "For the OriginMind demos, check the API contract before testing the API. Separately plan an introduction and contact section for the portfolio."
 
-The [planner](../app/task_plan.py) asks for a structured reply. An illustrative
-response might give the API test the following step, with no dependency on
-the portfolio. The exact roles and wording can vary.
+The [planner](../app/task_plan.py) asks for a structured reply. In a live
+preview of the command above, the model chose three roles. Python grouped
+the tasks by their prerequisites.
+
+| Stage | ID | Role | Depends on | Local strategy |
+| --- | --- | --- | --- | --- |
+| 1 | A | API reviewer | Nothing | Contract review |
+| 1 | C | Portfolio planner | Nothing | Parallel specialists |
+| 2 | B | API tester | A only | HTTP and SQLite checks |
+
+The tester could start as soon as the contract review finished. The
+portfolio work was independent. Here is the tester's assignment before
+the router added its strategy.
 
 ```json
 {
-  "id": "test",
-  "role": "Integration tester",
-  "task": "Exercise the user list after contract validation.",
-  "check": "The client receives the expected IDs in order.",
+  "id": "B",
+  "role": "API tester",
+  "task": "Test the OriginMind demo API",
+  "check": "API test is performed after contract review",
   "action": "Test API",
-  "depends_on": ["contract"]
+  "depends_on": ["A"]
 }
 ```
+
+The preview returned `review required` because the model recorded explicit
+constraints. No workflow ran. This one successful request used 312 input
+tokens and 242 output tokens at an estimated $0.0001522. Future plans and
+costs may vary. Notice that the proposed check describes ordering. Only
+running the service tests can establish whether the API works.
 
 The response also carries an objective, constraints and a clarification
 question. If essential information is missing, the model should return
