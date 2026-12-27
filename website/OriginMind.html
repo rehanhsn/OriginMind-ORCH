@@ -94,6 +94,12 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style>
 </head>
 <body>
+<!-- ===== opening ===== -->
+<div id="opening" aria-hidden="true">
+  <svg viewBox="0 0 600 80" fill="none" stroke="#100F0D" stroke-linecap="round">
+    <path pathLength="1" d="M10 44C70 40 110 26 170 32S270 58 340 48S450 24 510 34S560 44 590 38"/>
+  </svg>
+</div>
 <div id="depth" aria-hidden="true"></div>
 <h1>OriginMind</h1>
 <main>
@@ -934,7 +940,7 @@ if (!homeLink) {
 }
 if (still || document.body.classList.contains('paused') || !atStart()
     || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') useCompact();
-else frame = requestAnimationFrame(opening);
+else addEventListener('om:enter', () => { if (!compact) frame = requestAnimationFrame(opening); }, {once:true});
 })();
 </script>
 <!-- ===== sound.js ===== -->
@@ -1031,6 +1037,44 @@ else frame = requestAnimationFrame(opening);
   document.addEventListener('visibilitychange', () => {
     if (audio) document.hidden ? audio.suspend() : audio.resume();
   });
+})();
+</script>
+<!-- ===== opening.js ===== -->
+<style>
+#opening{position:fixed;inset:0;z-index:10;background:#FEF7EB;display:grid;place-items:center;transition:opacity .6s ease}
+#opening svg{width:min(70vw,560px);overflow:visible}
+#opening path{stroke-width:2.4;stroke-dasharray:1 2;stroke-dashoffset:1}
+#opening.leaving{opacity:0;pointer-events:none}
+</style>
+<script>
+(() => {
+  const screen = document.getElementById('opening'), line = screen.querySelector('path');
+  const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const behind = [document.querySelector('main'), document.querySelector('.frame'), document.getElementById('sound')];
+  const HOLD = 500;  // milliseconds between "site is rendered" and leaving
+  const lock = on => {
+    behind.forEach(el => { if (el) el.inert = on; });
+    document.documentElement.style.overflow = on ? 'hidden' : '';
+  };
+  lock(true);
+  const ease = u => u * u * u * (u * (u * 6 - 15) + 10);
+  let start = null, ready = null, from = 0, shown = 0;
+  function draw(now) {
+    start ??= now;
+    if (ready === null) shown = .6 * (1 - Math.exp(-(now - start) / 900));  // waiting for the site
+    else shown = from + (1 - from) * ease(Math.min(1, (now - ready) / HOLD));
+    line.style.strokeDashoffset = still ? 0 : 1 - shown;
+    if (ready === null || now - ready < HOLD) return requestAnimationFrame(draw);
+    screen.classList.add('leaving');
+    lock(false);
+    dispatchEvent(new Event('om:enter'));
+    setTimeout(() => screen.remove(), 650);
+  }
+  requestAnimationFrame(draw);
+  const loaded = new Promise(done => document.readyState === 'complete' ? done() : addEventListener('load', done, {once:true}));
+  Promise.all([loaded, document.fonts.ready]).then(() =>
+    // two frames, so the page has actually been painted
+    requestAnimationFrame(() => requestAnimationFrame(now => { from = shown; ready = now; })));
 })();
 </script>
 </body>
