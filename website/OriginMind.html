@@ -95,7 +95,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </head>
 <body>
 <!-- ===== opening ===== -->
-<div id="opening" aria-hidden="true"><i></i></div>
+<div id="opening" aria-hidden="true"><svg fill="none" stroke="#100F0D" stroke-linecap="round"><path/><circle fill="#100F0D" stroke="none"/></svg></div>
 <div id="depth" aria-hidden="true"></div>
 <h1>OriginMind</h1>
 <main>
@@ -772,11 +772,11 @@ function scheduleDrop(delay) {
 }
 function opening(now) {
   started ??= now;
-  const t = now - started;
+  const t = (now - started) * 2.2;  // intro plays in about 2.2 seconds
   previous = now;
   if (t >= introEnd) {
     useCompact();
-    revealName();
+    dispatchEvent(new Event('om:logo-done'));
     return;
   }
   draw(now);
@@ -800,7 +800,7 @@ function floatDrop(now) {
   previous = now;
   if (revealStart === null || now-revealStart < 640 || now-revealStart > spread+hold) draw(drift);
   if (revealStart !== null) renderReveal(now);
-  if (revealStart === null) scheduleDrop(34);
+  if (revealStart === null) return;  // still until clicked
   else if (settled && now < revealStart+spread+hold) scheduleDrop(revealStart+spread+hold-now);
   else frame = requestAnimationFrame(floatDrop);
 }
@@ -936,7 +936,10 @@ if (!homeLink) {
 }
 if (still || document.body.classList.contains('paused') || !atStart()
     || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') useCompact();
-else addEventListener('om:enter', () => { if (!compact) frame = requestAnimationFrame(opening); }, {once:true});
+else addEventListener('om:logo', () => {
+  if (compact) dispatchEvent(new Event('om:logo-done'));
+  else frame = requestAnimationFrame(opening);
+}, {once:true});
 })();
 </script>
 <!-- ===== sound.js ===== -->
@@ -1037,21 +1040,61 @@ else addEventListener('om:enter', () => { if (!compact) frame = requestAnimation
 </script>
 <!-- ===== opening.js ===== -->
 <style>
-/* a black dot crosses the screen at a constant speed in 2 seconds */
-#opening{position:fixed;inset:0;z-index:10;background:#FEF7EB}
-#opening i{position:absolute;top:calc(50% - 9px);left:-18px;width:18px;height:18px;border-radius:50%;
-  background:#100F0D;animation:run 2s linear forwards}
-@keyframes run{to{left:100%}}
+#opening{position:fixed;inset:0;z-index:10;background:#FEF7EB;transition:opacity .45s ease}
+#opening svg{position:absolute;inset:0;width:100%;height:100%}
+#opening.leaving{opacity:0;pointer-events:none}
+#opening #brand{position:absolute;left:50%;top:50%;translate:-50% -50%;
+  --w:calc(min(27dvh,49vw,410px)*.66);width:var(--w);height:var(--w);pointer-events:none}
 </style>
 <script>
 (() => {
-  const screen = document.getElementById('opening');
-  const wanted = location.hash;
-  setTimeout(() => {
-    screen.remove();
+  const screen = document.getElementById('opening'), brand = document.getElementById('brand');
+  const line = screen.querySelector('path'), dot = screen.querySelector('circle');
+  const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const wanted = location.hash, home = brand.parentElement, after = brand.nextSibling;
+  const RUN = 2000;  // milliseconds for the line to travel and close the oval
+
+  const w = innerWidth, h = innerHeight, cx = w / 2, cy = h / 2;
+  const sphere = Math.min(h * .27, w * .49, 410), rx = sphere * .66, ry = sphere * .54;
+  const thick = Math.max(10, sphere * .065);
+  const oval = `A${rx} ${ry} 0 0 1 ${cx} ${cy + ry}A${rx} ${ry} 0 0 1 ${cx} ${cy - ry}`;
+  // bottom left corner, up to the top right corner, then back into the oval
+  const sweep = `M${thick} ${h - thick}C${w * .35} ${h * .95} ${w * .6} ${h * .05} ${w - thick} ${thick}` +
+                `C${w * .95} ${h * .5} ${cx + rx * 1.6} ${cy - ry} ${cx} ${cy - ry}`;
+  line.setAttribute('d', sweep);
+  const start = line.getTotalLength();
+  line.setAttribute('d', sweep + oval);
+  const total = line.getTotalLength(), tailLength = (total - start) * .6;
+  line.setAttribute('stroke-width', thick);
+
+  let began = null, gone = false;
+  function leave() {
+    if (gone) return;
+    gone = true;
+    screen.classList.add('leaving');
     if (wanted !== '#intelligence') scrollTo({top: 0, behavior: 'instant'});
-    dispatchEvent(new Event('om:enter'));  // starts the logo animation
-  }, 2000);
+    setTimeout(() => {
+      home.insertBefore(brand, after);  // the logo goes back to its corner
+      screen.remove();
+    }, 450);
+  }
+  function draw(now) {
+    began ??= now;
+    const u = still ? 1 : Math.min(1, (now - began) / RUN);
+    const head = total * u, tail = Math.max(0, Math.min(start, head - tailLength));
+    line.style.strokeDasharray = `${Math.max(.01, head - tail)} ${total * 2}`;
+    line.style.strokeDashoffset = -tail;
+    const p = line.getPointAtLength(head);
+    dot.setAttribute('cx', p.x);
+    dot.setAttribute('cy', p.y);
+    dot.setAttribute('r', u < 1 ? thick * .95 : 0);
+    if (u < 1) return requestAnimationFrame(draw);
+    screen.append(brand);  // the logo animation plays inside the oval
+    addEventListener('om:logo-done', () => setTimeout(leave, 250), {once: true});
+    dispatchEvent(new Event('om:logo'));
+    setTimeout(leave, still ? 600 : 3500);  // safety net
+  }
+  requestAnimationFrame(draw);
 })();
 </script>
 </body>
