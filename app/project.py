@@ -9,7 +9,7 @@ import sqlite3
 import subprocess
 import sys
 
-from app import bug
+from app import bug, coordinate
 from app.models import load_key, valid_text
 from app.project_files import inspect_project, run_tests, snapshot, test_file
 from app.registry import AgentFactory, Registry
@@ -81,10 +81,11 @@ def boundaries(goal, files, target):
 def patch_text(files, changes):
     chunks = []
     for name, data in sorted(changes.items()):
-        before = files[name].decode("utf8").replace("\r\n", "\n")
+        before = files.get(name, b"").decode("utf8").replace("\r\n", "\n")
         after = data.decode("utf8").replace("\r\n", "\n")
         for line in unified_diff(before.splitlines(True), after.splitlines(True),
-                                 fromfile="a/" + name, tofile="b/" + name):
+                                 fromfile="a/" + name if name in files else "/dev/null",
+                                 tofile="b/" + name):
             chunks.append(line if line.endswith("\n") else line + "\n\\ No newline at end of file\n")
     return "".join(chunks)
 
@@ -95,17 +96,19 @@ def verify(goal, baseline, result):
 
 
 def project(root, *, edits=(), fix=None, run=False, timeout=180,
-            issue=None, propose=None, attempts=1):
+            issue=None, propose=None, attempts=1, coordinated=False):
+    if coordinated and not issue:
+        raise ValueError("Coordinated repairs need a bug report")
     if issue is not None and (not valid_text(issue, 360) or fix or edits):
         raise ValueError("Give one single-line bug report up to 360 characters without other edits")
     if type(attempts) is not int or not 1 <= attempts <= 3:
         raise ValueError("Choose one to three model attempts")
     if (fix and edits) or len(edits) > 4 or not 1 <= timeout <= 300:
         raise ValueError("Choose one repair or up to four edits and a timeout of 1–300 seconds")
-    registry = Registry(max_agents=8, max_children=7)
+    registry = Registry(max_agents=10, max_children=7)
     actions = {"Scout": inspect_project, "Tester": run_tests, "Locator": bug.locate,
                "Editor": edit, "Repairer": boundaries, "Reviewer": verify,
-               "Expression editor": bug.apply_expression}
+               "Expression editor": bug.apply_expression, "File editor": coordinate.edit_file}
     if propose is not None:
         actions["Diagnostician"] = propose
     factory = AgentFactory(registry, actions)
@@ -120,9 +123,14 @@ def project(root, *, edits=(), fix=None, run=False, timeout=180,
         source(files, name)
         plan.append(("Repairer: test boundaries in " + fix) if fix else "Editor: update " + name)
     if issue:
-        plan.extend(["Locator: rank expressions from the bug report and failed tests",
-                     "Diagnostician: select a site and propose a fix" if propose else
-                     "Preview: show the model input locally"])
+        plan.append("Locator: rank expressions from the bug report and failed tests")
+        if not propose:
+            plan.append("Preview: show the model input locally")
+        elif coordinated:
+            plan.extend(["Coordinator: assign changes across files",
+                         "Editors: combine changes and test competing edits separately"])
+        else:
+            plan.append("Diagnostician: select a site and propose a fix")
     if targets or (issue and propose):
         plan.append("Reviewer: require the same tests and a clean confirmation run")
     if not run:
@@ -134,18 +142,30 @@ def project(root, *, edits=(), fix=None, run=False, timeout=180,
         if baseline["passed"]:
             return report
         locator = factory.create("Locator", parent_id=scout.id)
-        sites = locator.run(issue, files, baseline["failures"])
-        report["context"] = bug.evidence(issue, baseline["failures"], sites)
+        sites = locator.run(issue, files, baseline["failures"], coordinated)
+        if coordinated:
+            report["coordination"] = []
+            report["context"] = coordinate.context(issue, baseline["failures"], sites, files)
+        else:
+            report["context"] = bug.evidence(issue, baseline["failures"], sites)
         report["diagnoses"] = []
-        if not sites:
+        if not sites or (coordinated and len({site.file for site in sites.values()}) < 2):
             report["status"] = "unsupported"
             return report
         if propose is None:
             report["status"] = "preview"
             return report
-        writer = factory.create("Diagnostician", parent_id=locator.id)
-        editor = factory.create("Expression editor", parent_id=writer.id)
-        proposals = bug.proposals(issue, files, sites, report, writer, editor, attempts)
+        if coordinated:
+            writer = factory.create("Diagnostician", parent_id=locator.id, label="Coordinator")
+
+            def make_editor(name):
+                return factory.create("File editor", parent_id=writer.id, label="Editor for " + name)
+
+            proposals = coordinate.proposals(issue, files, sites, report, writer, make_editor, attempts)
+        else:
+            writer = factory.create("Diagnostician", parent_id=locator.id)
+            editor = factory.create("Expression editor", parent_id=writer.id)
+            proposals = bug.proposals(issue, files, sites, report, writer, editor, attempts)
     elif not targets or (fix and baseline["passed"]):
         return report
     elif fix:
@@ -168,9 +188,21 @@ def project(root, *, edits=(), fix=None, run=False, timeout=180,
     report["status"] = "ambiguous" if len(accepted) > 1 else "rejected"
     if len(accepted) == 1:
         changes = accepted[0]
+        required = baseline
+        if "regression" in report:
+            regression = report["regression"]
+            extra = {coordinate.TEST: regression["source"].encode("utf8")}
+            required = dict(baseline, ids=sorted([*baseline["ids"], *regression["ids"]]))
+            proof = tester.run(GOAL, {**files, **extra}, timeout)
+            regression["before"] = proof
+            expected = baseline["failures"] + [test + " (AssertionError)" for test in regression["ids"]]
+            if (proof["ids"] != required["ids"] or proof["skipped"] != baseline["skipped"]
+                    or sorted(proof["failures"]) != sorted(expected)):
+                return report
+            changes.update(extra)
         confirmation = tester.run(GOAL, {**files, **changes}, timeout)
         report["confirmation"] = confirmation
-        if reviewer.run(GOAL, baseline, confirmation):
+        if reviewer.run(GOAL, required, confirmation):
             if snapshot(root) != files:
                 raise ValueError("Project changed during verification. Start a fresh run.")
             diff = patch_text(files, changes)
@@ -185,6 +217,8 @@ def main(argv=None):
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--fix", metavar="FILE:FUNCTION", help="Try boundary repairs after a failure")
     action.add_argument("--bug", help="Describe a bug. With --run, preview ranked source sites locally.")
+    parser.add_argument("--coordinate", action="store_true",
+                        help="Plan a combined repair across two to four source files")
     parser.add_argument("--share-source", action="store_true",
                         help="Send the brief, failure IDs and selected expressions to OpenAI (paid)")
     parser.add_argument("--attempts", type=int, choices=(1, 2, 3), default=1,
@@ -197,6 +231,8 @@ def main(argv=None):
     output.add_argument("--json", action="store_true")
     output.add_argument("--patch", action="store_true", help="Print only a verified unified diff")
     args = parser.parse_args(argv)
+    if args.coordinate and not args.bug:
+        parser.error("--coordinate requires --bug")
     if args.share_source and not (args.run and args.bug):
         parser.error("--share-source requires --bug and --run")
     if args.attempts != 1 and not args.share_source:
@@ -208,12 +244,13 @@ def main(argv=None):
     def propose(goal, packet):
         nonlocal client
         if client is None:
-            client = bug.BugWriter(load_key())
+            client = (coordinate.Coordinator if args.coordinate else bug.BugWriter)(load_key())
         return client.propose(goal, packet)
 
     try:
         report = project(args.root, edits=args.edit or (), fix=args.fix, run=args.run, timeout=args.timeout,
-                         issue=args.bug, propose=propose if args.share_source else None, attempts=args.attempts)
+                         issue=args.bug, propose=propose if args.share_source else None,
+                         attempts=args.attempts, coordinated=args.coordinate)
     except ModelError as exc:
         print(f"Stopped: {exc}", file=sys.stderr)
         return 3
@@ -245,8 +282,16 @@ def main(argv=None):
             print("Local model input preview:", json.dumps(report["context"], indent=2))
         for entry in report.get("diagnoses", []):
             print(f"Diagnosis ({entry['site']}): {entry['diagnosis']}")
+        for batch in report.get("coordination", []):
+            for name, keys in batch["assignments"].items():
+                print(f"Editor for {name}: {', '.join(keys)}")
+            if batch["conflicts"]:
+                print("Conflicting sites:", ", ".join(batch["conflicts"]),
+                      "| unique passing trial:", batch.get("winner") or "none")
         runs = [("Baseline", report.get("baseline"))]
         runs.extend((f"Trial {i}", trial["result"]) for i, trial in enumerate(report["trials"], 1))
+        if "regression" in report:
+            runs.append(("With new check on original", report["regression"]["before"]))
         runs.append(("Confirmation", report.get("confirmation")))
         for label, result in runs:
             if result:

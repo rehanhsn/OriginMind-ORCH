@@ -96,6 +96,7 @@ constants, arithmetic, comparisons and conditional expressions. It keeps
 the same set of variable names and rejects calls, attributes, strings
 and new statements. Code inside classes and nested branches, multi-file
 changes and bugs without a reproducing test need another approach.
+For a combined expression repair, see [One problem, many files](23-coordination.md).
 Inspect the actual diff and decide whether the tests cover the business
 rule before accepting it.
 
@@ -103,4 +104,4 @@ rule before accepting it.
 
 ---
 
-[Previous ← A checkout of its own](21-projects.md) | [Field Guide](README.md)
+[Previous ← A checkout of its own](21-projects.md) | [Field Guide](README.md) | [Next → One problem, many files](23-coordination.md)
