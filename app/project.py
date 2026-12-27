@@ -1,0 +1,198 @@
+"""Inspect a local Python project, test scoped changes and return a review patch."""
+import argparse
+import ast
+from difflib import unified_diff
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+from app.project_files import inspect_project, run_tests, snapshot, test_file
+from app.registry import AgentFactory, Registry
+
+
+OPERATORS = {"<": "<=", "<=": "<", ">": ">=", ">=": ">"}
+GOAL = "Verify a local Python project without editing its checkout"
+
+
+def source(files, name):
+    if (name not in files or not re.fullmatch(r"[\w./-]+\.py", name)
+            or test_file(name)):
+        raise ValueError("Choose an existing non-test Python file using a project-relative path")
+    return files[name].decode("utf8")
+
+
+def edit(goal, files, request):
+    name, before, after = request
+    text = source(files, name)
+    if not before or before == after or text.count(before) != 1:
+        raise ValueError("An edit needs one unique match and a different replacement")
+    updated = text.replace(before, after, 1).encode("utf8")
+    compile(updated, name, "exec")
+    return updated
+
+
+def boundaries(goal, files, target):
+    """Propose one inclusive/exclusive change at a time inside a named function."""
+    name, _, function = target.partition(":")
+    text = source(files, name)
+    definitions = [node for node in ast.parse(text).body
+                   if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == function]
+    if len(definitions) != 1:
+        raise ValueError("Use file.py:function with one top-level function")
+    lines = files[name].splitlines(keepends=True)
+    choices = []
+    pending = list(definitions[0].body)
+    while pending:
+        node = pending.pop()
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+            continue
+        pending.extend(ast.iter_child_nodes(node))
+        if not isinstance(node, ast.Compare):
+            continue
+        for left, right in zip([node.left, *node.comparators], node.comparators):
+            if left.end_lineno != right.lineno:
+                continue
+            index = right.lineno - 1
+            line = lines[index]
+            between = line[left.end_col_offset:right.col_offset]
+            match = re.fullmatch(rb"[\s)]*([<>]=?)[\s(]*", between)
+            if not match:
+                continue
+            start = left.end_col_offset + match.start(1)
+            end = left.end_col_offset + match.end(1)
+            operator = OPERATORS[match[1].decode()].encode()
+            changed = line[:start] + operator + line[end:]
+            data = b"".join([*lines[:index], changed, *lines[index + 1:]])
+            compile(data, name, "exec")
+            choices.append({name: data})
+            if len(choices) > 4:
+                raise ValueError("More than four boundaries. Narrow the change with --edit.")
+    if not choices:
+        raise ValueError("No supported comparison in this function")
+    return choices
+
+
+def patch_text(files, changes):
+    chunks = []
+    for name, data in sorted(changes.items()):
+        before = files[name].decode("utf8").replace("\r\n", "\n")
+        after = data.decode("utf8").replace("\r\n", "\n")
+        for line in unified_diff(before.splitlines(True), after.splitlines(True),
+                                 fromfile="a/" + name, tofile="b/" + name):
+            chunks.append(line if line.endswith("\n") else line + "\n\\ No newline at end of file\n")
+    return "".join(chunks)
+
+
+def verify(goal, baseline, result):
+    return (result["passed"] and result["ids"] == baseline["ids"]
+            and result["skipped"] == baseline["skipped"])
+
+
+def project(root, *, edits=(), fix=None, run=False, timeout=180):
+    if (fix and edits) or len(edits) > 4 or not 1 <= timeout <= 300:
+        raise ValueError("Choose one repair or up to four edits and a timeout of 1–300 seconds")
+    registry = Registry(max_agents=8, max_children=7)
+    factory = AgentFactory(registry, {"Scout": inspect_project, "Tester": run_tests,
+                                     "Editor": edit, "Repairer": boundaries, "Reviewer": verify})
+    scout = factory.create("Scout")
+    files, inventory = scout.run(GOAL, root)
+    plan = ["Scout: inspect project", f"Tester: discover test*.py in {inventory['discovery']}"]
+    report = dict(status="preview", inventory=inventory, plan=plan, trials=[], patch="")
+    targets = [entry[0] for entry in edits] if not fix else [fix.partition(":")[0]]
+    if len(set(targets)) != len(targets):
+        raise ValueError("Only one edit per file is supported")
+    for name in targets:
+        source(files, name)
+        plan.append(("Repairer: test boundaries in " + fix) if fix else "Editor: update " + name)
+    if targets:
+        plan.append("Reviewer: require the same tests and a clean confirmation run")
+    if not run:
+        return report
+    tester = factory.create("Tester", parent_id=scout.id)
+    baseline = tester.run(GOAL, files, timeout)
+    report.update(baseline=baseline, status="passed" if baseline["passed"] else "failed")
+    if not targets or (fix and baseline["passed"]):
+        return report
+    if fix:
+        repairer = factory.create("Repairer", parent_id=scout.id)
+        proposals = repairer.run(GOAL, files, fix)
+    else:
+        changes = {}
+        for request in edits:
+            editor = factory.create("Editor", parent_id=scout.id, label="Editor for " + request[0])
+            changes[request[0]] = editor.run(GOAL, files, request)
+        proposals = [changes]
+    reviewer = factory.create("Reviewer", parent_id=scout.id)
+    accepted = []
+    for changes in proposals:
+        candidate = tester.run(GOAL, {**files, **changes}, timeout)
+        valid = reviewer.run(GOAL, baseline, candidate)
+        report["trials"].append(dict(result=candidate, accepted=valid))
+        if valid:
+            accepted.append(changes)
+    report["status"] = "ambiguous" if len(accepted) > 1 else "rejected"
+    if len(accepted) == 1:
+        changes = accepted[0]
+        confirmation = tester.run(GOAL, {**files, **changes}, timeout)
+        report["confirmation"] = confirmation
+        if reviewer.run(GOAL, baseline, confirmation):
+            if snapshot(root) != files:
+                raise ValueError("Project changed during verification. Start a fresh run.")
+            diff = patch_text(files, changes)
+            if diff:
+                report.update(status="review", patch=diff)
+    return report
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", type=Path)
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--fix", metavar="FILE:FUNCTION", help="Try boundary repairs after a failure")
+    action.add_argument("--edit", nargs=3, metavar=("FILE", "OLD", "NEW"), action="append",
+                        help="Replace a unique string in a source file. Repeat for up to four files.")
+    parser.add_argument("--run", action="store_true", help="Run trusted project code with local user permissions")
+    parser.add_argument("--timeout", type=int, default=180, help="Seconds per suite (1–300)")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true")
+    output.add_argument("--patch", action="store_true", help="Print only a verified unified diff")
+    args = parser.parse_args(argv)
+    if args.patch and not (args.run and (args.fix or args.edit)):
+        parser.error("--patch needs --run and an edit or repair")
+    try:
+        report = project(args.root, edits=args.edit or (), fix=args.fix, run=args.run, timeout=args.timeout)
+    except subprocess.TimeoutExpired:
+        print("Stopped: test timeout. No patch returned.", file=sys.stderr)
+        return 3
+    except (ValueError, SyntaxError, OSError, RecursionError) as exc:
+        print(f"Stopped: {exc}", file=sys.stderr)
+        return 2
+    if args.json:
+        print(json.dumps(report, indent=2))
+    elif args.patch:
+        if not report["patch"]:
+            print("No confirmed change to review.", file=sys.stderr)
+            return 1
+        sys.stdout.buffer.write(report["patch"].encode("utf8"))
+    else:
+        info = report["inventory"]
+        print(f"{len(info['sources'])} Python files | {len(info['tests'])} test files")
+        print("Possible external imports:", ", ".join(info["external_imports"]) or "none")
+        print(*report["plan"], sep="\n")
+        runs = [("Baseline", report.get("baseline"))]
+        runs.extend((f"Trial {i}", trial["result"]) for i, trial in enumerate(report["trials"], 1))
+        runs.append(("Confirmation", report.get("confirmation")))
+        for label, result in runs:
+            if result:
+                print(f"{label}: {len(result['ids'])} tests | {len(result['skipped'])} excluded |",
+                      "passed" if result["passed"] else "failed", *result["failures"][:5])
+        print("Status:", report["status"])
+        if report["patch"]:
+            print(report["patch"], end="")
+    return int(report["status"] not in ("preview", "passed", "review"))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
