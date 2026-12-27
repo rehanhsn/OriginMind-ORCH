@@ -12,6 +12,15 @@ The first command only inspects files. The example runs a small shipping
 project in a temporary folder. Use `--run` only with trusted code because
 tests execute with your local permissions. See [A checkout of its own](21-projects.md).
 
+## Start with a bug report
+
+    python -m examples.diagnose
+    python -m app.project ../shop --bug "Shipping should be free at exactly 50" --run
+
+The first command uses scripted proposals and real tests. The second
+runs tests in a trusted local project and previews the model input.
+Read [From report to repair](22-bugs.md) before enabling paid source sharing.
+
 ## Break a request into tasks
 
     python -m app.plan "Plan introduction and contact alongside verify API contract then test API"

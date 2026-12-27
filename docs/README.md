@@ -89,3 +89,7 @@ strategies on the same recovery budget.
 [A checkout of its own](21-projects.md) takes the agents into a local Python
 project. Watch them reproduce a failure, try a small fix and return a patch
 for human review.
+
+[From report to repair](22-bugs.md) starts with a plain-language bug
+report. See how local agents narrow the search, a model proposes a change
+and a failing test sends the proposal back for another attempt.
