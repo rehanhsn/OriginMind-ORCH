@@ -94,6 +94,16 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style>
 </head>
 <body>
+<!-- ===== opening ===== -->
+<div id="opening" role="dialog" aria-modal="true" aria-labelledby="openingName">
+  <canvas aria-hidden="true"></canvas>
+  <p id="openingName">OriginMind</p>
+  <p class="ui">Agreement is not proof.</p>
+  <div>
+    <button type="button" class="ui" data-sound="on">Enter with sound</button>
+    <button type="button" class="ui" data-sound="off">Enter quietly</button>
+  </div>
+</div>
 <div id="depth" aria-hidden="true"></div>
 <h1>OriginMind</h1>
 <main>
@@ -934,7 +944,8 @@ if (!homeLink) {
 }
 if (still || document.body.classList.contains('paused') || !atStart()
     || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') useCompact();
-else frame = requestAnimationFrame(opening);
+else if (!document.getElementById('opening')) frame = requestAnimationFrame(opening);
+else addEventListener('om:enter', () => { if (!compact) frame = requestAnimationFrame(opening); }, {once:true});
 })();
 </script>
 <!-- ===== sound.js ===== -->
@@ -1030,6 +1041,70 @@ else frame = requestAnimationFrame(opening);
   }).observe(number, {childList: true, characterData: true, subtree: true});
   document.addEventListener('visibilitychange', () => {
     if (audio) document.hidden ? audio.suspend() : audio.resume();
+  });
+})();
+</script>
+<!-- ===== opening.js ===== -->
+<style>
+#opening{position:fixed;inset:0;z-index:10;background:#FEF7EB;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:18px;transition:opacity .9s ease}
+#opening canvas{width:min(46vh,70vw,340px);aspect-ratio:1}
+#opening p{margin:0;text-align:center}
+#openingName{font:400 clamp(34px,6vw,60px)/1 Georgia,serif;letter-spacing:-.03em}
+#opening div{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:18px}
+#opening button{background:none;border:1px solid #100F0D55;border-radius:99px;padding:12px 22px;cursor:pointer}
+#opening button:hover,#opening button:focus-visible{background:#100F0D;color:#FEF7EB;text-shadow:none}
+#opening.leaving{opacity:0;pointer-events:none}
+</style>
+<script>
+(() => {
+  const screen = document.getElementById('opening');
+  const canvas = screen.querySelector('canvas'), ctx = canvas.getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const behind = [document.querySelector('main'), document.querySelector('.frame'), document.getElementById('sound')];
+  const lock = on => {
+    behind.forEach(el => { if (el) el.inert = on; });
+    document.documentElement.style.overflow = on ? 'hidden' : '';
+  };
+  // A link straight to slide 2 skips the opening
+  if (location.hash === '#intelligence') { screen.remove(); dispatchEvent(new Event('om:enter')); return; }
+  lock(true);
+  canvas.width = canvas.height = 680;
+  const grains = Array.from({length: 1100}, (_, i) => {
+    const a = Math.random() * 6.283, r = 215 + (Math.random() - .5) * (Math.random() * 70);
+    const b = Math.random() * 6.283, far = 200 + Math.random() * 300;
+    return {a, r, sx: Math.cos(b) * far, sy: Math.sin(b) * far, wait: Math.random() * .9,
+            size: .8 + Math.random() ** 2 * 3.4};
+  });
+  let start = null, left = null;
+  function draw(now) {
+    start ??= now;
+    const t = still ? 10 : (now - start) / 1000;
+    const out = left === null ? 0 : Math.min(1, (now - left) / 900);
+    ctx.clearRect(0, 0, 680, 680);
+    ctx.fillStyle = '#100F0D';
+    for (const g of grains) {
+      const k = 1 - Math.pow(1 - Math.max(0, Math.min(1, (t - g.wait) / 2.2)), 3);
+      const turn = g.a + t * .12 + (1 - k) * 2.2, r = g.r * (1 + out * out * .9);
+      const x = 340 + g.sx * (1 - k) + Math.cos(turn) * r * k;
+      const y = 340 + g.sy * (1 - k) + Math.sin(turn) * r * k;
+      ctx.globalAlpha = (.25 + .7 * k) * (1 - out);
+      ctx.beginPath(); ctx.arc(x, y, g.size, 0, 6.283); ctx.fill();
+    }
+    // one mark stays outside the agreement
+    const k = Math.max(0, Math.min(1, (t - 2.2) / 1));
+    ctx.globalAlpha = k * (1 - out);
+    ctx.beginPath(); ctx.arc(340 + 205 * (1 + out), 340 - 205 * (1 + out), 17 * k, 0, 6.283); ctx.fill();
+    if (screen.isConnected && !still) requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+  screen.addEventListener('click', e => {
+    const choice = e.target.closest('button');
+    if (!choice || left !== null) return;
+    left = performance.now();
+    if (choice.dataset.sound === 'on') document.getElementById('sound').click();
+    screen.classList.add('leaving');
+    setTimeout(() => { screen.remove(); lock(false); dispatchEvent(new Event('om:enter')); }, still ? 0 : 900);
   });
 })();
 </script>
