@@ -8,6 +8,8 @@
   html,body{margin:0;height:100%;overflow:hidden;background:#F3EAD8}
   canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
   .mark{position:fixed;left:40px;top:20px;width:86px;height:80px}
+  #orb{touch-action:none;cursor:grab}
+  #orb:active{cursor:grabbing}
   h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   @media (max-width:600px){.mark{left:20px;top:14px;width:64px;height:60px}}
 </style>
@@ -59,7 +61,7 @@ function resize() {
   w = innerWidth; h = innerHeight;
   for (const el of [paper, orb]) { el.width = w * dpr; el.height = h * dpr; }
   drawPaper();
-  R = Math.min(w * 0.44, h * 0.39);
+  R = Math.min(w * 0.44, h * 0.41);
   cx = w / 2; cy = h * 0.52;
   cell = Math.max(6, R / 39);
 
@@ -80,7 +82,8 @@ function resize() {
       const nx = x / R, ny = y / R, d = nx * nx + ny * ny;
       if (d > 0.985) continue;
       const nz = Math.sqrt(1 - d);
-      cells.push({x, y, nx, ny, nz, lon: Math.atan2(nx, nz), lat: Math.asin(ny)});
+      const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * R;
+      cells.push({x, y, nx, ny, nz, sx: Math.cos(a) * r, sy: Math.sin(a) * r});
     }
   }
   grain = Array.from({length: Math.round(R * R / 7)}, () => {
@@ -95,12 +98,90 @@ function shade(nx, ny, nz) {
   return 1 - lit * 0.92;
 }
 
+const RED = '#C2391B';
+let yaw = 0, pitch = -0.25, spin = 0.0035, drag = null, mouse = null, born = null;
+const nodes = Array.from({length: 26}, (_, i) => {
+  const y = 1 - (i + 0.5) / 13, r = Math.sqrt(1 - y * y), a = i * 2.39996;
+  return [Math.cos(a) * r, y, Math.sin(a) * r];
+});
+const links = [];
+nodes.forEach((a, i) => nodes.map((b, j) => [j, a[0]*b[0] + a[1]*b[1] + a[2]*b[2]])
+  .filter(([j]) => j !== i).sort((p, q) => q[1] - p[1]).slice(0, 3)
+  .forEach(([j]) => { if (!links.some(([m, n]) => m === j && n === i)) links.push([i, j]); }));
+const ODD = 9;
+
+function toView([x, y, z]) {
+  const a = x * Math.cos(yaw) + z * Math.sin(yaw), d = z * Math.cos(yaw) - x * Math.sin(yaw);
+  return [a, y * Math.cos(pitch) - d * Math.sin(pitch), y * Math.sin(pitch) + d * Math.cos(pitch)];
+}
+
+function ring(t, front) {
+  c.fillStyle = '#100F0D';
+  for (let i = 0; i < 900; i++) {
+    const a = i * 0.006981 + t * 0.06, j = 1.17 + Math.sin(i * 91.7) * 0.035;
+    const z = Math.sin(a);
+    if ((z > 0) !== front) continue;
+    const x = Math.cos(a) * j, y = z * j * 0.24 + Math.cos(a) * j * 0.2;
+    if (!front && x * x + y * y < 1) continue;
+    if (front && x * x + y * y < 1.05) {
+      c.globalAlpha = 0.9; c.fillStyle = '#F3EAD8';
+      c.fillRect((cx + x * R - 2) * dpr, (cy + y * R - 2) * dpr, 5.5 * dpr, 5.5 * dpr);
+      c.fillStyle = '#100F0D';
+    }
+    c.globalAlpha = front ? 0.85 : 0.35;
+    c.fillRect((cx + x * R) * dpr, (cy + y * R) * dpr, 1.7 * dpr, 1.7 * dpr);
+  }
+}
+
+function network(t, k) {
+  const P = v => [(cx + v[0] * R) * dpr, (cy + v[1] * R) * dpr];
+  links.forEach(([i, j], n) => {
+    const odd = i === ODD || j === ODD, pts = [];
+    for (let s = 0; s <= 14; s++) {
+      const u = s / 14, m = nodes[i].map((q, d) => q * (1 - u) + nodes[j][d] * u), l = Math.hypot(...m);
+      pts.push(toView(m.map(q => q / l * 1.015)));
+    }
+    c.strokeStyle = odd ? RED : '#100F0D';
+    c.lineWidth = (odd ? 1.4 : 0.9) * dpr;
+    c.setLineDash(odd ? [4 * dpr, 4 * dpr] : []);
+    for (let s = 0; s < 14; s++) {
+      if (pts[s][2] <= 0) continue;
+      c.globalAlpha = k * pts[s][2] * (odd ? 0.95 : 0.55);
+      c.beginPath(); c.moveTo(...P(pts[s])); c.lineTo(...P(pts[s + 1]));
+      const a = c.globalAlpha, lw = c.lineWidth, col = c.strokeStyle, dash = c.getLineDash();
+      c.setLineDash([]); c.strokeStyle = '#F3EAD8'; c.lineWidth = lw + 4 * dpr; c.stroke();
+      c.setLineDash(dash); c.strokeStyle = col; c.lineWidth = lw; c.globalAlpha = Math.min(1, a * 1.5); c.stroke();
+    }
+    const pulse = pts[Math.floor(((t * 0.35 + n * 0.137) % 1) * 14)];
+    if (pulse[2] > 0) {
+      c.globalAlpha = k * pulse[2];
+      c.fillStyle = odd ? RED : '#100F0D';
+      c.beginPath(); c.arc(...P(pulse), 2.2 * dpr, 0, 6.283); c.fill();
+    }
+  });
+  c.setLineDash([]);
+  nodes.forEach((v, i) => {
+    const p = toView(v);
+    if (p[2] <= 0) return;
+    const r = (i === ODD ? 7 + Math.sin(t * 3) * 1.5 : 4.5) * (0.5 + p[2] * 0.5);
+    c.globalAlpha = k * Math.min(1, p[2] * 2);
+    c.fillStyle = '#F3EAD8'; c.strokeStyle = i === ODD ? RED : '#100F0D'; c.lineWidth = 1.5 * dpr;
+    c.beginPath(); c.arc(...P(p), r * dpr, 0, 6.283); c.fill(); c.stroke();
+    c.fillStyle = c.strokeStyle;
+    c.beginPath(); c.arc(...P(p), r * 0.45 * dpr, 0, 6.283); c.fill();
+  });
+}
+
 function draw(ms) {
   const t = ms / 1000;
+  if (born === null) born = ms;
+  const k = still.matches ? 1 : 1 - Math.pow(1 - Math.min(1, (ms - born) / 2400), 3);
+  if (!drag && !still.matches) { yaw += spin; spin += (0.0035 - spin) * 0.03; }
   light.x += (aim.x - light.x) * 0.05;
   light.y += (aim.y - light.y) * 0.05;
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.clearRect(0, 0, orb.width, orb.height);
+  ring(t, false);
 
   c.fillStyle = '#100F0D';
   for (const g of grain) {
@@ -112,14 +193,24 @@ function draw(ms) {
   }
 
   const half = atlas[0].width / 2;
+  const cp = Math.cos(pitch), sp = Math.sin(pitch), cw = Math.cos(yaw), sw = Math.sin(yaw);
   for (const p of cells) {
-    const lon = p.lon + t * 0.22;
-    const flow = Math.sin(lon * 5 + p.lat * 7 + Math.sin(p.lat * 4 + t * 0.5) * 1.6)
-               * Math.sin(lon * 2 - p.lat * 3 - t * 0.35);
-    const v = Math.min(1, Math.max(0, shade(p.nx, p.ny, p.nz) + flow * 0.2));
-    c.globalAlpha = 0.45 + v * 0.55;
-    c.drawImage(atlas[Math.round(v * (RAMP.length - 1))], (cx + p.x) * dpr - half, (cy + p.y) * dpr - half);
+    const y0 = p.ny * cp + p.nz * sp, z0 = p.nz * cp - p.ny * sp;
+    const lon = Math.atan2(p.nx * cw - z0 * sw, p.nx * sw + z0 * cw);
+    const lat = Math.asin(Math.max(-1, Math.min(1, y0)));
+    const flow = Math.sin(lon * 5 + lat * 7 + Math.sin(lat * 4 + t * 0.5) * 1.6)
+               * Math.sin(lon * 2 - lat * 3 - t * 0.35);
+    const v = Math.min(1, Math.max(0, shade(p.nx, p.ny, p.nz) + flow * 0.24));
+    let x = cx + p.sx + (p.x - p.sx) * k, y = cy + p.sy + (p.y - p.sy) * k;
+    if (mouse) {
+      const dx = x - mouse.x, dy = y - mouse.y, d = Math.hypot(dx, dy);
+      if (d < 110 && d > 0) { const f = (1 - d / 110) ** 2 * 26; x += dx / d * f; y += dy / d * f; }
+    }
+    c.globalAlpha = 0.4 + v * 0.6;
+    c.drawImage(atlas[Math.round(v * (RAMP.length - 1))], x * dpr - half, y * dpr - half);
   }
+  network(t, k);
+  ring(t, true);
   c.globalAlpha = 1;
 }
 
@@ -129,8 +220,21 @@ function loop(ms) {
   if (!still.matches) requestAnimationFrame(loop);
 }
 addEventListener('resize', () => { resize(); draw(last); });
+orb.addEventListener('pointerdown', e => {
+  drag = {x: e.clientX, y: e.clientY}; orb.setPointerCapture(e.pointerId);
+});
+for (const n of ['pointerup', 'pointercancel']) orb.addEventListener(n, () => { drag = null; });
+orb.addEventListener('pointerleave', () => { mouse = null; });
 addEventListener('pointermove', e => {
+  if (drag) {
+    spin = (e.clientX - drag.x) * 0.006;
+    yaw += spin;
+    pitch = Math.max(-0.9, Math.min(0.9, pitch - (e.clientY - drag.y) * 0.004));
+    drag = {x: e.clientX, y: e.clientY};
+    if (still.matches) draw(last);
+  }
   if (still.matches) return;
+  mouse = {x: e.clientX, y: e.clientY};
   aim.x = (e.clientX / w - 0.5) * 1.6;
   aim.y = (e.clientY / h - 0.5) * 1.6;
 });
