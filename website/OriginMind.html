@@ -937,5 +937,101 @@ if (still || document.body.classList.contains('paused') || !atStart()
 else frame = requestAnimationFrame(opening);
 })();
 </script>
+<!-- ===== sound.js ===== -->
+<style>
+#sound{position:fixed;right:var(--right);bottom:var(--foot);z-index:2;background:none;border:0;padding:8px 0;cursor:pointer}
+@media(max-width:640px){#sound{right:20px}}
+</style>
+<button type="button" id="sound" class="ui" aria-pressed="false">Sound off</button>
+<script>
+(() => {
+  const button = document.getElementById('sound');
+  const number = document.getElementById('number');
+  let audio, master, noise, on = false;
+
+  // Loudness settings: change these to taste
+  const VOLUME = .5, WIND = .06, SWEEP = .22, DROP = .25;
+
+  function setup() {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    master = audio.createGain();
+    master.gain.value = 0;
+    master.connect(audio.destination);
+    noise = audio.createBuffer(1, audio.sampleRate * 3, audio.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0, last = 0; i < data.length; i++) {
+      last = (last + .03 * (Math.random() * 2 - 1)) / 1.02;
+      data[i] = last * 3.5;
+    }
+    // Wind that rises and falls, to go with the drifting ink
+    const wind = hiss(520, .6), level = audio.createGain();
+    const gust = audio.createOscillator(), depth = audio.createGain();
+    level.gain.value = WIND;
+    gust.frequency.value = .11;
+    depth.gain.value = WIND * .6;
+    gust.connect(depth).connect(level.gain);
+    wind.filter.connect(level).connect(master);
+    wind.source.start();
+    gust.start();
+  }
+
+  function hiss(frequency, q) {
+    const source = audio.createBufferSource(), filter = audio.createBiquadFilter();
+    source.buffer = noise;
+    source.loop = true;
+    filter.type = 'bandpass';
+    filter.frequency.value = frequency;
+    filter.Q.value = q;
+    source.connect(filter);
+    return {source, filter};
+  }
+
+  // A brush-like sweep for a slide change: rises going down, falls going back
+  function sweep(forward) {
+    const t = audio.currentTime, {source, filter} = hiss(forward ? 300 : 1800, 1.4);
+    const level = audio.createGain();
+    filter.frequency.exponentialRampToValueAtTime(forward ? 1800 : 300, t + .7);
+    level.gain.setValueAtTime(.0001, t);
+    level.gain.exponentialRampToValueAtTime(SWEEP, t + .25);
+    level.gain.exponentialRampToValueAtTime(.0001, t + .8);
+    filter.connect(level).connect(master);
+    source.start(t);
+    source.stop(t + .85);
+  }
+
+  // An ink drop for the logo
+  function drop() {
+    const t = audio.currentTime, tone = audio.createOscillator(), level = audio.createGain();
+    tone.frequency.setValueAtTime(880, t);
+    tone.frequency.exponentialRampToValueAtTime(220, t + .18);
+    level.gain.setValueAtTime(.0001, t);
+    level.gain.exponentialRampToValueAtTime(DROP, t + .012);
+    level.gain.exponentialRampToValueAtTime(.0001, t + .35);
+    tone.connect(level).connect(master);
+    tone.start(t);
+    tone.stop(t + .4);
+  }
+
+  button.addEventListener('click', () => {
+    if (!audio) setup();
+    on = !on;
+    audio.resume();
+    master.gain.setTargetAtTime(on ? VOLUME : 0, audio.currentTime, .15);
+    button.textContent = on ? 'Sound on' : 'Sound off';
+    button.setAttribute('aria-pressed', on);
+    if (on) drop();
+  });
+  document.getElementById('brand').addEventListener('click', () => { if (on) drop(); });
+  let slide = number.textContent;
+  new MutationObserver(() => {
+    if (number.textContent === slide) return;
+    slide = number.textContent;
+    if (on) sweep(slide === '02');
+  }).observe(number, {childList: true, characterData: true, subtree: true});
+  document.addEventListener('visibilitychange', () => {
+    if (audio) document.hidden ? audio.suspend() : audio.resume();
+  });
+})();
+</script>
 </body>
 </html>
