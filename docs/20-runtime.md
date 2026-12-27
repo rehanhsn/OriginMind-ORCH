@@ -92,4 +92,4 @@ Different workloads may favor a cheaper strategy.
 
 ---
 
-[Previous ← What changed?](19-environment.md) | [Field Guide](README.md)
+[Previous ← What changed?](19-environment.md) | [Field Guide](README.md) | [Next → A checkout of its own](21-projects.md)

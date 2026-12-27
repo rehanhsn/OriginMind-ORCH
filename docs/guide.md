@@ -76,6 +76,10 @@ Explore the [OriginMind Field Guide](README.md) by topic.
 
 ## Usage
 
+For a local Python directory, start with `python -m app.project .`.
+[A checkout of its own](21-projects.md) explains how to inspect files,
+run a trusted unittest suite and review a candidate change.
+
 Add `--learn practice` to a recovery run to [learn from past repairs](15-lessons.md).
 Use the same profile for related runs and a new one for a fresh history.
 For [related portfolio briefs](16-transfer.md), include `--transfer` on
@@ -245,6 +249,8 @@ Guides are in `docs/`, sample inputs in `examples/` and tests in `tests/`.
 | `lessons.py` | Rank eligible fixes using exact history or overlapping portfolio topics |
 | `environment.py` | Detect local changes and keep recovery lessons separate by environment |
 | `runtime.py` | Compare predictions with outcomes and reconsider matching failures |
+| `project.py` | Coordinate inspection, scoped edits, test runs and patch review |
+| `project_files.py`, `project_tests.py` | Stage disposable copies and report unittest results |
 | `learning_eval.py` | Compare recovery decisions with and without prior experience |
 | `routing_eval.py`, `routing_profile.json` | Evaluate the router and store its data |
 

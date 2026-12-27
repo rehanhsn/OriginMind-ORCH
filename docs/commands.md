@@ -2,6 +2,16 @@
 
 Run these from the repository root with Python 3.10 or newer.
 
+## Inspect and test a local Python project
+
+    python -m app.project .
+    python -m examples.project
+    python -m app.project . --run
+
+The first command only inspects files. The example runs a small shipping
+project in a temporary folder. Use `--run` only with trusted code because
+tests execute with your local permissions. See [A checkout of its own](21-projects.md).
+
 ## Break a request into tasks
 
     python -m app.plan "Plan introduction and contact alongside verify API contract then test API"

@@ -85,3 +85,7 @@ when an outage changes without a visible signal.
 [When reality disagrees](20-runtime.md) follows a trusted retry that
 fails. Watch the runner reconsider its next choice and compare all six
 strategies on the same recovery budget.
+
+[A checkout of its own](21-projects.md) takes the agents into a local Python
+project. Watch them reproduce a failure, try a small fix and return a patch
+for human review.
