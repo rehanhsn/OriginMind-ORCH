@@ -2,8 +2,7 @@
 
 | Name | Hex | Use |
 | --- | --- | --- |
-| Paper | #F3EAD8 | Page background |
-| Sand | #D9CBB0 | Panels and dividers |
-| Stone | #7D7364 | Large or decorative secondary marks |
-| Ink | #171411 | Text, logo, wordmark |
-| Vermilion | #C2391B | The hub and the one thing to notice |
+| Paper | #FEF7EB | Background |
+| Ink | #100F0D | Logo, stipple, text |
+
+No accent colour. Depth comes from stipple density and soft warm light.

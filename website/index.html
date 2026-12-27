@@ -5,12 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OriginMind</title>
 <style>
-  :root{--paper:#F3EAD8;--sand:#D9CBB0;--stone:#7D7364;--ink:#171411;--vermilion:#C2391B}
+  :root{--paper:#FEF7EB;--ink:#100F0D}
   html,body{margin:0;height:100%;overflow:hidden;background:var(--paper)}
   body{display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:none}
   #paper{position:fixed;inset:0;width:100%;height:100%}
-  #logo{position:relative;width:min(88vw,62vh,640px);aspect-ratio:1}
-  #word{position:relative;width:min(80vw,560px);height:auto;margin-top:-2vh;color:var(--ink)}
+  #logo{position:relative;width:min(96vw,88vh,820px);aspect-ratio:1}
   h1,button{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   button:focus-visible{width:auto;height:auto;clip-path:none;bottom:20px;padding:8px}
 </style>
@@ -19,13 +18,12 @@
 <h1>OriginMind</h1>
 <canvas id="paper" aria-hidden="true"></canvas>
 <canvas id="logo" role="img" aria-label="OriginMind logo. Click or scroll to change its form"></canvas>
-<svg id="word" viewBox="-12 -12 904 124" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path transform="translate(0 0)" d="M28 0H42Q70 0 70 28V72Q70 100 42 100H28Q0 100 0 72V28Q0 0 28 0Z"/><path transform="translate(112 0)" d="M0 100V0H45Q70 0 70 26Q70 52 45 52H0M44 54L70 100"/><path transform="translate(224 0)" d="M0 0V100"/><path transform="translate(266 0)" d="M68 13Q58 0 42 0H28Q0 0 0 28V72Q0 100 28 100H42Q70 100 70 72V54H42"/><path transform="translate(378 0)" d="M0 0V100"/><path transform="translate(420 0)" d="M0 100V0L68 100V0"/><path transform="translate(530 0)" d="M0 100V0L43 64L86 0V100"/><path transform="translate(658 0)" d="M0 0V100"/><path transform="translate(700 0)" d="M0 100V0L68 100V0"/><path transform="translate(810 0)" d="M0 0H40Q70 0 70 30V70Q70 100 40 100H0Z"/></svg>
 <button id="next">Change the logo form</button>
 <script>
 // All timing is in frames at 60 fps
 const FPS = 60, MORPH = 132;
 const SAMPLES = 14;
-const INK = '#171411', RED = '#C2391B', BG = '#F3EAD8';
+const INK = '#100F0D', BG = '#FEF7EB';
 const paper = document.getElementById('paper'), logo = document.getElementById('logo');
 const out = logo.getContext('2d'), sample = document.createElement('canvas'), c = sample.getContext('2d');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -65,8 +63,36 @@ function hubAt(f) {
   return [lerp(HUB[i][0], HUB[j][0], u) + d[0], lerp(HUB[i][1], HUB[j][1], u) + d[1], lerp(HUB[i][2], HUB[j][2], u)];
 }
 
+// Each larger dot is a small stippled sphere: sparse at the upper left, dense at the lower right
+const sprites = new Map();
+function stipple(px) {
+  if (sprites.has(px)) return sprites.get(px);
+  const g = document.createElement('canvas');
+  g.width = g.height = px * 2 + 4;
+  const x = g.getContext('2d'), gap = Math.max(2.1, px / 17);
+  x.fillStyle = INK;
+  for (let v = -px; v <= px; v += gap) {
+    for (let u = -px; u <= px; u += gap) {
+      // rows bend around the sphere, with a slight irregularity
+      const h = Math.sin(u * 12.9898 + v * 78.233) * 43758.5453, r1 = h - Math.floor(h);
+      const a = u + (r1 - .5) * gap * .35, b = v + Math.sin(u / px * 2.6 + .6) * px * .13 + (r1 - .5) * gap * .35;
+      const nx = a / px, ny = b / px, d = nx * nx + ny * ny;
+      if (d > .97) continue;
+      const nz = Math.sqrt(1 - d), lit = Math.max(0, -.55 * nx - .62 * ny + .56 * nz);
+      const dark = Math.min(1, 1 - lit * .93 + d * d * .25);
+      x.beginPath(); x.arc(px + 2 + a, px + 2 + b, gap * (.14 + dark * dark * .48), 0, 6.2832); x.fill();
+    }
+  }
+  sprites.set(px, g);
+  return g;
+}
+
 function circle(x, y, r, col) {
-  c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill();
+  if (r < 2.4) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill(); return; }
+  const big = r * (r > 4 ? 1.4 : 1.15), px = Math.max(6, Math.round(big * sample.width / 140));
+  const w = big * (px + 2) / px;
+  c.fillStyle = BG; c.beginPath(); c.arc(x, y, big * .985, 0, 6.2832); c.fill();
+  c.drawImage(stipple(px), x - w, y - w, w * 2, w * 2);
 }
 
 function scene(f) {
@@ -90,7 +116,8 @@ function scene(f) {
 
   // Dots swirl through each other as they change, like ink in water
   c.globalAlpha = 1;
-  FORMS[i].forEach((p, k) => {
+  // small dots first, so the stippled spheres sit on top of them
+  FORMS[i].map((p, k) => [p, k]).sort((a, b) => lerp(a[0][2], FORMS[j][a[1]][2], m) - lerp(b[0][2], FORMS[j][b[1]][2], m)).forEach(([p, k]) => {
     const q = FORMS[j][k], u = ease(clamp((m - (k % 11) * .024) / .74)), arc = Math.sin(u * Math.PI);
     const x = lerp(p[0], q[0], u) - 50, y = lerp(p[1], q[1], u) - 50;
     const a = arc * (.9 + (k % 3) * .25), g = 1 + arc * .12, d = drift(f, k).map(v => Math.min(p[2], q[2]) < 2 ? v * .15 : v);
@@ -98,7 +125,7 @@ function scene(f) {
            50 + (x * Math.sin(a) + y * Math.cos(a)) * g + d[1], lerp(p[2], q[2], u), INK);
   });
 
-  // Two small red companions belong to the hub. During a change they only leave;
+  // Two small companions belong to the hub. During a change they only leave;
   // once the new form has settled they grow back out of the hub itself.
   const hub = hubAt(f), since = f - began;
   const leaving = i !== j && since < MORPH;
@@ -110,13 +137,13 @@ function scene(f) {
     const x = hub[0] + Math.cos(a) * r, y = hub[1] + Math.sin(a) * r;
     c.globalAlpha = show;
     if (!leaving) {
-      c.strokeStyle = RED; c.lineWidth = 1;
+      c.strokeStyle = INK; c.lineWidth = 1;
       c.beginPath(); c.moveTo(hub[0], hub[1]); c.lineTo(x, y); c.stroke();
     }
-    circle(x, y, 3, RED); circle(x, y, 1.4, BG);
+    circle(x, y, 3, INK);
   }
   c.globalAlpha = 1;
-  circle(hub[0], hub[1], hub[2], RED);
+  circle(hub[0], hub[1], hub[2], INK);
 }
 
 // Each frame is drawn several times across the shutter and averaged: real motion blur
@@ -130,18 +157,80 @@ function render(f) {
   out.globalCompositeOperation = 'source-over';
 }
 
+// Background shader: drifting stippled dunes under soft light
+const gl = paper.getContext('webgl', {preserveDrawingBuffer: true});
+let uni;
+if (gl) {
+  const prog = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'],
+    [gl.FRAGMENT_SHADER, `precision highp float;
+uniform vec2 res, mouse; uniform float time, px;
+float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+  return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
+float ridge(float x, float k){
+  return .235 - k*.07 + (noise(vec2(x*1.6 + k*7.3 + time*.018*(k+1.), k)) - .5) * .19
+         + sin(x*2.3 + k*2.1 + time*.05) * .035; }
+void main(){
+  vec2 uv = gl_FragCoord.xy / res;
+  float asp = res.x / res.y;
+  vec2 q = vec2(uv.x * asp, uv.y);
+  vec3 paper = vec3(.996, .969, .922), ink = vec3(.063, .059, .051), warm = vec3(.80, .74, .65);
+  vec2 sun = vec2(asp * (.22 + mouse.x * .06), .84 - mouse.y * .05);
+  float light = exp(-length(q - sun) * 1.5);
+  vec3 col = mix(paper, warm, (1. - light) * .20 + noise(q * 2.2 + time * .02) * .08);
+  col = mix(col, vec3(1., .992, .965), light * .7);
+  vec2 cell = vec2(0.); float density = 0., found = 0.;
+  for (int n = 2; n >= 0; n--) {
+    float k = float(n), h = ridge(q.x, k);
+    if (found < .5 && uv.y < h) {
+      float depth = h - uv.y;
+      float side = ridge(q.x + .03, k) - h;
+      density = clamp(exp(-depth * (15. - k*2.)) * (.52 + k*.14) + side * 5. + .05, 0., .9);
+      col = mix(col, warm, .10 + k * .07);
+      cell = vec2(gl_FragCoord.x, gl_FragCoord.y - (h - uv.y * 0.) * res.y * 1.0);
+      found = 1.;
+    }
+  }
+  float size = 4.6 * px;
+  if (found < .5) { cell = gl_FragCoord.xy + vec2(time * 5. * px, sin(q.x * 3. + time * .1) * 14. * px);
+    density = smoothstep(.55, .95, noise(q * 3. - time * .03)) * .06 * (1. - light); }
+  vec2 id = floor(cell / size), at = fract(cell / size) - .5;
+  at += (vec2(hash(id), hash(id + 7.1)) - .5) * .35;
+  float r = density * .52;
+  float dotv = (1. - smoothstep(r - .14, r + .14, length(at))) * step(.02, r);
+  col = mix(col, ink, dotv * .88);
+  col += (hash(gl_FragCoord.xy) - .5) * .045;
+  gl_FragColor = vec4(col, 1.);
+}`]]) {
+    const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(sh));
+    gl.attachShader(prog, sh);
+  }
+  gl.linkProgram(prog); gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  uni = Object.fromEntries(['res','mouse','time','px'].map(n => [n, gl.getUniformLocation(prog, n)]));
+}
+const pointer = {x: 0, y: 0};
+addEventListener('pointermove', e => { pointer.x = e.clientX / innerWidth - .5; pointer.y = e.clientY / innerHeight - .5; });
+function drawBackground(f) {
+  if (!uni) return;
+  gl.viewport(0, 0, paper.width, paper.height);
+  gl.uniform2f(uni.res, paper.width, paper.height);
+  gl.uniform2f(uni.mouse, pointer.x, pointer.y);
+  gl.uniform1f(uni.time, f / FPS);
+  gl.uniform1f(uni.px, Math.min(devicePixelRatio || 1, 2));
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
 function resize() {
+  sprites.clear();
   const dpr = Math.min(devicePixelRatio || 1, 2);
   logo.width = logo.height = sample.width = sample.height = Math.round(logo.clientWidth * dpr);
   paper.width = innerWidth * dpr; paper.height = innerHeight * dpr;
-  const pc = paper.getContext('2d'), tile = document.createElement('canvas');
-  tile.width = tile.height = 256;
-  const t = tile.getContext('2d'), img = t.createImageData(256, 256);
-  for (let i = 0; i < img.data.length; i += 4)
-    img.data.set(Math.random() < .5 ? [90, 70, 40, Math.random() * 30] : [255, 253, 245, Math.random() * 45], i);
-  t.putImageData(img, 0, 0);
-  pc.fillStyle = BG; pc.fillRect(0, 0, paper.width, paper.height);
-  pc.fillStyle = pc.createPattern(tile, 'repeat'); pc.fillRect(0, 0, paper.width, paper.height);
+  drawBackground(frame);
   render(frame);
 }
 
@@ -164,7 +253,7 @@ function loop(ms) {
   if (start === null) start = ms - frame * 1000 / FPS;
   if (!still.matches) {
     const f = Math.floor((ms - start) * FPS / 1000);
-    if (f !== frame) { frame = f; render(frame); }
+    if (f !== frame) { frame = f; if (f % 2 === 0) drawBackground(f); render(frame); }
   }
   requestAnimationFrame(loop);
 }
