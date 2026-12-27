@@ -5,158 +5,33 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OriginMind</title>
 <style>
-  :root{--paper:#FEF7EB;--ink:#100F0D}
-  html,body{margin:0;height:100%;overflow:hidden;background:var(--paper)}
-  body{display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:none}
+  html,body{margin:0;height:100%;overflow:hidden;background:#FEF7EB}
+  body{display:grid;place-items:center;cursor:pointer}
   #paper{position:fixed;inset:0;width:100%;height:100%}
-  #logo{position:relative;width:min(96vw,88vh,820px);aspect-ratio:1}
-  h1,button{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  button:focus-visible{width:auto;height:auto;clip-path:none;bottom:20px;padding:8px}
+  #mark{position:relative;width:min(72vw,62vh,560px);margin-bottom:12vh;overflow:visible}
+  #mark path{stroke-dasharray:1;animation:draw 2.2s cubic-bezier(.6,0,.2,1) both}
+  #mark g:nth-of-type(2) path{animation-delay:.35s}
+  #mark g:nth-of-type(3) path{animation-delay:.6s}
+  #mark g{transform-box:view-box;transform-origin:69px 63px;animation:sway 7s ease-in-out infinite alternate}
+  #mark g:nth-of-type(2){animation-duration:9s;animation-delay:-3s}
+  #mark g:nth-of-type(3){animation-duration:8s;animation-delay:-5s}
+  h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  @keyframes draw{from{stroke-dashoffset:1;opacity:0}5%{opacity:1}to{stroke-dashoffset:0}}
+  @keyframes sway{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
+  @media (prefers-reduced-motion:reduce){#mark *{animation:none!important}}
 </style>
 </head>
 <body>
 <h1>OriginMind</h1>
 <canvas id="paper" aria-hidden="true"></canvas>
-<canvas id="logo" role="img" aria-label="OriginMind logo. Click or scroll to change its form"></canvas>
-<button id="next">Change the logo form</button>
+<svg id="mark" viewBox="40 15 86 80" fill="none" stroke="#100F0D" stroke-width="1.15" stroke-linecap="round" role="img" aria-label="OriginMind branching mark">
+  <g><path pathLength="1" d="M67 93 C61 82 64 71 69 63 C75 54 80 47 82 35 C83 28 86 22 91 17"/></g>
+  <g><path pathLength="1" d="M42 59 C50 57 51 65 58 61 Q65 57 69 63 C77 56 87 46 99 41 S111 34 116 34"/></g>
+  <g><path pathLength="1" d="M56 34 C57 44 70 47 69 63 C79 53 95 54 104 56 S118 62 124 59"/></g>
+</svg>
 <script>
-// All timing is in frames at 60 fps
-const FPS = 60, MORPH = 132;
-const SAMPLES = 14;
-const INK = '#100F0D', BG = '#FEF7EB';
-const paper = document.getElementById('paper'), logo = document.getElementById('logo');
-const out = logo.getContext('2d'), sample = document.createElement('canvas'), c = sample.getContext('2d');
+const paper = document.getElementById('paper'), FPS = 60;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-
-const lerp = (a, b, u) => a + (b - a) * u;
-const clamp = u => Math.max(0, Math.min(1, u));
-const ease = u => u < .5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2;
-const polar = (deg, r) => [50 + r * Math.cos(deg * Math.PI / 180), 50 + r * Math.sin(deg * Math.PI / 180)];
-const quad = (a, b, d, u) => [0, 1].map(i => (1 - u) ** 2 * a[i] + 2 * u * (1 - u) * b[i] + u * u * d[i]);
-const BRANCHES = [[[50,56],[48,34],[30,22]], [[50,56],[62,42],[80,30]], [[50,56],[50,70],[46,88]]];
-const spiral = i => [50 + 6 * Math.sqrt(i) * Math.cos(i * 2.39996), 50 + 6 * Math.sqrt(i) * Math.sin(i * 2.39996), 1.2 + i * .12];
-
-// The three logo forms: 33 ink dots each, plus the red hub
-const A = [0,45,90,135,180,225,270].map(a => [...polar(a, 32), 5.5])
-  .concat(Array.from({length: 26}, (_, i) => [...polar(-22 + i * 12.2, 32), 1]));
-const B = [[50,56,9], [30,22,6], [46,88,4]]
-  .concat(BRANCHES.flatMap(q => Array.from({length: 10}, (_, i) => [...quad(...q, (i + 1) / 11), 1.5])));
-const C = Array.from({length: 33}, (_, i) => spiral(i + 1));
-const byAngle = list => list.sort((p, q) => Math.atan2(p[1] - 50, p[0] - 50) - Math.atan2(q[1] - 50, q[0] - 50));
-const FORMS = [A, B, C].map(byAngle);
-const HUB = [[...polar(-45, 43), 7.5], [80, 30, 7], spiral(34)];
-
-let from = 0, to = 0, began = -MORPH, frame = 0;
-const state = f => ({i: from, j: to, m: clamp((f - began) / MORPH)});
-
-function change(step = 1) {
-  if (frame - began < MORPH) return;
-  from = to; to = (to + step + 3) % 3; began = frame;
-  if (still.matches) { began -= MORPH; render(frame); }
-}
-
-// Idle life: a slow breath and a small drift per dot
-const drift = (f, k) => [Math.sin(f / 71 + k * 1.7) * .7, Math.cos(f / 89 + k * 2.3) * .7];
-
-function hubAt(f) {
-  const {i, j, m} = state(f), u = ease(m), d = drift(f, 40);
-  return [lerp(HUB[i][0], HUB[j][0], u) + d[0], lerp(HUB[i][1], HUB[j][1], u) + d[1], lerp(HUB[i][2], HUB[j][2], u)];
-}
-
-// Each larger dot is a small stippled sphere: sparse at the upper left, dense at the lower right
-const sprites = new Map();
-function stipple(px) {
-  if (sprites.has(px)) return sprites.get(px);
-  const g = document.createElement('canvas');
-  g.width = g.height = px * 2 + 4;
-  const x = g.getContext('2d'), gap = Math.max(2.1, px / 17);
-  x.fillStyle = INK;
-  for (let v = -px; v <= px; v += gap) {
-    for (let u = -px; u <= px; u += gap) {
-      // rows bend around the sphere, with a slight irregularity
-      const h = Math.sin(u * 12.9898 + v * 78.233) * 43758.5453, r1 = h - Math.floor(h);
-      const a = u + (r1 - .5) * gap * .35, b = v + Math.sin(u / px * 2.6 + .6) * px * .13 + (r1 - .5) * gap * .35;
-      const nx = a / px, ny = b / px, d = nx * nx + ny * ny;
-      if (d > .97) continue;
-      const nz = Math.sqrt(1 - d), lit = Math.max(0, -.55 * nx - .62 * ny + .56 * nz);
-      const dark = Math.min(1, 1 - lit * .93 + d * d * .25);
-      x.beginPath(); x.arc(px + 2 + a, px + 2 + b, gap * (.14 + dark * dark * .48), 0, 6.2832); x.fill();
-    }
-  }
-  sprites.set(px, g);
-  return g;
-}
-
-function circle(x, y, r, col) {
-  if (r < 2.4) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill(); return; }
-  const big = r * (r > 4 ? 1.4 : 1.15), px = Math.max(6, Math.round(big * sample.width / 140));
-  const w = big * (px + 2) / px;
-  c.fillStyle = BG; c.beginPath(); c.arc(x, y, big * .985, 0, 6.2832); c.fill();
-  c.drawImage(stipple(px), x - w, y - w, w * 2, w * 2);
-}
-
-function scene(f) {
-  const {i, j, m} = state(f), size = sample.width, s = size / 140;
-  const breath = 1 + Math.sin(f / 95) * .018, turn = Math.sin(f / 240) * .05;
-  c.setTransform(1, 0, 0, 1, 0, 0);
-  c.clearRect(0, 0, size, size);
-  c.setTransform(s, 0, 0, s, 20 * s, 20 * s);
-  c.translate(50, 50); c.rotate(turn); c.scale(breath, breath); c.translate(-50, -50);
-  c.lineCap = 'round';
-
-  const lines = i === j ? [[i, 1]] : [[i, 1 - clamp(m * 3.5)], [j, clamp(m * 3.5 - 2.5)]];
-  for (const [form, a] of lines) {
-    if (a <= 0 || form === 2) continue;
-    c.globalAlpha = a; c.strokeStyle = INK; c.lineWidth = form ? 3 : 2;
-    c.beginPath();
-    if (form === 0) c.arc(50, 50, 32, -20 * Math.PI / 180, 296 * Math.PI / 180);
-    else for (const [p, q, r] of BRANCHES) { c.moveTo(...p); c.quadraticCurveTo(...q, ...r); }
-    c.stroke();
-  }
-
-  // Dots swirl through each other as they change, like ink in water
-  c.globalAlpha = 1;
-  // small dots first, so the stippled spheres sit on top of them
-  FORMS[i].map((p, k) => [p, k]).sort((a, b) => lerp(a[0][2], FORMS[j][a[1]][2], m) - lerp(b[0][2], FORMS[j][b[1]][2], m)).forEach(([p, k]) => {
-    const q = FORMS[j][k], u = ease(clamp((m - (k % 11) * .024) / .74)), arc = Math.sin(u * Math.PI);
-    const x = lerp(p[0], q[0], u) - 50, y = lerp(p[1], q[1], u) - 50;
-    const a = arc * (.9 + (k % 3) * .25), g = 1 + arc * .12, d = drift(f, k).map(v => Math.min(p[2], q[2]) < 2 ? v * .15 : v);
-    circle(50 + (x * Math.cos(a) - y * Math.sin(a)) * g + d[0],
-           50 + (x * Math.sin(a) + y * Math.cos(a)) * g + d[1], lerp(p[2], q[2], u), INK);
-  });
-
-  // Two small companions belong to the hub. During a change they only leave;
-  // once the new form has settled they grow back out of the hub itself.
-  const hub = hubAt(f), since = f - began;
-  const leaving = i !== j && since < MORPH;
-  const out = leaving ? clamp(since / 60) : 0, born = i === j ? 1 : clamp((since - MORPH) / 70);
-  for (const n of [0, 1]) {
-    const show = leaving ? 1 - out : ease(born);
-    if (show <= 0) continue;
-    const a = f / 190 + n * 2.6, r = leaving ? 14 + out * out * 22 : 14 * ease(born);
-    const x = hub[0] + Math.cos(a) * r, y = hub[1] + Math.sin(a) * r;
-    c.globalAlpha = show;
-    if (!leaving) {
-      c.strokeStyle = INK; c.lineWidth = 1;
-      c.beginPath(); c.moveTo(hub[0], hub[1]); c.lineTo(x, y); c.stroke();
-    }
-    circle(x, y, 3, INK);
-  }
-  c.globalAlpha = 1;
-  circle(hub[0], hub[1], hub[2], INK);
-}
-
-// Each frame is drawn several times across the shutter and averaged: real motion blur
-function render(f) {
-  const shutter = 1 + 6 * Math.sin(Math.PI * state(f).m);
-  out.clearRect(0, 0, logo.width, logo.height);
-  out.globalCompositeOperation = 'lighter';
-  out.globalAlpha = 1 / SAMPLES;
-  for (let n = 0; n < SAMPLES; n++) { scene(f - (n / SAMPLES) * shutter); out.drawImage(sample, 0, 0); }
-  out.globalAlpha = 1;
-  out.globalCompositeOperation = 'source-over';
-}
-
 // Background shader: drifting stippled dunes under soft light
 const gl = paper.getContext('webgl', {preserveDrawingBuffer: true});
 let uni;
@@ -194,7 +69,7 @@ void main(){
   }
   float size = 4.6 * px;
   if (found < .5) { cell = gl_FragCoord.xy + vec2(time * 5. * px, sin(q.x * 3. + time * .1) * 14. * px);
-    density = smoothstep(.55, .95, noise(q * 3. - time * .03)) * .06 * (1. - light); }
+    density = smoothstep(.55, .95, noise(q * 3. - time * .03)) * 0.0; }
   vec2 id = floor(cell / size), at = fract(cell / size) - .5;
   at += (vec2(hash(id), hash(id + 7.1)) - .5) * .35;
   float r = density * .52;
@@ -226,39 +101,25 @@ function drawBackground(f) {
 }
 
 function resize() {
-  sprites.clear();
   const dpr = Math.min(devicePixelRatio || 1, 2);
-  logo.width = logo.height = sample.width = sample.height = Math.round(logo.clientWidth * dpr);
   paper.width = innerWidth * dpr; paper.height = innerHeight * dpr;
-  drawBackground(frame);
-  render(frame);
+  drawBackground(last);
 }
-
-addEventListener('click', () => change(1));
-addEventListener('wheel', e => { if (Math.abs(e.deltaY) > 8) change(Math.sign(e.deltaY)); }, {passive: true});
-addEventListener('keydown', e => {
-  if (e.key === 'ArrowDown' || e.key === 'ArrowRight') change(1);
-  if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') change(-1);
-});
-let touch = null;
-addEventListener('touchstart', e => { touch = e.touches[0].clientY; }, {passive: true});
-addEventListener('touchend', e => {
-  const dy = touch - e.changedTouches[0].clientY;
-  if (Math.abs(dy) > 40) change(Math.sign(dy));
-}, {passive: true});
-addEventListener('resize', resize);
-
-let start = null;
+let last = 0;
 function loop(ms) {
-  if (start === null) start = ms - frame * 1000 / FPS;
-  if (!still.matches) {
-    const f = Math.floor((ms - start) * FPS / 1000);
-    if (f !== frame) { frame = f; if (f % 2 === 0) drawBackground(f); render(frame); }
-  }
-  requestAnimationFrame(loop);
+  const f = Math.floor(ms * FPS / 1000);
+  if (f - last >= 2) { last = f; drawBackground(f); }
+  if (!still.matches) requestAnimationFrame(loop);
 }
+// a click or tap redraws the mark
+addEventListener('click', () => {
+  for (const p of document.querySelectorAll('#mark path'))
+    for (const a of p.getAnimations()) { a.cancel(); a.play(); }
+});
+addEventListener('resize', resize);
+still.addEventListener('change', () => requestAnimationFrame(loop));
 resize();
-if (!navigator.webdriver) requestAnimationFrame(loop);
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
