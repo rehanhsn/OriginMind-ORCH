@@ -21,6 +21,15 @@ The first command uses scripted proposals and real tests. The second
 runs tests in a trusted local project and previews the model input.
 Read [From report to repair](22-bugs.md) before enabling paid source sharing.
 
+## Coordinate a change across files
+
+    python -m examples.checkout
+    python -m app.project ../shop --bug "Cart and receipt should waive shipping at 50" --coordinate --run --json
+
+The example compares two scripted alternatives. The second command runs
+a trusted project's tests and previews the sites locally. Read
+[One problem, many files](23-coordination.md) before enabling paid sharing.
+
 ## Break a request into tasks
 
     python -m app.plan "Plan introduction and contact alongside verify API contract then test API"

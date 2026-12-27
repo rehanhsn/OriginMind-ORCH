@@ -68,7 +68,7 @@ def words(value):
     return set(re.findall(r"[a-z]{3,}", value.lower())) - {"test", "tests", "the", "and"}
 
 
-def locate(goal, files, failures):
+def locate(goal, files, failures, diverse=False):
     # Rank locally. Test bodies, JSON files and absolute paths never enter the packet.
     failed = " ".join(failures)
     imports = set()
@@ -114,8 +114,15 @@ def locate(goal, files, failures):
                 if score:
                     ranked.append((score, Site(name, fn.name, value.lineno, value.col_offset,
                                                value.end_col_offset, raw)))
+    ordered = [site for _, site in sorted(ranked, key=lambda pair: -pair[0])]
+    if diverse:
+        # Give each relevant module a chance before adding a second site from one file.
+        first = {}
+        for site in ordered:
+            first.setdefault(site.file, site)
+        ordered = [*first.values(), *(s for s in ordered if s != first[s.file])]
     sites = {}
-    for _, site in sorted(ranked, key=lambda pair: -pair[0]):
+    for site in ordered:
         key = f"s{len(sites) + 1}"
         if len(json.dumps([s.describe() for s in [*sites.values(), site]])) <= 1200:
             sites[key] = site

@@ -93,3 +93,7 @@ for human review.
 [From report to repair](22-bugs.md) starts with a plain-language bug
 report. See how local agents narrow the search, a model proposes a change
 and a failing test sends the proposal back for another attempt.
+
+[One problem, many files](23-coordination.md) follows a cart and receipt
+that both calculate shipping. See how competing edits are tested together
+and how the team checks a new regression test against the original code.
