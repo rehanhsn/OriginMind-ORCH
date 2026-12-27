@@ -5,11 +5,15 @@ from difflib import unified_diff
 import json
 from pathlib import Path
 import re
+import sqlite3
 import subprocess
 import sys
 
+from app import bug
+from app.models import load_key, valid_text
 from app.project_files import inspect_project, run_tests, snapshot, test_file
 from app.registry import AgentFactory, Registry
+from app.usage import ModelError
 
 
 OPERATORS = {"<": "<=", "<=": "<", ">": ">=", ">=": ">"}
@@ -90,12 +94,21 @@ def verify(goal, baseline, result):
             and result["skipped"] == baseline["skipped"])
 
 
-def project(root, *, edits=(), fix=None, run=False, timeout=180):
+def project(root, *, edits=(), fix=None, run=False, timeout=180,
+            issue=None, propose=None, attempts=1):
+    if issue is not None and (not valid_text(issue, 360) or fix or edits):
+        raise ValueError("Give one single-line bug report up to 360 characters without other edits")
+    if type(attempts) is not int or not 1 <= attempts <= 3:
+        raise ValueError("Choose one to three model attempts")
     if (fix and edits) or len(edits) > 4 or not 1 <= timeout <= 300:
         raise ValueError("Choose one repair or up to four edits and a timeout of 1–300 seconds")
     registry = Registry(max_agents=8, max_children=7)
-    factory = AgentFactory(registry, {"Scout": inspect_project, "Tester": run_tests,
-                                     "Editor": edit, "Repairer": boundaries, "Reviewer": verify})
+    actions = {"Scout": inspect_project, "Tester": run_tests, "Locator": bug.locate,
+               "Editor": edit, "Repairer": boundaries, "Reviewer": verify,
+               "Expression editor": bug.apply_expression}
+    if propose is not None:
+        actions["Diagnostician"] = propose
+    factory = AgentFactory(registry, actions)
     scout = factory.create("Scout")
     files, inventory = scout.run(GOAL, root)
     plan = ["Scout: inspect project", f"Tester: discover test*.py in {inventory['discovery']}"]
@@ -106,16 +119,36 @@ def project(root, *, edits=(), fix=None, run=False, timeout=180):
     for name in targets:
         source(files, name)
         plan.append(("Repairer: test boundaries in " + fix) if fix else "Editor: update " + name)
-    if targets:
+    if issue:
+        plan.extend(["Locator: rank expressions from the bug report and failed tests",
+                     "Diagnostician: select a site and propose a fix" if propose else
+                     "Preview: show the model input locally"])
+    if targets or (issue and propose):
         plan.append("Reviewer: require the same tests and a clean confirmation run")
     if not run:
         return report
     tester = factory.create("Tester", parent_id=scout.id)
     baseline = tester.run(GOAL, files, timeout)
     report.update(baseline=baseline, status="passed" if baseline["passed"] else "failed")
-    if not targets or (fix and baseline["passed"]):
+    if issue:
+        if baseline["passed"]:
+            return report
+        locator = factory.create("Locator", parent_id=scout.id)
+        sites = locator.run(issue, files, baseline["failures"])
+        report["context"] = bug.evidence(issue, baseline["failures"], sites)
+        report["diagnoses"] = []
+        if not sites:
+            report["status"] = "unsupported"
+            return report
+        if propose is None:
+            report["status"] = "preview"
+            return report
+        writer = factory.create("Diagnostician", parent_id=locator.id)
+        editor = factory.create("Expression editor", parent_id=writer.id)
+        proposals = bug.proposals(issue, files, sites, report, writer, editor, attempts)
+    elif not targets or (fix and baseline["passed"]):
         return report
-    if fix:
+    elif fix:
         repairer = factory.create("Repairer", parent_id=scout.id)
         proposals = repairer.run(GOAL, files, fix)
     else:
@@ -151,6 +184,11 @@ def main(argv=None):
     parser.add_argument("root", type=Path)
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--fix", metavar="FILE:FUNCTION", help="Try boundary repairs after a failure")
+    action.add_argument("--bug", help="Describe a bug. With --run, preview ranked source sites locally.")
+    parser.add_argument("--share-source", action="store_true",
+                        help="Send the brief, failure IDs and selected expressions to OpenAI (paid)")
+    parser.add_argument("--attempts", type=int, choices=(1, 2, 3), default=1,
+                        help="Maximum paid proposals for --share-source (default 1)")
     action.add_argument("--edit", nargs=3, metavar=("FILE", "OLD", "NEW"), action="append",
                         help="Replace a unique string in a source file. Repeat for up to four files.")
     parser.add_argument("--run", action="store_true", help="Run trusted project code with local user permissions")
@@ -159,16 +197,38 @@ def main(argv=None):
     output.add_argument("--json", action="store_true")
     output.add_argument("--patch", action="store_true", help="Print only a verified unified diff")
     args = parser.parse_args(argv)
-    if args.patch and not (args.run and (args.fix or args.edit)):
+    if args.share_source and not (args.run and args.bug):
+        parser.error("--share-source requires --bug and --run")
+    if args.attempts != 1 and not args.share_source:
+        parser.error("--attempts requires --share-source")
+    if args.patch and not (args.run and (args.fix or args.edit or args.share_source)):
         parser.error("--patch needs --run and an edit or repair")
+    client = None
+
+    def propose(goal, packet):
+        nonlocal client
+        if client is None:
+            client = bug.BugWriter(load_key())
+        return client.propose(goal, packet)
+
     try:
-        report = project(args.root, edits=args.edit or (), fix=args.fix, run=args.run, timeout=args.timeout)
+        report = project(args.root, edits=args.edit or (), fix=args.fix, run=args.run, timeout=args.timeout,
+                         issue=args.bug, propose=propose if args.share_source else None, attempts=args.attempts)
+    except ModelError as exc:
+        print(f"Stopped: {exc}", file=sys.stderr)
+        return 3
+    except sqlite3.Error:
+        print("Stopped: could not record model usage.", file=sys.stderr)
+        return 3
     except subprocess.TimeoutExpired:
         print("Stopped: test timeout. No patch returned.", file=sys.stderr)
         return 3
     except (ValueError, SyntaxError, OSError, RecursionError) as exc:
         print(f"Stopped: {exc}", file=sys.stderr)
         return 2
+    finally:
+        if client:
+            print(client.meter.summary(), file=sys.stderr)
     if args.json:
         print(json.dumps(report, indent=2))
     elif args.patch:
@@ -181,6 +241,10 @@ def main(argv=None):
         print(f"{len(info['sources'])} Python files | {len(info['tests'])} test files")
         print("Possible external imports:", ", ".join(info["external_imports"]) or "none")
         print(*report["plan"], sep="\n")
+        if "context" in report and not args.share_source:
+            print("Local model input preview:", json.dumps(report["context"], indent=2))
+        for entry in report.get("diagnoses", []):
+            print(f"Diagnosis ({entry['site']}): {entry['diagnosis']}")
         runs = [("Baseline", report.get("baseline"))]
         runs.extend((f"Trial {i}", trial["result"]) for i, trial in enumerate(report["trials"], 1))
         runs.append(("Confirmation", report.get("confirmation")))

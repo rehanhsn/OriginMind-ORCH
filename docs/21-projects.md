@@ -105,4 +105,4 @@ The default timeout is 180 seconds per suite. Set `--timeout` to 1–300.
 
 ---
 
-[Previous ← When reality disagrees](20-runtime.md) | [Field Guide](README.md)
+[Previous ← When reality disagrees](20-runtime.md) | [Field Guide](README.md) | [Next → From report to repair](22-bugs.md)
