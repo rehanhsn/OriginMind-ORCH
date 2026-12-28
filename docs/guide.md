@@ -2,6 +2,9 @@
 
 The full reference. For the short overview, see the [README](../README.md).
 
+This guide uses checkout commands and repository paths. For the installed
+command, user data and local builds, see [From checkout to package](28-package.md).
+
 [How it works](#how-it-works) · [Usage](#usage) · [Live mode](#live-mode-paid) · [Results](#results) · [Code layout](#code-layout) · [Reset](#reset-saved-projects) · [Troubleshooting](#troubleshooting) · [Security](#data-and-security)
 
 ## How it works

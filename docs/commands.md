@@ -2,6 +2,9 @@
 
 Run these from the repository root with Python 3.10 or newer.
 
+With a [local installation](28-package.md), try `originmind --help`,
+`originmind example repair` or `originmind project .` from any folder.
+
 ## Inspect and test a local Python project
 
     python -m app.project .

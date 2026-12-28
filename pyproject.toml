@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "originmind"
+dynamic = ["version"]
+description = "Explore multi-agent orchestration with independent checks and test-driven repair."
+readme = "docs/package.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "rehanhsn"}]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Education",
+    "Programming Language :: Python :: 3 :: Only",
+    "Operating System :: OS Independent",
+]
+
+[project.urls]
+Repository = "https://github.com/rehanhsn/OriginMind-ORCH"
+Documentation = "https://github.com/rehanhsn/OriginMind-ORCH/blob/main/docs/README.md"
+Issues = "https://github.com/rehanhsn/OriginMind-ORCH/issues"
+
+[project.scripts]
+originmind = "originmind.cli:main"
+
+[tool.setuptools]
+packages = ["originmind", "originmind.examples"]
+package-dir = {originmind = "app", "originmind.examples" = "examples"}
+include-package-data = false
+
+[tool.setuptools.dynamic]
+version = {attr = "originmind.__version__"}
+
+[tool.setuptools.package-data]
+originmind = ["routing_profile.json"]
+"originmind.examples" = ["ambiguous.json", "cycle.json", "runtime.json", "users.json", "verify-first.json"]

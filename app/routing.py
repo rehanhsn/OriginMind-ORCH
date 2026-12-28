@@ -3,14 +3,16 @@ import json
 from pathlib import Path
 import re
 
-from app.benchmark import STRATEGIES, self_check
-from app.critic import feasible_hints, review_hint, verify_hint
-from app.delegate import TOPICS
-from app.delegation import normalize
-from app.team import offline_revision
+from .benchmark import STRATEGIES, self_check
+from .critic import feasible_hints, review_hint, verify_hint
+from .delegate import TOPICS
+from .delegation import normalize
+from .paths import CHECKOUT, DATA_DIR
+from .team import offline_revision
 
 
 PROFILE = Path(__file__).with_name("routing_profile.json")
+LOCAL_PROFILE = PROFILE if CHECKOUT else DATA_DIR / PROFILE.name
 # Count the initial contribution, each review/check and any rewrite/recheck.
 CEILING = {"A": 1, "B": 3, "C": 3, "D": 5}
 
@@ -32,7 +34,8 @@ def hint_plan(task, draft, *, max_steps=5, profile=None):
     if not feasible_hints(task):
         raise ValueError("Neither standard hint fits this length limit")
     if profile is None:
-        profile = json.loads(PROFILE.read_text(encoding="utf-8"))
+        path = LOCAL_PROFILE if LOCAL_PROFILE.is_file() else PROFILE
+        profile = json.loads(path.read_text(encoding="utf-8"))
     group = category(task, draft)
     stats = profile[group]
     # Prefer the least work among the leaders. Never trade away a required

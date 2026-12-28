@@ -7,9 +7,9 @@ import re
 import symtable
 import sys
 
-from app.models import OpenAIClient, STRING, object_schema, valid_text
-from app.project_files import test_file
-from app.usage import ModelError
+from .models import OpenAIClient, STRING, object_schema, valid_text
+from .project_files import test_file
+from .usage import ModelError
 
 
 LIBRARIES = {

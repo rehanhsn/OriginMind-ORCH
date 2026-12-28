@@ -4,9 +4,9 @@ from contextlib import closing
 from copy import deepcopy
 import sqlite3
 
-from app.integration import checked_spec, render, revise
-from app.registry import AgentFactory, Registry
-from app.user_service import decode, fetch, read_ids, seed, serve
+from .integration import checked_spec, render, revise
+from .registry import AgentFactory, Registry
+from .user_service import decode, fetch, read_ids, seed, serve
 
 
 OPTIONS = {"Frontend": ("read_key", ("users", "items")),

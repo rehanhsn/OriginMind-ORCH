@@ -5,10 +5,10 @@ import keyword
 from pathlib import Path
 import re
 
-from app import definitions
-from app.feature import dotted
-from app.models import OpenAIClient, object_schema, valid_text
-from app.usage import ModelError
+from . import definitions
+from .feature import dotted
+from .models import OpenAIClient, object_schema, valid_text
+from .usage import ModelError
 
 
 INTEGER = {"type": "integer"}

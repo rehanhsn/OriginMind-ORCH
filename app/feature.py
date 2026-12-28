@@ -4,10 +4,10 @@ from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 import sys
 
-from app import definitions
-from app.definitions import require
-from app.models import OpenAIClient, STRING, object_schema, valid_text
-from app.usage import ModelError
+from . import definitions
+from .definitions import require
+from .models import OpenAIClient, STRING, object_schema, valid_text
+from .usage import ModelError
 
 
 SCHEMA = object_schema(summary=STRING, files={"type": "array", "items": object_schema(

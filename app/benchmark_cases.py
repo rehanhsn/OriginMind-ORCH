@@ -1,7 +1,7 @@
 """Paired hint tasks. Only the evaluator reads labels or the answer set."""
 from dataclasses import dataclass
 
-from app.team import Task
+from .team import Task
 
 
 @dataclass(frozen=True)

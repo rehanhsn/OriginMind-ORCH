@@ -2,18 +2,18 @@
 import argparse
 from contextlib import closing
 import json
-from pathlib import Path
 import re
 import sqlite3
 import sys
 
-from app.delegation import normalize
-from app.code_repair import verify_code
-from app.execution import verify_execution
-from app.integration import checked_spec
+from .paths import DATA_DIR
+from .delegation import normalize
+from .code_repair import verify_code
+from .execution import verify_execution
+from .integration import checked_spec
 
 
-DATABASE = Path(__file__).resolve().parents[1] / ".originmind" / "projects.sqlite3"
+DATABASE = DATA_DIR / "projects.sqlite3"
 AUDIENCES = ("general", "recruiters", "classmates")
 
 
@@ -120,8 +120,8 @@ class Memory:
         return data
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("project")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--history", action="store_true")

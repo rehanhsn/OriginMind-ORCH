@@ -9,11 +9,11 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from app.agent import Agent
-from app.execution import run_suite
-from app.integration import checked_spec
-from app.models import OpenAIClient, STRING, object_schema
-from app.usage import ModelError
+from .agent import Agent
+from .execution import run_suite
+from .integration import checked_spec
+from .models import OpenAIClient, STRING, object_schema
+from .usage import ModelError
 
 
 TASK = ("Implement extract(rows, field) for a list of dictionaries. Return each row's "

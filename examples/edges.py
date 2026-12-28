@@ -2,8 +2,8 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from app.project import project
-from examples.shipping import FEATURE, MODULES, PACKING, SHIPPING, propose
+from . import runner
+from .shipping import FEATURE, MODULES, PACKING, SHIPPING, propose
 
 
 TARGET = "packing.py:boxes"
@@ -42,7 +42,7 @@ def main():
     with TemporaryDirectory() as folder:
         root = Path(folder)
         create(root, implemented=False)
-        report = project(root, feature=FEATURE, module=MODULES, propose=propose, run=True,
+        report = runner.project(root, feature=FEATURE, module=MODULES, propose=propose, run=True,
                          challenge=TARGET, contract=CONTRACT, generate=cases)
         print("Scripted writers, real tests")
         print("Existing tests after feature generation:", len(report["trials"][0]["result"]["ids"]))

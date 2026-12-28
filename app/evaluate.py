@@ -5,10 +5,10 @@ import re
 import sqlite3
 import sys
 
-from app.critic import review_hint, verify_hint
-from app.models import OpenAIRoles, load_key
-from app.team import Task, execute
-from app.usage import ModelError
+from .critic import review_hint, verify_hint
+from .models import OpenAIRoles, load_key
+from .team import Task, execute
+from .usage import ModelError
 
 
 @dataclass(frozen=True)
@@ -102,8 +102,8 @@ def report(cases, roles=None):
               f"bad hints passing both checks {result.escaped}")
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("--live", action="store_true",
                         help="Send the first three cases to both Luna critics (six paid requests)")
     args = parser.parse_args(argv)

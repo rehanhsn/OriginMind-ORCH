@@ -6,6 +6,8 @@ import platform
 import sqlite3
 import sys
 
+from .paths import MANIFEST_ROOT
+
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFESTS = ("pyproject.toml", "requirements.txt", "poetry.lock", "uv.lock", "Pipfile.lock")
@@ -29,13 +31,13 @@ def files(paths):
     return fingerprint(entries)
 
 
-def capture(workers, manifest_root=ROOT):
+def capture(workers, manifest_root=MANIFEST_ROOT):
     """Hash a fixed set of local inputs. Never enumerate environment variables."""
     return {
         "runtime": fingerprint([sys.implementation.name, platform.python_version(),
                                 sys.platform, platform.machine(), sqlite3.sqlite_version]),
         "workers": fingerprint(workers),
-        "code": files((ROOT / "app").glob("*.py")),
+        "code": files((ROOT / __package__).glob("*.py")),
         "dependencies": files(manifest_root / name for name in MANIFESTS),
     }
 

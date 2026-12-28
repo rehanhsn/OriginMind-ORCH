@@ -1,4 +1,4 @@
-"""A game hint team. Offline by default. Run python -m app.team --help."""
+"""A game hint team. Offline by default."""
 import argparse
 import json
 import re
@@ -8,12 +8,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-from app.critic import feasible_hints, formats, review_hint, verify_hint
-from app.models import MODEL, OpenAIRoles, load_key
-from app.orchestrator import Attempt, best_verified, run_rounds
-from app.planning import Limits, offline_planner, validate_plan
-from app.registry import AgentFactory, Registry
-from app.usage import ModelError
+from .critic import feasible_hints, formats, review_hint, verify_hint
+from .models import MODEL, OpenAIRoles, load_key
+from .orchestrator import Attempt, best_verified, run_rounds
+from .planning import Limits, offline_planner, validate_plan
+from .registry import AgentFactory, Registry
+from .usage import ModelError
 
 
 @dataclass(frozen=True)
@@ -127,8 +127,8 @@ def show_plan(plan):
     print(f"Revision limit: {plan.max_revisions} | Maximum calls including setup: {plan.required_calls}")
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("--key", default="J")
     parser.add_argument("--action", default="jump")
     parser.add_argument("--max-chars", type=int, default=44)

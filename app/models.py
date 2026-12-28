@@ -2,14 +2,13 @@
 import http.client
 import json
 import os
-from pathlib import Path
 
-from app.critic import CATEGORIES, Finding, Review
-from app.usage import Meter, ModelError, Usage
+from .paths import ENV_FILE
+from .critic import CATEGORIES, Finding, Review
+from .usage import Meter, ModelError, Usage
 
 
 MODEL = "gpt-6-luna"
-ENV_FILE = Path(__file__).resolve().parents[1] / ".env.local"
 MAX_OUTPUT = 512
 
 

@@ -5,8 +5,8 @@ from dataclasses import dataclass
 from threading import Lock
 from time import perf_counter
 
-from app.models import valid_text
-from app.registry import AgentFactory, Registry
+from .models import valid_text
+from .registry import AgentFactory, Registry
 
 
 @dataclass(frozen=True)

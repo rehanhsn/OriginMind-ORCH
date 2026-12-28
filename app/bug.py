@@ -5,9 +5,9 @@ import json
 from pathlib import Path
 import re
 
-from app.models import OpenAIClient, STRING, object_schema, valid_text
-from app.project_files import test_file
-from app.usage import ModelError
+from .models import OpenAIClient, STRING, object_schema, valid_text
+from .project_files import test_file
+from .usage import ModelError
 
 
 REPLY = object_schema(site=STRING, diagnosis=STRING, expression=STRING)

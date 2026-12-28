@@ -1,10 +1,11 @@
 """Local limits for live runs. All amounts are integer billionths of a US dollar."""
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from pathlib import Path
 import sqlite3
 from threading import Lock
 from uuid import uuid4
+
+from .paths import DATA_DIR
 
 
 class ModelError(RuntimeError):
@@ -12,7 +13,7 @@ class ModelError(RuntimeError):
 
 
 USD = 1_000_000_000
-LEDGER = Path(__file__).resolve().parents[1] / ".originmind" / "usage.sqlite3"
+LEDGER = DATA_DIR / "usage.sqlite3"
 RESERVE = USD // 1000  # $0.001 per short Luna request, including a safety margin.
 
 

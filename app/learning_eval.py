@@ -8,8 +8,8 @@ from statistics import median
 from tempfile import TemporaryDirectory
 from time import perf_counter_ns
 
-from app import recovery
-from app.task_plan import offline, validate
+from . import recovery
+from .task_plan import offline, validate
 
 
 MODES = ("none", "exact", "transfer", "confidence", "environment", "runtime")
@@ -239,8 +239,8 @@ def display(report):
     print("All modes use 0 API calls, 0 model tokens and $0.00. Planner calls are local.")
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("--json", action="store_true", help="Include each retry and its learning evidence")
     args = parser.parse_args(argv)
     report = benchmark()

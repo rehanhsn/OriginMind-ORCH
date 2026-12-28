@@ -9,11 +9,11 @@ from statistics import median
 import sys
 from time import perf_counter_ns
 
-from app.benchmark_cases import CASES
-from app.critic import review_hint, verify_hint
-from app.models import MODEL, OpenAIRoles, load_key
-from app.team import offline_revision
-from app.usage import ModelError, USD
+from .benchmark_cases import CASES
+from .critic import review_hint, verify_hint
+from .models import MODEL, OpenAIRoles, load_key
+from .team import offline_revision
+from .usage import ModelError, USD
 
 
 STRATEGIES = {"A": "Worker", "B": "Self-review", "C": "Critic", "D": "Critic + checks"}
@@ -227,8 +227,8 @@ def display(report):
                 print("  ", note)
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("--live", action="store_true",
                         help="Generate one paired example with Luna (up to six paid requests)")
     parser.add_argument("--json", action="store_true", help="Print summary and per-task data as JSON")

@@ -2,7 +2,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from app.project import project
+from . import runner
 
 
 MODULES = ("packing.py", "shipping.py")
@@ -69,7 +69,7 @@ def main():
     with TemporaryDirectory() as folder:
         root = Path(folder)
         create(root)
-        report = project(root, feature=FEATURE, module=MODULES, run=True, propose=propose)
+        report = runner.project(root, feature=FEATURE, module=MODULES, run=True, propose=propose)
         print("Scripted writer, real tests")
         print("Before:", *report["baseline"]["failures"])
         for graph in report["dependencies"]:

@@ -3,7 +3,7 @@ import hashlib
 import json
 import re
 
-from app.delegate import TOPICS
+from .delegate import TOPICS
 
 
 WINDOW = 5

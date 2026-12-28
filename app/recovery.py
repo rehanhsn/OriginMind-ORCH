@@ -3,17 +3,17 @@ from contextlib import closing, redirect_stderr, redirect_stdout
 from copy import deepcopy
 from io import StringIO
 import json
-from pathlib import Path
 import re
 import sqlite3
 from time import perf_counter_ns
 
-from app import environment, integrate, lessons, route, runtime
-from app.agent import Agent
-from app.models import OpenAIClient, STRING, object_schema, valid_text
+from .paths import DATA_DIR, MANIFEST_ROOT
+from . import environment, integrate, lessons, route, runtime
+from .agent import Agent
+from .models import OpenAIClient, STRING, object_schema, valid_text
 
 
-DATABASE = Path(__file__).resolve().parents[1] / ".originmind" / "recovery.sqlite3"
+DATABASE = DATA_DIR / "recovery.sqlite3"
 DECISION = object_schema(strategy=STRING, reason=STRING)
 
 
@@ -105,7 +105,7 @@ def choices(row, outcome, used):
 
 def recover(plan, choose, *, workers=2, budget=1, checkpoint=None, learn=None, transfer=False,
             database=None, execute=None, confidence=False, adaptive=False,
-            manifest_root=environment.ROOT, monitor=False):
+            manifest_root=MANIFEST_ROOT, monitor=False):
     """Run a validated plan. Benchmarks can isolate storage and inject outages."""
     database = database or DATABASE
     execute = execute or attempt

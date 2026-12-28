@@ -5,10 +5,10 @@ import sqlite3
 import sys
 from time import sleep
 
-from app.delegation import Limits, delegate
-from app.models import MODEL, STRING, OpenAIClient, load_key, object_schema
-from app.usage import Budget, ModelError, USD
-from app.workspace import AUDIENCES, Memory, Workspace, contributions
+from .delegation import Limits, delegate
+from .models import MODEL, STRING, OpenAIClient, load_key, object_schema
+from .usage import Budget, ModelError, USD
+from .workspace import AUDIENCES, Memory, Workspace, contributions
 
 
 DEFAULT_GOAL = "Plan a student portfolio with an introduction, project cards and keyboard navigation."
@@ -103,8 +103,8 @@ def show_tree(node, indent=""):
     print(f"{indent}=> {node['answer']}")
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("goal", nargs="?", default=DEFAULT_GOAL)
     parser.add_argument("--provider", choices=("offline", "openai"), default="offline",
                         help="OpenAI sends the brief and contributions and can incur charges.")

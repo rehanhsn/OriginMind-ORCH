@@ -2,7 +2,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from app.project import project
+from . import runner
 
 
 FEATURE = ("Use math.ceil to implement boxes(units, capacity) returning the number of boxes "
@@ -63,7 +63,7 @@ def main():
     with TemporaryDirectory() as folder:
         root = Path(folder)
         create(root)
-        report = project(root, feature=FEATURE, module=MODULE, run=True, propose=propose)
+        report = runner.project(root, feature=FEATURE, module=MODULE, run=True, propose=propose)
         print("Scripted writer, real project tests")
         print("Original:", report["baseline"]["failures"])
         for trial in report["trials"]:

@@ -1,0 +1,5 @@
+include docs/package.md
+include app/routing_profile.json
+include examples/ambiguous.json examples/cycle.json examples/runtime.json examples/users.json examples/verify-first.json
+include tests/*.py
+include tools/check_install.py

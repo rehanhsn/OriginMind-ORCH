@@ -1,6 +1,6 @@
 """Offline example. These functions simulate agents with deterministic rules."""
-from app.agent import Agent
-from app.orchestrator import run
+from .agent import Agent
+from .orchestrator import run
 
 GOAL = "Write a game control hint under 45 characters. Include both J and Jump."
 
