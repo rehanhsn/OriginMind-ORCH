@@ -22,19 +22,38 @@ class Results(unittest.TestResult):
 def main():
     root = Path.cwd()
     destination = Path(sys.argv[1])
+    watch = json.loads(sys.argv[2]) if len(sys.argv) > 2 else {}
+    entries = {(str(root / path), line): path for path, lines in watch.items() for line in lines}
+    called = set()
+
+    def record(frame, event, arg):
+        if event == "call":
+            code = frame.f_code
+            path = entries.get((code.co_filename, code.co_firstlineno))
+            if path:
+                called.add(path)
+
     sys.path[:0] = [str(root), str(root / "src")]
     suite = unittest.TestLoader().discover(str(root), pattern="test*.py")
     tests = root / "tests"
     if tests.is_dir() and not (tests / "__init__.py").exists():
         suite.addTests(unittest.TestLoader().discover(str(tests), pattern="test*.py"))
     result = Results()
-    suite.run(result)
+    if watch:
+        sys.setprofile(record)
+    try:
+        suite.run(result)
+    finally:
+        if watch:
+            sys.setprofile(None)
     failed = [f"{case.id()} ({error})" for case, error in result.failures + result.errors]
     failed.extend(f"{case.id()} (unexpected success)" for case in result.unexpectedSuccesses)
     skipped = [case.id() for case, _ in result.skipped + result.expectedFailures]
-    destination.write_text(json.dumps(dict(ids=sorted(result.ids), failures=failed,
-                                          skipped=sorted(skipped), passed=result.wasSuccessful())),
-                           encoding="utf8")
+    report = dict(ids=sorted(result.ids), failures=failed,
+                  skipped=sorted(skipped), passed=result.wasSuccessful())
+    if watch:
+        report.update(called=sorted(called), unused=sorted(set(watch) - called))
+    destination.write_text(json.dumps(report), encoding="utf8")
 
 
 if __name__ == "__main__":

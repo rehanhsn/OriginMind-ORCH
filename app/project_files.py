@@ -79,7 +79,7 @@ def inspect_project(goal, root):
                        external_imports=sorted(modules - local - sys.stdlib_module_names))
 
 
-def run_tests(goal, files, timeout):
+def run_tests(goal, files, timeout, watch=None):
     """The cwd and environment are isolated for hygiene. Use trusted code only."""
     with TemporaryDirectory() as folder:
         base = Path(folder)
@@ -95,7 +95,10 @@ def run_tests(goal, files, timeout):
         env = {k: os.environ[k] for k in ("SystemRoot", "WINDIR") if k in os.environ}
         env.update(TEMP=folder, TMP=folder, TMPDIR=folder, HOME=folder, USERPROFILE=folder)
         driver = Path(__file__).with_name("project_tests.py").resolve()
-        proc = subprocess.run([sys.executable, "-I", "-S", "-B", str(driver), str(report)],
+        command = [sys.executable, "-I", "-S", "-B", str(driver), str(report)]
+        if watch:
+            command.append(json.dumps(watch))
+        proc = subprocess.run(command,
                               cwd=work, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                               stderr=subprocess.DEVNULL, timeout=timeout)
         if proc.returncode or not report.is_file() or report.stat().st_size > LIMIT:

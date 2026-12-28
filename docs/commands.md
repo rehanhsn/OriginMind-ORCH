@@ -39,6 +39,14 @@ The example is offline. The second command previews a request using your
 trusted project's failing tests. See [Beyond the expression](24-definitions.md)
 for the test fixture, supported syntax and paid option.
 
+## Connect a feature across files
+
+    python -m examples.shipping
+    python -m app.project ../shipping-demo --feature "Add boxes(units, capacity) and Shipping(capacity, rate) with fee(self, units) charging per box" --module packing.py --module shipping.py --run --json
+
+The first command runs a free example. For the second, create the test
+fixture in [One feature, many modules](25-features.md) and preview the request.
+
 ## Break a request into tasks
 
     python -m app.plan "Plan introduction and contact alongside verify API contract then test API"

@@ -101,3 +101,7 @@ and how the team checks a new regression test against the original code.
 [Beyond the expression](24-definitions.md) starts with a missing packing
 module. Follow a function, a class and an import from a writer's proposal
 through two independent test runs.
+
+[One feature, many modules](25-features.md) connects a box counter to a
+shipping calculator. Learn how the team checks imports, runs the combined
+feature and spots code that a passing suite never called.
