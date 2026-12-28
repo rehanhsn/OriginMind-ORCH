@@ -390,4 +390,31 @@
 </g>
 <g stroke="#fef7eb" stroke-width="3" fill="#151410"><circle cx="820" cy="111" r="7"/><circle cx="895" cy="68" r="7"/><circle cx="918" cy="203" r="7"/></g></g>
 <g fill="#151410" font-size="19" font-family="monospace"><text x="658" y="157">Writer</text><text x="1031" y="39">Critic</text><text x="1018" y="230">Verifier</text></g>
+<!-- Arrival offsets follow the lengths of the three paced segments. -->
+<g class="drift" font-family="monospace" font-size="19">
+  <g opacity="0">
+    <animate attributeName="opacity" begin="0.00000s" dur="16s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;.022;.088;.156;1" calcMode="spline" keySplines=".22 .65 .35 1;.4 0 .6 1;.25 .1 .25 1;0 0 1 1"/>
+    <circle cx="820" cy="111" r="7" stroke="#fef7eb" stroke-width="3" fill="#151410">
+      <animate attributeName="r" begin="0.00000s" dur="16s" repeatCount="indefinite" values="7;9.6;7.6;7;7" keyTimes="0;.022;.052;.082;1" calcMode="spline" keySplines=".22 .65 .35 1;.4 0 .6 1;.25 .1 .25 1;0 0 1 1"/>
+    </circle>
+    <rect x="652" y="138" width="81" height="25" rx="3" fill="#151410"/>
+    <text x="658" y="157" fill="#fef7eb">Writer</text>
+  </g>
+  <g opacity="0">
+    <animate attributeName="opacity" begin="3.86579s" dur="16s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;.022;.088;.156;1" calcMode="spline" keySplines=".22 .65 .35 1;.4 0 .6 1;.25 .1 .25 1;0 0 1 1"/>
+    <circle cx="895" cy="68" r="7" stroke="#fef7eb" stroke-width="3" fill="#151410">
+      <animate attributeName="r" begin="3.86579s" dur="16s" repeatCount="indefinite" values="7;9.6;7.6;7;7" keyTimes="0;.022;.052;.082;1" calcMode="spline" keySplines=".22 .65 .35 1;.4 0 .6 1;.25 .1 .25 1;0 0 1 1"/>
+    </circle>
+    <rect x="1025" y="20" width="81" height="25" rx="3" fill="#151410"/>
+    <text x="1031" y="39" fill="#fef7eb">Critic</text>
+  </g>
+  <g opacity="0">
+    <animate attributeName="opacity" begin="9.98942s" dur="16s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;.022;.088;.156;1" calcMode="spline" keySplines=".22 .65 .35 1;.4 0 .6 1;.25 .1 .25 1;0 0 1 1"/>
+    <circle cx="918" cy="203" r="7" stroke="#fef7eb" stroke-width="3" fill="#151410">
+      <animate attributeName="r" begin="9.98942s" dur="16s" repeatCount="indefinite" values="7;9.6;7.6;7;7" keyTimes="0;.022;.052;.082;1" calcMode="spline" keySplines=".22 .65 .35 1;.4 0 .6 1;.25 .1 .25 1;0 0 1 1"/>
+    </circle>
+    <rect x="1012" y="211" width="104" height="25" rx="3" fill="#151410"/>
+    <text x="1018" y="230" fill="#fef7eb">Verifier</text>
+  </g>
+</g>
 </svg>
