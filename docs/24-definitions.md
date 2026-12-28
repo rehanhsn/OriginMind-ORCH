@@ -85,4 +85,4 @@ and loops are out of scope. Tests can only establish the behavior they cover.
 
 ---
 
-[Previous ← One problem, many files](23-coordination.md) | [Field Guide](README.md)
+[Previous ← One problem, many files](23-coordination.md) | [Field Guide](README.md) | [Next → One feature, many modules](25-features.md)

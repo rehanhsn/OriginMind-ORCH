@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 from app import bug, coordinate, definitions
+from app import feature as connected
 from app.models import load_key, valid_text
 from app.project_files import inspect_project, run_tests, snapshot, test_file
 from app.registry import AgentFactory, Registry
@@ -97,6 +98,9 @@ def verify(goal, baseline, result):
 
 def project(root, *, edits=(), fix=None, run=False, timeout=180,
             issue=None, propose=None, attempts=1, coordinated=False, feature=None, module=None):
+    if isinstance(module, (tuple, list)) and len(module) == 1:
+        module = module[0]
+    multi = isinstance(module, (tuple, list))
     if (feature is None) != (module is None) or (feature is not None and
             (not valid_text(feature, 360) or issue or fix or edits or coordinated)):
         raise ValueError("Give a single-line feature up to 360 characters and a target module")
@@ -113,7 +117,8 @@ def project(root, *, edits=(), fix=None, run=False, timeout=180,
                "Editor": edit, "Repairer": boundaries, "Reviewer": verify,
                "Expression editor": bug.apply_expression, "File editor": coordinate.edit_file}
     if feature:
-        actions.update({"Definition reviewer": definitions.validate, "Module editor": definitions.stage,
+        actions.update({"Definition reviewer": connected.validate if multi else definitions.validate,
+                        "Module editor": definitions.stage,
                         "Feature verifier": definitions.verify})
     if propose is not None:
         actions["Diagnostician"] = propose
@@ -138,8 +143,13 @@ def project(root, *, edits=(), fix=None, run=False, timeout=180,
         else:
             plan.append("Diagnostician: select a site and propose a fix")
     if feature:
-        original = definitions.target(root, files, module)
-        plan.append(f"Feature writer: plan definitions in {module}")
+        if multi:
+            originals = connected.targets(root, files, module)
+            plan.append("Feature writer: connect " + ", ".join(originals))
+            plan.append("Tester: check that tests call new code in every selected module")
+        else:
+            original = definitions.target(root, files, module)
+            plan.append(f"Feature writer: plan definitions in {module}")
         if propose:
             plan.append("Definition reviewer: check imports, names and syntax before staging")
         else:
@@ -154,15 +164,24 @@ def project(root, *, edits=(), fix=None, run=False, timeout=180,
     if feature:
         if baseline["passed"]:
             return report
-        report["context"] = definitions.context(feature, module, original, baseline["failures"])
+        if multi:
+            report["context"] = connected.context(feature, originals, baseline["failures"])
+            report["dependencies"] = []
+        else:
+            report["context"] = definitions.context(feature, module, original, baseline["failures"])
         report["diagnoses"] = []
         if propose is None:
             report["status"] = "preview"
             return report
         writer = factory.create("Diagnostician", parent_id=scout.id, label="Feature writer")
         inspector = factory.create("Definition reviewer", parent_id=writer.id)
-        editor = factory.create("Module editor", parent_id=writer.id)
-        proposals = definitions.proposals(feature, module, original, report, writer, inspector, editor, attempts)
+        if multi:
+            editors = {path: factory.create("Module editor", parent_id=writer.id, label="Editor for " + path)
+                       for path in originals}
+            proposals = connected.proposals(feature, originals, report, writer, inspector, editors, attempts)
+        else:
+            editor = factory.create("Module editor", parent_id=writer.id)
+            proposals = definitions.proposals(feature, module, original, report, writer, inspector, editor, attempts)
     elif issue:
         if baseline["passed"]:
             return report
@@ -204,10 +223,19 @@ def project(root, *, edits=(), fix=None, run=False, timeout=180,
         proposals = [changes]
     reviewer = factory.create("Reviewer", parent_id=scout.id)
     verifier = factory.create("Feature verifier", parent_id=scout.id) if feature else reviewer
+
+    def test_change(changes):
+        if multi:
+            result = tester.run(GOAL, {**files, **changes}, timeout, connected.watch(originals, changes))
+            if sorted(result.get("called", []) + result.get("unused", [])) != sorted(originals):
+                raise ValueError("Missing module call evidence")
+            return result
+        return tester.run(GOAL, {**files, **changes}, timeout)
+
     accepted = []
     for changes in proposals:
-        candidate = tester.run(GOAL, {**files, **changes}, timeout)
-        valid = verifier.run(GOAL, baseline, candidate)
+        candidate = test_change(changes)
+        valid = verifier.run(GOAL, baseline, candidate) and not candidate.get("unused")
         report["trials"].append(dict(result=candidate, accepted=valid))
         if valid:
             accepted.append(changes)
@@ -226,9 +254,9 @@ def project(root, *, edits=(), fix=None, run=False, timeout=180,
                     or sorted(proof["failures"]) != sorted(expected)):
                 return report
             changes.update(extra)
-        confirmation = tester.run(GOAL, {**files, **changes}, timeout)
+        confirmation = test_change(changes)
         report["confirmation"] = confirmation
-        if reviewer.run(GOAL, required, confirmation):
+        if reviewer.run(GOAL, required, confirmation) and not confirmation.get("unused"):
             if snapshot(root) != files:
                 raise ValueError("Project changed during verification. Start a fresh run.")
             diff = patch_text(files, changes)
@@ -244,7 +272,7 @@ def main(argv=None):
     action.add_argument("--fix", metavar="FILE:FUNCTION", help="Try boundary repairs after a failure")
     action.add_argument("--bug", help="Describe a bug. With --run, preview ranked source sites locally.")
     action.add_argument("--feature", help="Describe a feature covered by failing project tests")
-    parser.add_argument("--module", help="New or existing Python module for --feature")
+    parser.add_argument("--module", action="append", help="Feature module. Repeat for up to four connected files")
     parser.add_argument("--coordinate", action="store_true",
                         help="Plan a combined repair across two to four source files")
     parser.add_argument("--share-source", action="store_true",
@@ -272,8 +300,10 @@ def main(argv=None):
     def propose(goal, packet):
         nonlocal client
         if client is None:
-            writer = definitions.FeatureWriter if args.feature else (
-                coordinate.Coordinator if args.coordinate else bug.BugWriter)
+            if args.feature:
+                writer = connected.FeatureWriter if len(args.module) > 1 else definitions.FeatureWriter
+            else:
+                writer = coordinate.Coordinator if args.coordinate else bug.BugWriter
             client = writer(load_key())
         return client.propose(goal, packet)
 
@@ -313,6 +343,10 @@ def main(argv=None):
             print("Local model input preview:", json.dumps(report["context"], indent=2))
         for entry in report.get("diagnoses", []):
             print(f"Diagnosis ({entry['site']}): {entry['diagnosis']}")
+        for graph in report.get("dependencies", []):
+            for name, peers in graph.items():
+                if peers:
+                    print(f"{name} imports from {', '.join(peers)}")
         for batch in report.get("coordination", []):
             for name, keys in batch["assignments"].items():
                 print(f"Editor for {name}: {', '.join(keys)}")
@@ -328,6 +362,10 @@ def main(argv=None):
             if result:
                 print(f"{label}: {len(result['ids'])} tests | {len(result['skipped'])} excluded |",
                       "passed" if result["passed"] else "failed", *result["failures"][:5])
+                if "called" in result:
+                    print("New code called in:", ", ".join(result["called"]) or "none")
+                    if result["unused"]:
+                        print("Untested modules:", ", ".join(result["unused"]))
         print("Status:", report["status"])
         if report["patch"]:
             print(report["patch"], end="")

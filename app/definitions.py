@@ -55,11 +55,18 @@ def target(root, files, name):
     return original
 
 
-def context(goal, name, original, failures):
-    tree = ast.parse(original)
-    existing = [n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))]
-    return dict(feature=goal, module=name, defined=existing[:15], failures=[s[:110] for s in failures[:3]],
+def names(original):
+    return [n.name for n in ast.parse(original).body
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))]
+
+
+def brief(goal, failures):
+    return dict(feature=goal, failures=[s[:110] for s in failures[:3]],
                 imports={k: sorted(v) for k, v in LIBRARIES.items()}, builtins=sorted(BUILTINS))
+
+
+def context(goal, name, original, failures):
+    return dict(brief(goal, failures), module=name, defined=names(original)[:15])
 
 
 def require(condition, detail="Check allowed syntax, imports and name collisions."):
@@ -67,13 +74,16 @@ def require(condition, detail="Check allowed syntax, imports and name collisions
         raise ModelError("Unsupported feature proposal. " + detail)
 
 
-def imported(node):
+def imported(node, peers=None):
     """Map local names to the library symbols the editor can safely recognize."""
     if isinstance(node, ast.ImportFrom):
-        require(not node.level and node.module in LIBRARIES)
+        allowed = LIBRARIES.get(node.module)
+        if allowed is None and peers:
+            allowed = peers.get(node.module)
+        require(not node.level and allowed is not None)
         result = {}
         for alias in node.names:
-            require(not alias.asname and alias.name in LIBRARIES[node.module])
+            require(not alias.asname and alias.name in allowed, "Unknown or aliased import.")
             result[alias.name] = (node.module, alias.name)
         return result
     result = {}
@@ -138,20 +148,26 @@ def check_function(fn, method, calls, modules, methods=()):
                     or (type(node.value) in (bool, float, int) and abs(node.value) <= 1_000_000))
 
 
-def validate(goal, reply, original):
-    if (not isinstance(reply, dict) or set(reply) != set(SCHEMA["required"])
-            or not valid_text(reply["summary"], 240) or not isinstance(reply["source"], str)):
-        raise ModelError("Invalid feature response")
-    code = reply["source"].strip()
-    if not code:
-        return None
-    require(len(code) <= 3200)
+def parse(code):
+    require(isinstance(code, str) and 0 < len(code) <= 3200)
     try:
         tree = ast.parse(code)
         compile(tree, "<feature>", "exec")
     except (SyntaxError, ValueError, RecursionError):
         raise ModelError("Invalid Python feature proposal") from None
     require(sum(1 for _ in ast.walk(tree)) <= 300)
+    return tree
+
+
+def validate(goal, reply, original):
+    if (not isinstance(reply, dict) or set(reply) != set(SCHEMA["required"])
+            or not valid_text(reply["summary"], 240) or not isinstance(reply["source"], str)):
+        raise ModelError("Invalid feature response")
+    code = reply["source"].strip()
+    return review(parse(code), original) if code else None
+
+
+def review(tree, original, peers=None):
     symbols = symtable.symtable(original, "<original>", "exec")
     reserved = {s.get_name() for s in symbols.get_symbols() if s.is_assigned() or s.is_imported()}
     existing = ast.parse(original)
@@ -163,7 +179,7 @@ def validate(goal, reply, original):
     for node in existing.body:
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             try:
-                reusable.update(imported(node))
+                reusable.update(imported(node, peers))
             except ModelError:
                 continue
     reusable = {k: v for k, v in reusable.items()
@@ -171,9 +187,9 @@ def validate(goal, reply, original):
     imports, definitions = {}, {}
     for node in tree.body:
         if isinstance(node, (ast.Import, ast.ImportFrom)):
-            for local, binding in imported(node).items():
+            for local, binding in imported(node, peers).items():
                 require(local not in reserved or reusable.get(local) == binding)
-                require(local not in definitions)
+                require(local not in definitions and imports.get(local, binding) == binding)
                 imports[local] = binding
         else:
             require(isinstance(node, (ast.FunctionDef, ast.ClassDef)))
