@@ -81,6 +81,7 @@ For a local Python directory, start with `python -m app.project .`.
 run a trusted unittest suite and review a candidate change.
 To start from a bug description, see [From report to repair](22-bugs.md).
 For a repair that spans several modules, see [One problem, many files](23-coordination.md).
+To add tested functions, classes and imports, see [Beyond the expression](24-definitions.md).
 
 Add `--learn practice` to a recovery run to [learn from past repairs](15-lessons.md).
 Use the same profile for related runs and a new one for a fresh history.
@@ -254,6 +255,7 @@ Guides are in `docs/`, sample inputs in `examples/` and tests in `tests/`.
 | `project.py` | Coordinate inspection, scoped edits, test runs and patch review |
 | `bug.py` | Rank relevant expressions, validate model proposals and retry with test evidence |
 | `coordinate.py` | Assign edits by file, compare conflicting proposals and build regression tests |
+| `definitions.py` | Review new functions, classes and imports and check previously blocked tests |
 | `project_files.py`, `project_tests.py` | Stage disposable copies and report unittest results |
 | `learning_eval.py` | Compare recovery decisions with and without prior experience |
 | `routing_eval.py`, `routing_profile.json` | Evaluate the router and store its data |

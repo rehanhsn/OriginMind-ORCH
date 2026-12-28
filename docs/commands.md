@@ -30,6 +30,15 @@ The example compares two scripted alternatives. The second command runs
 a trusted project's tests and previews the sites locally. Read
 [One problem, many files](23-coordination.md) before enabling paid sharing.
 
+## Add functions and classes
+
+    python -m examples.packing
+    python -m app.project ../shop --feature "Add boxes(units, capacity) and Packer(capacity) with count(self, units)" --module packing.py --run --json
+
+The example is offline. The second command previews a request using your
+trusted project's failing tests. See [Beyond the expression](24-definitions.md)
+for the test fixture, supported syntax and paid option.
+
 ## Break a request into tasks
 
     python -m app.plan "Plan introduction and contact alongside verify API contract then test API"
