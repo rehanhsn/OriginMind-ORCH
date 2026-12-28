@@ -53,7 +53,9 @@ rounding up with rounding down. At most three variants are tried.
 | `survived` | Both suites passed. The change may need another case or be equivalent for valid inputs. |
 | `inconclusive` | Discovery changed or failures could not be attributed to the new assertions. |
 
-A disagreement on the **unmodified** implementation stops the patch.
+A disagreement on the **unmodified** implementation blocks that draft.
+With another feature attempt available, the writer can
+[repair the code against the same tests](27-repair.md).
 Review the contract, expected value and implementation together. Either
 writer could be wrong. A passing test that detects no additional fault also
 earns no patch. A detected gap proves the value of at least one case for
@@ -104,4 +106,4 @@ test file. Functions without a supported fault may yield no demonstrated gain.
 
 ---
 
-[Previous ← One feature, many modules](25-features.md) | [Field Guide](README.md)
+[Previous ← One feature, many modules](25-features.md) | [Field Guide](README.md) | [Next → Fix the code, keep the tests](27-repair.md)

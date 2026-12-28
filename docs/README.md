@@ -109,3 +109,7 @@ feature and spots code that a passing suite never called.
 [What did the tests miss?](26-challenge.md) adds one item to a full box.
 See how an independent test writer exposes a rounding mistake that the
 original shipping tests missed.
+
+[Fix the code, keep the tests](27-repair.md) follows the failed shipping
+case back to the implementation agent. The next proposal must pass the same
+tests and show that they still catch the rounding mistake.

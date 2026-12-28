@@ -26,7 +26,7 @@ PROMPT = (
 
 class FeatureWriter(OpenAIClient):
     def propose(self, goal, packet):
-        return self._ask("connected_feature", PROMPT, packet, SCHEMA)
+        return self._ask("connected_feature", definitions.instructions(PROMPT, packet), packet, SCHEMA)
 
 
 def dotted(path):
@@ -158,7 +158,9 @@ def proposals(goal, originals, report, writer, reviewer, editors, attempts):
         trial = report["trials"][-1]
         if trial["accepted"]:
             return
-        result = trial["result"]
-        failures = result["failures"] + ["Unused module " + p for p in result["unused"]]
+        result = trial.get("checks", trial["result"])
+        failures = result["failures"] + ["Unused module " + p for p in result.get("unused", [])]
         packet = context(goal, originals, failures or ["Test identities changed"])
+        if "repair" in trial:
+            packet["repair"] = trial["repair"]
         packet["previous"] = {item["module"]: item["source"][:160] for item in reply["files"]}

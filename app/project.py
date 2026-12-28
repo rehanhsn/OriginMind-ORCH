@@ -169,6 +169,8 @@ def project(root, *, edits=(), fix=None, run=False, timeout=180,
         modules = module if multi else [module] if module else []
         spec = challenges.target(root, files, challenge, contract, modules)
         plan.append(f"Test writer: derive edge cases from the contract for {challenge}")
+        if feature and attempts > 1:
+            plan.append(f"Repair: keep those cases fixed across up to {attempts} code proposals")
         plan.append("Challenger: compare the original and expanded suites on temporary faults")
     if targets or ((issue or feature) and propose) or generate:
         plan.append("Reviewer: verify test coverage and repeat in a clean copy")
@@ -205,7 +207,7 @@ def project(root, *, edits=(), fix=None, run=False, timeout=180,
             report["context"] = challenges.inspect_function(contract, spec, files[spec["path"]])
             report["status"] = "preview"
             return report
-        proposals = []
+        proposals = [{}]
     elif issue:
         if baseline["passed"]:
             return report
@@ -257,25 +259,53 @@ def project(root, *, edits=(), fix=None, run=False, timeout=180,
             return result
         return tester.run(GOAL, {**files, **changes}, timeout)
 
-    # A standalone challenge starts with the passing baseline, without a feature trial.
-    accepted = [{}] if challenge and not feature else []
+    standalone = challenge and not feature
+    accepted = []
+    challenger = None
+    required = baseline
     for changes in proposals:
-        candidate = test_change(changes)
+        candidate = baseline if standalone else test_change(changes)
         valid = verifier.run(GOAL, baseline, candidate) and not candidate.get("unused")
-        report["trials"].append(dict(result=candidate, accepted=valid))
-        if valid:
-            accepted.append(changes)
+        trial = dict(result=candidate, accepted=valid)
+        if not standalone:
+            report["trials"].append(trial)
+        if not valid:
+            continue
+        if challenge:
+            staged = {**files, **changes}
+            trial["accepted"] = False
+            if challenger is None:
+                required = candidate
+                challenger = challenges.prepare(spec, staged, factory, scout.id, report)
+                if challenger is None:
+                    break
+                evidence = report["challenge"]
+            else:
+                if not challenges.compare(required, candidate):
+                    evidence["verdict"] = "changed discovery"
+                    break
+                signature = challenges.inspect_function(contract, spec, staged[spec["path"]])
+                if signature != evidence["context"]:
+                    evidence["verdict"] = "changed signature"
+                    break
+            proof = challenges.assess(spec, staged, required, tester, timeout, challenger, evidence)
+            trial["checks"] = evidence["result"]
+            trial["verdict"] = evidence["verdict"]
+            if proof is None:
+                repair = challenges.feedback(evidence)
+                if not feature or not repair:
+                    break
+                trial["repair"] = repair
+                continue
+            extra, required = proof
+            changes.update(extra)
+            trial["accepted"] = True
+        elif feature:
+            required = candidate
+        accepted.append(changes)
     report["status"] = "ambiguous" if len(accepted) > 1 else "rejected"
     if len(accepted) == 1:
         changes = accepted[0]
-        required = report["trials"][-1]["result"] if feature else baseline
-        if challenge:
-            proof = challenges.assess(spec, {**files, **changes}, required, tester, timeout,
-                                      factory, scout.id, report)
-            if proof is None:
-                return report
-            extra, required = proof
-            changes.update(extra)
         if "regression" in report:
             regression = report["regression"]
             extra = {coordinate.TEST: regression["source"].encode("utf8")}
@@ -334,8 +364,10 @@ def main(argv=None):
 
     def generate(goal, packet):
         nonlocal client
-        client = challenges.TestWriter(load_key(), meter=client.meter if client else None)
-        return client.propose(goal, packet)
+        test_writer = challenges.TestWriter(load_key(), meter=client.meter if client else None)
+        if client is None:
+            client = test_writer
+        return test_writer.propose(goal, packet)
 
     def propose(goal, packet):
         nonlocal client
@@ -395,7 +427,10 @@ def main(argv=None):
                 print("Conflicting sites:", ", ".join(batch["conflicts"]),
                       "| unique passing trial:", batch.get("winner") or "none")
         runs = [("Baseline", report.get("baseline"))]
-        runs.extend((f"Trial {i}", trial["result"]) for i, trial in enumerate(report["trials"], 1))
+        for i, trial in enumerate(report["trials"], 1):
+            runs.append((f"Trial {i}", trial["result"]))
+            if "checks" in trial:
+                runs.append((f"Trial {i} with fixed cases", trial["checks"]))
         if "challenge" in report:
             evidence = report["challenge"]
             print("Challenge:", evidence["verdict"])
@@ -403,7 +438,8 @@ def main(argv=None):
                 print(case["id"], case["args"], "expected", case["expected"])
             for row in evidence["faults"]:
                 print(row["fault"], row["status"], *row["caught_by"])
-            runs.append(("With new tests", evidence.get("result")))
+            if not report["trials"]:
+                runs.append(("With new tests", evidence.get("result")))
         if "regression" in report:
             runs.append(("With new check on original", report["regression"]["before"]))
         runs.append(("Confirmation", report.get("confirmation")))
