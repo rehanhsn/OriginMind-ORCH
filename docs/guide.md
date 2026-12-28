@@ -83,6 +83,7 @@ To start from a bug description, see [From report to repair](22-bugs.md).
 For a repair that spans several modules, see [One problem, many files](23-coordination.md).
 To add tested functions, classes and imports, see [Beyond the expression](24-definitions.md).
 To connect two to four modules and verify calls across files, see [One feature, many modules](25-features.md).
+To generate edge cases and check which mistakes they catch, see [What did the tests miss?](26-challenge.md).
 
 Add `--learn practice` to a recovery run to [learn from past repairs](15-lessons.md).
 Use the same profile for related runs and a new one for a fresh history.
@@ -258,6 +259,7 @@ Guides are in `docs/`, sample inputs in `examples/` and tests in `tests/`.
 | `coordinate.py` | Assign edits by file, compare conflicting proposals and build regression tests |
 | `definitions.py` | Review new functions, classes and imports and check previously blocked tests |
 | `feature.py` | Check cross-file calls, order module edits and identify new code to exercise |
+| `challenge.py` | Generate independent test cases and compare suites on temporary faults |
 | `project_files.py`, `project_tests.py` | Stage disposable copies and report unittest results |
 | `learning_eval.py` | Compare recovery decisions with and without prior experience |
 | `routing_eval.py`, `routing_profile.json` | Evaluate the router and store its data |

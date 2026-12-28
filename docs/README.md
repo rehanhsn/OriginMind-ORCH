@@ -105,3 +105,7 @@ through two independent test runs.
 [One feature, many modules](25-features.md) connects a box counter to a
 shipping calculator. Learn how the team checks imports, runs the combined
 feature and spots code that a passing suite never called.
+
+[What did the tests miss?](26-challenge.md) adds one item to a full box.
+See how an independent test writer exposes a rounding mistake that the
+original shipping tests missed.

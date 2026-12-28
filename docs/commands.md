@@ -47,6 +47,15 @@ for the test fixture, supported syntax and paid option.
 The first command runs a free example. For the second, create the test
 fixture in [One feature, many modules](25-features.md) and preview the request.
 
+## Challenge a passing function
+
+    python -m examples.edges
+    python -m app.project ../edge-demo --challenge packing.py:boxes --contract "Return the fewest whole boxes needed. Reject nonpositive capacity with ValueError." --run --json
+
+The example is free. For the local preview, create the fixture in
+[What did the tests miss?](26-challenge.md). That lesson also explains
+the optional paid test request and how to challenge a newly generated feature.
+
 ## Break a request into tasks
 
     python -m app.plan "Plan introduction and contact alongside verify API contract then test API"
