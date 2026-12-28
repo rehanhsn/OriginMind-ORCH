@@ -105,4 +105,4 @@ runner leaves your checkout unchanged.
 
 ---
 
-[Previous ← Beyond the expression](24-definitions.md) | [Field Guide](README.md)
+[Previous ← Beyond the expression](24-definitions.md) | [Field Guide](README.md) | [Next → What did the tests miss?](26-challenge.md)

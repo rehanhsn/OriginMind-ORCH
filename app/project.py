@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 from app import bug, coordinate, definitions
+from app import challenge as challenges
 from app import feature as connected
 from app.models import load_key, valid_text
 from app.project_files import inspect_project, run_tests, snapshot, test_file
@@ -97,10 +98,17 @@ def verify(goal, baseline, result):
 
 
 def project(root, *, edits=(), fix=None, run=False, timeout=180,
-            issue=None, propose=None, attempts=1, coordinated=False, feature=None, module=None):
+            issue=None, propose=None, attempts=1, coordinated=False, feature=None, module=None,
+            challenge=None, contract=None, generate=None):
     if isinstance(module, (tuple, list)) and len(module) == 1:
         module = module[0]
     multi = isinstance(module, (tuple, list))
+    if challenge is not None:
+        if (issue is not None or edits or fix or coordinated or (not feature and attempts != 1)
+                or (feature and propose and not generate)):
+            raise ValueError("Challenge an existing function or a feature with an independent test writer")
+    elif contract is not None or generate is not None:
+        raise ValueError("Use a contract and test writer with a challenge target")
     if (feature is None) != (module is None) or (feature is not None and
             (not valid_text(feature, 360) or issue or fix or edits or coordinated)):
         raise ValueError("Give a single-line feature up to 360 characters and a target module")
@@ -112,7 +120,7 @@ def project(root, *, edits=(), fix=None, run=False, timeout=180,
         raise ValueError("Choose one to three model attempts")
     if (fix and edits) or len(edits) > 4 or not 1 <= timeout <= 300:
         raise ValueError("Choose one repair or up to four edits and a timeout of 1–300 seconds")
-    registry = Registry(max_agents=10, max_children=7)
+    registry = Registry(max_agents=14 if challenge else 10, max_children=7)
     actions = {"Scout": inspect_project, "Tester": run_tests, "Locator": bug.locate,
                "Editor": edit, "Repairer": boundaries, "Reviewer": verify,
                "Expression editor": bug.apply_expression, "File editor": coordinate.edit_file}
@@ -122,6 +130,9 @@ def project(root, *, edits=(), fix=None, run=False, timeout=180,
                         "Feature verifier": definitions.verify})
     if propose is not None:
         actions["Diagnostician"] = propose
+    if challenge and generate:
+        actions.update({"Case planner": challenges.inspect_function, "Test writer": generate,
+                        "Case reviewer": challenges.render, "Challenger": challenges.faults})
     factory = AgentFactory(registry, actions)
     scout = factory.create("Scout")
     files, inventory = scout.run(GOAL, root)
@@ -154,7 +165,12 @@ def project(root, *, edits=(), fix=None, run=False, timeout=180,
             plan.append("Definition reviewer: check imports, names and syntax before staging")
         else:
             plan.append("Preview: show the request locally after the baseline")
-    if targets or ((issue or feature) and propose):
+    if challenge is not None:
+        modules = module if multi else [module] if module else []
+        spec = challenges.target(root, files, challenge, contract, modules)
+        plan.append(f"Test writer: derive edge cases from the contract for {challenge}")
+        plan.append("Challenger: compare the original and expanded suites on temporary faults")
+    if targets or ((issue or feature) and propose) or generate:
         plan.append("Reviewer: verify test coverage and repeat in a clean copy")
     if not run:
         return report
@@ -182,6 +198,14 @@ def project(root, *, edits=(), fix=None, run=False, timeout=180,
         else:
             editor = factory.create("Module editor", parent_id=writer.id)
             proposals = definitions.proposals(feature, module, original, report, writer, inspector, editor, attempts)
+    elif challenge:
+        if not baseline["passed"]:
+            return report
+        if generate is None:
+            report["context"] = challenges.inspect_function(contract, spec, files[spec["path"]])
+            report["status"] = "preview"
+            return report
+        proposals = []
     elif issue:
         if baseline["passed"]:
             return report
@@ -226,13 +250,15 @@ def project(root, *, edits=(), fix=None, run=False, timeout=180,
 
     def test_change(changes):
         if multi:
-            result = tester.run(GOAL, {**files, **changes}, timeout, connected.watch(originals, changes))
+            sources = {path: changes[path] for path in originals}
+            result = tester.run(GOAL, {**files, **changes}, timeout, connected.watch(originals, sources))
             if sorted(result.get("called", []) + result.get("unused", [])) != sorted(originals):
                 raise ValueError("Missing module call evidence")
             return result
         return tester.run(GOAL, {**files, **changes}, timeout)
 
-    accepted = []
+    # A standalone challenge starts with the passing baseline, without a feature trial.
+    accepted = [{}] if challenge and not feature else []
     for changes in proposals:
         candidate = test_change(changes)
         valid = verifier.run(GOAL, baseline, candidate) and not candidate.get("unused")
@@ -243,6 +269,13 @@ def project(root, *, edits=(), fix=None, run=False, timeout=180,
     if len(accepted) == 1:
         changes = accepted[0]
         required = report["trials"][-1]["result"] if feature else baseline
+        if challenge:
+            proof = challenges.assess(spec, {**files, **changes}, required, tester, timeout,
+                                      factory, scout.id, report)
+            if proof is None:
+                return report
+            extra, required = proof
+            changes.update(extra)
         if "regression" in report:
             regression = report["regression"]
             extra = {coordinate.TEST: regression["source"].encode("utf8")}
@@ -273,12 +306,14 @@ def main(argv=None):
     action.add_argument("--bug", help="Describe a bug. With --run, preview ranked source sites locally.")
     action.add_argument("--feature", help="Describe a feature covered by failing project tests")
     parser.add_argument("--module", action="append", help="Feature module. Repeat for up to four connected files")
+    parser.add_argument("--challenge", metavar="FILE:FUNCTION", help="Generate and evaluate independent edge cases")
+    parser.add_argument("--contract", help="Expected behavior for --challenge, without implementation details")
     parser.add_argument("--coordinate", action="store_true",
                         help="Plan a combined repair across two to four source files")
     parser.add_argument("--share-source", action="store_true",
-                        help="Send the brief, failure IDs and selected expressions or module names to OpenAI (paid)")
+                        help="Send the request to OpenAI. A challenge adds one paid test request")
     parser.add_argument("--attempts", type=int, choices=(1, 2, 3), default=1,
-                        help="Maximum paid proposals for --share-source (default 1)")
+                        help="Maximum code proposals, excluding the separate test request (default 1)")
     action.add_argument("--edit", nargs=3, metavar=("FILE", "OLD", "NEW"), action="append",
                         help="Replace a unique string in a source file. Repeat for up to four files.")
     parser.add_argument("--run", action="store_true", help="Run trusted project code with local user permissions")
@@ -289,13 +324,18 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.coordinate and not args.bug:
         parser.error("--coordinate requires --bug")
-    if args.share_source and not (args.run and (args.bug or args.feature)):
-        parser.error("--share-source requires --bug or --feature with --run")
+    if args.share_source and not (args.run and (args.bug or args.feature or args.challenge)):
+        parser.error("--share-source requires --bug, --feature or --challenge with --run")
     if args.attempts != 1 and not args.share_source:
         parser.error("--attempts requires --share-source")
     if args.patch and not (args.run and (args.fix or args.edit or args.share_source)):
         parser.error("--patch needs --run and an edit or repair")
     client = None
+
+    def generate(goal, packet):
+        nonlocal client
+        client = challenges.TestWriter(load_key(), meter=client.meter if client else None)
+        return client.propose(goal, packet)
 
     def propose(goal, packet):
         nonlocal client
@@ -311,7 +351,8 @@ def main(argv=None):
         report = project(args.root, edits=args.edit or (), fix=args.fix, run=args.run, timeout=args.timeout,
                          issue=args.bug, propose=propose if args.share_source else None,
                          attempts=args.attempts, coordinated=args.coordinate,
-                         feature=args.feature, module=args.module)
+                         feature=args.feature, module=args.module, challenge=args.challenge,
+                         contract=args.contract, generate=generate if args.challenge and args.share_source else None)
     except ModelError as exc:
         print(f"Stopped: {exc}", file=sys.stderr)
         return 3
@@ -355,6 +396,14 @@ def main(argv=None):
                       "| unique passing trial:", batch.get("winner") or "none")
         runs = [("Baseline", report.get("baseline"))]
         runs.extend((f"Trial {i}", trial["result"]) for i, trial in enumerate(report["trials"], 1))
+        if "challenge" in report:
+            evidence = report["challenge"]
+            print("Challenge:", evidence["verdict"])
+            for case in evidence.get("cases", []):
+                print(case["id"], case["args"], "expected", case["expected"])
+            for row in evidence["faults"]:
+                print(row["fault"], row["status"], *row["caught_by"])
+            runs.append(("With new tests", evidence.get("result")))
         if "regression" in report:
             runs.append(("With new check on original", report["regression"]["before"]))
         runs.append(("Confirmation", report.get("confirmation")))
