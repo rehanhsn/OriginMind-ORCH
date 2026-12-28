@@ -9,7 +9,7 @@ import sqlite3
 import subprocess
 import sys
 
-from app import bug, coordinate
+from app import bug, coordinate, definitions
 from app.models import load_key, valid_text
 from app.project_files import inspect_project, run_tests, snapshot, test_file
 from app.registry import AgentFactory, Registry
@@ -96,7 +96,10 @@ def verify(goal, baseline, result):
 
 
 def project(root, *, edits=(), fix=None, run=False, timeout=180,
-            issue=None, propose=None, attempts=1, coordinated=False):
+            issue=None, propose=None, attempts=1, coordinated=False, feature=None, module=None):
+    if (feature is None) != (module is None) or (feature is not None and
+            (not valid_text(feature, 360) or issue or fix or edits or coordinated)):
+        raise ValueError("Give a single-line feature up to 360 characters and a target module")
     if coordinated and not issue:
         raise ValueError("Coordinated repairs need a bug report")
     if issue is not None and (not valid_text(issue, 360) or fix or edits):
@@ -109,6 +112,9 @@ def project(root, *, edits=(), fix=None, run=False, timeout=180,
     actions = {"Scout": inspect_project, "Tester": run_tests, "Locator": bug.locate,
                "Editor": edit, "Repairer": boundaries, "Reviewer": verify,
                "Expression editor": bug.apply_expression, "File editor": coordinate.edit_file}
+    if feature:
+        actions.update({"Definition reviewer": definitions.validate, "Module editor": definitions.stage,
+                        "Feature verifier": definitions.verify})
     if propose is not None:
         actions["Diagnostician"] = propose
     factory = AgentFactory(registry, actions)
@@ -131,14 +137,33 @@ def project(root, *, edits=(), fix=None, run=False, timeout=180,
                          "Editors: combine changes and test competing edits separately"])
         else:
             plan.append("Diagnostician: select a site and propose a fix")
-    if targets or (issue and propose):
-        plan.append("Reviewer: require the same tests and a clean confirmation run")
+    if feature:
+        original = definitions.target(root, files, module)
+        plan.append(f"Feature writer: plan definitions in {module}")
+        if propose:
+            plan.append("Definition reviewer: check imports, names and syntax before staging")
+        else:
+            plan.append("Preview: show the request locally after the baseline")
+    if targets or ((issue or feature) and propose):
+        plan.append("Reviewer: verify test coverage and repeat in a clean copy")
     if not run:
         return report
     tester = factory.create("Tester", parent_id=scout.id)
     baseline = tester.run(GOAL, files, timeout)
     report.update(baseline=baseline, status="passed" if baseline["passed"] else "failed")
-    if issue:
+    if feature:
+        if baseline["passed"]:
+            return report
+        report["context"] = definitions.context(feature, module, original, baseline["failures"])
+        report["diagnoses"] = []
+        if propose is None:
+            report["status"] = "preview"
+            return report
+        writer = factory.create("Diagnostician", parent_id=scout.id, label="Feature writer")
+        inspector = factory.create("Definition reviewer", parent_id=writer.id)
+        editor = factory.create("Module editor", parent_id=writer.id)
+        proposals = definitions.proposals(feature, module, original, report, writer, inspector, editor, attempts)
+    elif issue:
         if baseline["passed"]:
             return report
         locator = factory.create("Locator", parent_id=scout.id)
@@ -178,17 +203,18 @@ def project(root, *, edits=(), fix=None, run=False, timeout=180,
             changes[request[0]] = editor.run(GOAL, files, request)
         proposals = [changes]
     reviewer = factory.create("Reviewer", parent_id=scout.id)
+    verifier = factory.create("Feature verifier", parent_id=scout.id) if feature else reviewer
     accepted = []
     for changes in proposals:
         candidate = tester.run(GOAL, {**files, **changes}, timeout)
-        valid = reviewer.run(GOAL, baseline, candidate)
+        valid = verifier.run(GOAL, baseline, candidate)
         report["trials"].append(dict(result=candidate, accepted=valid))
         if valid:
             accepted.append(changes)
     report["status"] = "ambiguous" if len(accepted) > 1 else "rejected"
     if len(accepted) == 1:
         changes = accepted[0]
-        required = baseline
+        required = report["trials"][-1]["result"] if feature else baseline
         if "regression" in report:
             regression = report["regression"]
             extra = {coordinate.TEST: regression["source"].encode("utf8")}
@@ -217,10 +243,12 @@ def main(argv=None):
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--fix", metavar="FILE:FUNCTION", help="Try boundary repairs after a failure")
     action.add_argument("--bug", help="Describe a bug. With --run, preview ranked source sites locally.")
+    action.add_argument("--feature", help="Describe a feature covered by failing project tests")
+    parser.add_argument("--module", help="New or existing Python module for --feature")
     parser.add_argument("--coordinate", action="store_true",
                         help="Plan a combined repair across two to four source files")
     parser.add_argument("--share-source", action="store_true",
-                        help="Send the brief, failure IDs and selected expressions to OpenAI (paid)")
+                        help="Send the brief, failure IDs and selected expressions or module names to OpenAI (paid)")
     parser.add_argument("--attempts", type=int, choices=(1, 2, 3), default=1,
                         help="Maximum paid proposals for --share-source (default 1)")
     action.add_argument("--edit", nargs=3, metavar=("FILE", "OLD", "NEW"), action="append",
@@ -233,8 +261,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.coordinate and not args.bug:
         parser.error("--coordinate requires --bug")
-    if args.share_source and not (args.run and args.bug):
-        parser.error("--share-source requires --bug and --run")
+    if args.share_source and not (args.run and (args.bug or args.feature)):
+        parser.error("--share-source requires --bug or --feature with --run")
     if args.attempts != 1 and not args.share_source:
         parser.error("--attempts requires --share-source")
     if args.patch and not (args.run and (args.fix or args.edit or args.share_source)):
@@ -244,13 +272,16 @@ def main(argv=None):
     def propose(goal, packet):
         nonlocal client
         if client is None:
-            client = (coordinate.Coordinator if args.coordinate else bug.BugWriter)(load_key())
+            writer = definitions.FeatureWriter if args.feature else (
+                coordinate.Coordinator if args.coordinate else bug.BugWriter)
+            client = writer(load_key())
         return client.propose(goal, packet)
 
     try:
         report = project(args.root, edits=args.edit or (), fix=args.fix, run=args.run, timeout=args.timeout,
                          issue=args.bug, propose=propose if args.share_source else None,
-                         attempts=args.attempts, coordinated=args.coordinate)
+                         attempts=args.attempts, coordinated=args.coordinate,
+                         feature=args.feature, module=args.module)
     except ModelError as exc:
         print(f"Stopped: {exc}", file=sys.stderr)
         return 3

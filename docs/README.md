@@ -97,3 +97,7 @@ and a failing test sends the proposal back for another attempt.
 [One problem, many files](23-coordination.md) follows a cart and receipt
 that both calculate shipping. See how competing edits are tested together
 and how the team checks a new regression test against the original code.
+
+[Beyond the expression](24-definitions.md) starts with a missing packing
+module. Follow a function, a class and an import from a writer's proposal
+through two independent test runs.

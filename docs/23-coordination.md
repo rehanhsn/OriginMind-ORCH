@@ -99,4 +99,4 @@ interfaces or resolve arbitrary Git merge conflicts.
 
 ---
 
-[Previous ← From report to repair](22-bugs.md) | [Field Guide](README.md)
+[Previous ← From report to repair](22-bugs.md) | [Field Guide](README.md) | [Next → Beyond the expression](24-definitions.md)
