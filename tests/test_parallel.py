@@ -18,20 +18,26 @@ from app.usage import Budget, Meter, ModelError, Usage
 
 class ParallelTests(unittest.TestCase):
     def test_reverse_completion_keeps_assignment_order(self):
+        started = Barrier(2, timeout=3)
         finished = Event()
+        order = []
 
         def decide(goal, role, capacity, reports):
             if reports:
                 return solve(" ".join(r["answer"] for r in reports))
             if role == "Coordinator":
                 return request(("A", "First"), ("B", "Second"))
+            # B may be scheduled first. Both calls must be active before either returns.
+            started.wait()
             if role == "A":
                 self.assertTrue(finished.wait(3))
-            else:
+            order.append(role)
+            if role == "B":
                 finished.set()
             return solve(role)
 
         result = delegate("Goal", decide, workers=2)
+        self.assertEqual(order, ["B", "A"])
         self.assertEqual(result["tree"]["answer"], "A B")
         self.assertEqual(result["peak_active"], 2)
         self.assertEqual(result["calls"], 4)

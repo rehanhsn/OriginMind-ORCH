@@ -1,0 +1,35 @@
+name: GitHub release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    uses: ./.github/workflows/checks.yml
+    with:
+      tag: ${{ github.ref_name }}
+
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: checked-distributions
+      - name: Publish the tested files on GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          (cd dist && sha256sum -c ../SHA256SUMS)
+          gh release create "$TAG" --verify-tag --title "OriginMind $TAG" \
+            --notes "OriginMind runs offline by default. Install the attached wheel with Python 3.10 or newer, then try \`originmind example repair\`. See the [Field Guide](https://github.com/$GH_REPO/blob/$TAG/docs/README.md) for the walkthrough and verification steps." \
+            dist/*.whl dist/*.tar.gz SHA256SUMS
