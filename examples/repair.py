@@ -2,9 +2,9 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from app.project import project
-from examples.edges import CONTRACT, TARGET, cases, create
-from examples.shipping import FEATURE, MODULES, propose
+from . import runner
+from .edges import CONTRACT, TARGET, cases, create
+from .shipping import FEATURE, MODULES, propose
 
 
 def first_draft(goal, packet):
@@ -22,7 +22,7 @@ def run(root, repair=propose):
             return repair(goal, packet)
         return first_draft(goal, packet)
 
-    return project(root, feature=FEATURE, module=MODULES, propose=writer, run=True, attempts=2,
+    return runner.project(root, feature=FEATURE, module=MODULES, propose=writer, run=True, attempts=2,
                    challenge=TARGET, contract=CONTRACT, generate=cases)
 
 

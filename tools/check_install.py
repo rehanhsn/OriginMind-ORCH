@@ -1,0 +1,64 @@
+"""Run with a fresh environment's Python after installing an OriginMind artifact."""
+from importlib.metadata import distribution
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import sysconfig
+from tempfile import TemporaryDirectory
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit(message)
+
+
+def main():
+    package = distribution("originmind")
+    files = {str(path) for path in package.files}
+    required = {"originmind/examples/" + name + ".json"
+                for name in ("ambiguous", "cycle", "runtime", "users", "verify-first")}
+    required.add("originmind/routing_profile.json")
+    require(required <= files, f"Missing package data: {required - files}")
+    scripts = Path(sysconfig.get_path("scripts"))
+    command = scripts / ("originmind.exe" if os.name == "nt" else "originmind")
+    with TemporaryDirectory() as directory:
+        root = Path(directory)
+        data = root / "local data"
+        env = os.environ.copy()
+        for name in ("PYTHONPATH", "PYTHONHOME", "OPENAI_API_KEY"):
+            env.pop(name, None)
+        env["ORIGINMIND_HOME"] = str(data)
+
+        def run(*args, module=False):
+            prefix = [sys.executable, "-I", "-m", "originmind"] if module else [str(command)]
+            return subprocess.run([*prefix, *args], cwd=root, env=env, check=True, timeout=90,
+                                  stdout=subprocess.PIPE, text=True).stdout
+
+        # A wheel must work without access to the checkout's app and examples directories.
+        version = "OriginMind " + package.version
+        require(run("--version").strip() == run("--version", module=True).strip() == version,
+                "Version or entry point mismatch")
+        require("originmind plan" in run("plan", "--help"), "Invalid command help")
+        require(json.loads(run("plan", "Verify API contract", "--json"))["provider"] == "offline",
+                "Unexpected planning provider")
+        require(json.loads(run("run", "--draft", "Press J.", "--plan"))["domain"] == "hint",
+                "Routing profile unavailable")
+        run("benchmark", "--case", "extra-step-F", "--json")
+        for name in ("project", "diagnose", "checkout", "packing", "shipping", "edges", "repair", "transfer"):
+            output = run("example", name)
+            if name == "repair":
+                require("Status: review" in output and "Tests confirmed: 6" in output, "Repair failed")
+        run("integrate", "--project", "check")
+        run("workspace", "check", "--json")
+        run("plan", "Plan introduction and contact", "--run", "--replan", "offline", "--checkpoint", "check")
+        for name in ("projects.sqlite3", "recovery.sqlite3"):
+            require((data / name).is_file(), f"Missing {name}")
+        require(not (data / "usage.sqlite3").exists(), "Offline commands created a usage ledger")
+        require(not (root / ".originmind").exists(), "Unexpected working directory writes")
+        print(f"{version} on Python {sys.version.split()[0]} passed installed checks and all eight examples.")
+
+
+if __name__ == "__main__":
+    main()

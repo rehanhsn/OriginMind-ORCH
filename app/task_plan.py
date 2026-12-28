@@ -2,8 +2,8 @@
 from graphlib import CycleError, TopologicalSorter
 import re
 
-from app.models import OpenAIClient, STRING, object_schema, valid_text
-from app.routing import workflow
+from .models import OpenAIClient, STRING, object_schema, valid_text
+from .routing import workflow
 
 
 STRINGS = {"type": "array", "items": STRING}

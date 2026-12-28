@@ -4,10 +4,10 @@ import json
 import sqlite3
 import sys
 
-from app import delegate, integrate
-from app.routing import hint_plan, run_hint, workflow
-from app.team import Task
-from app.workspace import AUDIENCES, Workspace
+from . import delegate, integrate
+from .routing import hint_plan, run_hint, workflow
+from .team import Task
+from .workspace import AUDIENCES, Workspace
 
 
 def choose(args):
@@ -65,8 +65,8 @@ def dispatch(args, plan, context):
     return integrate.main(options, static_only=args.static_only)
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("goal", nargs="?", help="For example 'Test API' or 'Plan introduction and contact'")
     parser.add_argument("--draft", help="Route a control hint through one review strategy")
     parser.add_argument("--key", default="J")

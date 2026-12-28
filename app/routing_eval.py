@@ -3,9 +3,9 @@ import argparse
 from collections import Counter
 import json
 
-from app.benchmark import STRATEGIES, run_case
-from app.benchmark_cases import CASES
-from app.routing import PROFILE, category, hint_plan, run_hint
+from .benchmark import STRATEGIES, run_case
+from .benchmark_cases import CASES
+from .routing import LOCAL_PROFILE, category, hint_plan, run_hint
 
 
 def fit(cases):
@@ -43,5 +43,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     profile = fit(TRAIN)
     if args.refresh:
-        PROFILE.write_text(json.dumps(profile, indent=2) + "\n", encoding="utf-8")
+        LOCAL_PROFILE.parent.mkdir(parents=True, exist_ok=True)
+        LOCAL_PROFILE.write_text(json.dumps(profile, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(evaluate(TEST, profile), indent=2))

@@ -2,7 +2,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from app.project import main
+from . import runner
 
 
 SHIPPING = """def fee(total):
@@ -34,7 +34,7 @@ def demo():
     with TemporaryDirectory() as folder:
         root = Path(folder)
         create(root)
-        result = main([folder, "--fix", "shipping.py:fee", "--run"])
+        result = runner.main([folder, "--fix", "shipping.py:fee", "--run"])
         if (root / "shipping.py").read_text(encoding="utf8") != SHIPPING:
             raise RuntimeError("Original source changed")
         print("Original source unchanged.")

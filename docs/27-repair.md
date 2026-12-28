@@ -96,4 +96,4 @@ on a rejected trial and `confirmation` on the final candidate. Only
 
 ---
 
-[Previous ← What did the tests miss?](26-challenge.md) | [Field Guide](README.md)
+[Previous ← What did the tests miss?](26-challenge.md) | [Field Guide](README.md) | [Next → From checkout to package](28-package.md)

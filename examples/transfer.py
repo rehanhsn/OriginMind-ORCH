@@ -3,8 +3,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from app import recovery
-from app.plan import main
+if __package__ == "examples":
+    from app import recovery
+    from app.plan import main
+else:
+    from .. import recovery
+    from ..plan import main
 
 
 SOURCE = "Plan introduction and contact"

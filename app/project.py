@@ -9,13 +9,13 @@ import sqlite3
 import subprocess
 import sys
 
-from app import bug, coordinate, definitions
-from app import challenge as challenges
-from app import feature as connected
-from app.models import load_key, valid_text
-from app.project_files import inspect_project, run_tests, snapshot, test_file
-from app.registry import AgentFactory, Registry
-from app.usage import ModelError
+from . import bug, coordinate, definitions
+from . import challenge as challenges
+from . import feature as connected
+from .models import load_key, valid_text
+from .project_files import inspect_project, run_tests, snapshot, test_file
+from .registry import AgentFactory, Registry
+from .usage import ModelError
 
 
 OPERATORS = {"<": "<=", "<=": "<", ">": ">=", ">=": ">"}
@@ -328,8 +328,8 @@ def project(root, *, edits=(), fix=None, run=False, timeout=180,
     return report
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("root", type=Path)
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--fix", metavar="FILE:FUNCTION", help="Try boundary repairs after a failure")

@@ -1,5 +1,5 @@
 """In-memory registry and factory. Only trusted Python code supplies actions."""
-from app.agent import Agent
+from .agent import Agent
 
 
 class Registry:

@@ -1,19 +1,14 @@
 # Roadmap
 
-These are plans, not current features.
+## First Python release
 
-## Suggested path to a first Python release
+[From checkout to package](28-package.md) covers local builds and fresh
+installations of the wheel and source archive.
 
-1. **From checkout to package** — define the package and command-line
-   entry point, include the routing profile and example data, and move
-   writable history and usage files to a user data directory. Build a
-   wheel and source archive. Install both in fresh environments and run
-   the offline examples outside the repository.
-2. **First public release** — check the distribution name and version,
-   test supported Python versions, inspect the archives for accidental
-   files and rehearse installation from a test index. With release
-   approval, publish to PyPI, attach the artifacts to a GitHub release
-   and verify a fresh install.
+The next release step is to confirm the distribution name and version,
+test the supported Python versions, and rehearse installation through a
+test index. With release approval, publish to PyPI, attach the artifacts
+to a GitHub release and verify a fresh install.
 
 ## Next milestones
 

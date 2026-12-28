@@ -2,8 +2,8 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from app.project import project
-from examples.project import create
+from . import runner
+from .project import create
 
 
 ISSUE = "Orders of exactly $50 should ship for free but are charged $5."
@@ -24,7 +24,7 @@ def main():
         root = Path(temp)
         create(root)
         print("Scripted proposals with real unittest runs")
-        report = project(root, issue=ISSUE, run=True, propose=propose, attempts=2)
+        report = runner.project(root, issue=ISSUE, run=True, propose=propose, attempts=2)
         for diagnosis, trial in zip(report["diagnoses"], report["trials"]):
             print(diagnosis["diagnosis"], "Passed" if trial["accepted"] else "Rejected")
         print(report["status"], report["patch"], sep="\n")

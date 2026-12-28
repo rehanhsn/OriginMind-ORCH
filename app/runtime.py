@@ -1,5 +1,5 @@
 """Compare recovery predictions with observed results at attempt boundaries."""
-from app.environment import fingerprint
+from .environment import fingerprint
 
 
 def pattern(row, result, strategy):

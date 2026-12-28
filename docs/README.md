@@ -6,6 +6,9 @@ failed API request back to the code that needs fixing.
 
 [Reference](guide.md) · [Commands](commands.md) · [Architecture](notes.md) · [Roadmap](roadmap.md) · [Repository](../README.md)
 
+To install the toolkit and run the examples from any folder, start with
+[From checkout to package](28-package.md).
+
 ## The review desk
 
 Start with `python -m app.demo`. The first draft says “Press J.” The key

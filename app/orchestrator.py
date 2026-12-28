@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from typing import Callable
 
-from app.critic import Review
+from .critic import Review
 
 
 @dataclass(frozen=True)

@@ -6,12 +6,12 @@ import json
 import sqlite3
 import sys
 
-from app import route
-from app.recovery import Replanner, offline as local_choice, recover
-from app.agent import Agent
-from app.models import load_key, valid_text
-from app.task_plan import Planner, offline, validate
-from app.usage import ModelError
+from . import route
+from .recovery import Replanner, offline as local_choice, recover
+from .agent import Agent
+from .models import load_key, valid_text
+from .task_plan import Planner, offline, validate
+from .usage import ModelError
 
 
 def run_local(plan, workers, static_only):
@@ -98,8 +98,8 @@ def show(plan):
     print(f"Plan: {plan['status']}")
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("request")
     parser.add_argument("--provider", choices=("offline", "openai"), default="offline",
                         help="OpenAI sends the request for one paid planning call.")

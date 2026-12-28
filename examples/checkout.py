@@ -2,7 +2,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from app.project import project
+from . import runner
 
 
 ISSUE = ("Shipping is free on orders of 50 or more. Both the cart shipping fee and "
@@ -44,7 +44,7 @@ def main():
     with TemporaryDirectory() as folder:
         root = Path(folder)
         create(root)
-        report = project(root, issue=ISSUE, run=True, coordinated=True, propose=propose)
+        report = runner.project(root, issue=ISSUE, run=True, coordinated=True, propose=propose)
         print("Scripted proposals with real project tests")
         for number, trial in enumerate(report["trials"], 1):
             print(f"Trial {number}:", trial["result"]["failures"] or "passed")

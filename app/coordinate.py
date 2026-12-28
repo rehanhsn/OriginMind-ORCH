@@ -5,9 +5,9 @@ import keyword
 from math import prod
 import re
 
-from app import bug
-from app.models import OpenAIClient, STRING, object_schema, valid_text
-from app.usage import ModelError
+from . import bug
+from .models import OpenAIClient, STRING, object_schema, valid_text
+from .usage import ModelError
 
 
 EDIT = object_schema(site=STRING, expression=STRING)

@@ -6,15 +6,16 @@ from pathlib import Path
 import sqlite3
 import sys
 
-from app.code_repair import BROKEN, CodeWriter, offline, repair
-from app.execution import execute
-from app.models import load_key
-from app.usage import ModelError
-from app.integration import checked_spec, integrate, validate_spec
-from app.workspace import Workspace
+from .code_repair import BROKEN, CodeWriter, offline, repair
+from .execution import execute
+from .models import load_key
+from .paths import EXAMPLES
+from .usage import ModelError
+from .integration import checked_spec, integrate, validate_spec
+from .workspace import Workspace
 
 
-EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "users.json"
+EXAMPLE = EXAMPLES / "users.json"
 RUNTIME = EXAMPLE.with_name("runtime.json")
 
 
@@ -75,8 +76,8 @@ def explain(result):
         print("No revision published.")
 
 
-def main(argv=None, *, static_only=False):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, static_only=False, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("--project", help="Read and save a named interface project")
     parser.add_argument("--spec", type=Path, help="Use an explicit JSON contract and proposals")
     parser.add_argument("--max-revisions", type=int, default=1)

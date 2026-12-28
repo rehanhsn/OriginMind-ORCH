@@ -4,7 +4,7 @@ from copy import deepcopy
 import json
 import re
 
-from app.registry import AgentFactory, Registry
+from .registry import AgentFactory, Registry
 
 
 FIELDS = {
