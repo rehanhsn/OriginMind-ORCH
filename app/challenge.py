@@ -141,7 +141,8 @@ def compare(baseline, result, added=()):
             and result["skipped"] == baseline["skipped"])
 
 
-def assess(spec, files, baseline, tester, timeout, factory, parent, report):
+def prepare(spec, files, factory, parent, report):
+    """Generate the test file once. A code retry never calls the test writer."""
     goal = spec["contract"]
     scout = factory.create("Case planner", parent_id=parent)
     packet = scout.run(goal, spec, files[spec["path"]])
@@ -153,16 +154,34 @@ def assess(spec, files, baseline, tester, timeout, factory, parent, report):
         evidence["verdict"] = "declined"
         return None
     evidence.update(check)
-    extra = {spec["test"]: check["source"].encode("utf8")}
+    return factory.create("Challenger", parent_id=scout.id)
+
+
+def feedback(evidence):
+    """Retry only a disagreement confined to the independent cases."""
+    if evidence["verdict"] != "disagreement":
+        return None
+    failures = evidence["result"]["failures"]
+    failed = {failure.partition(" (")[0] for failure in failures}
+    if not failed or not failed.issubset(evidence["ids"]):
+        return None
+    cases = [dict(args=list(case["args"]), expected=case["expected"])
+             for case in evidence["cases"] if case["id"] in failed]
+    return dict(function=evidence["context"]["function"], contract=evidence["context"]["contract"],
+                failed_cases=cases[:3])
+
+
+def assess(spec, files, baseline, tester, timeout, challenger, evidence):
+    goal = spec["contract"]
+    extra = {spec["test"]: evidence["source"].encode("utf8")}
     result = tester.run(goal, {**files, **extra}, timeout)
     evidence["result"] = result
-    if not compare(baseline, result, check["ids"]):
+    if not compare(baseline, result, evidence["ids"]):
         evidence["verdict"] = "changed discovery"
         return None
     if not result["passed"]:
         evidence["verdict"] = "disagreement"
         return None
-    challenger = factory.create("Challenger", parent_id=scout.id)
     for fault, data in challenger.run(goal, spec, files[spec["path"]]):
         variant = {**files, spec["path"]: data}
         before = tester.run(goal, variant, timeout)
@@ -175,12 +194,12 @@ def assess(spec, files, baseline, tester, timeout, factory, parent, report):
             continue
         after = tester.run(goal, {**variant, **extra}, timeout)
         row["after"] = after["failures"]
-        if not compare(baseline, after, check["ids"]):
+        if not compare(baseline, after, evidence["ids"]):
             continue
         if after["passed"]:
             row["status"] = "survived"
             continue
-        caught = [test for test in check["ids"] if test + " (AssertionError)" in after["failures"]]
+        caught = [test for test in evidence["ids"] if test + " (AssertionError)" in after["failures"]]
         if caught and len(caught) == len(after["failures"]):
             row.update(status="newly caught", caught_by=caught)
     if not any(row["caught_by"] for row in evidence["faults"]):

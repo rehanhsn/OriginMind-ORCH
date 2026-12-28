@@ -56,6 +56,14 @@ The example is free. For the local preview, create the fixture in
 [What did the tests miss?](26-challenge.md). That lesson also explains
 the optional paid test request and how to challenge a newly generated feature.
 
+## Repair a feature against the same tests
+
+    python -m examples.repair
+
+The free example starts with a rounding error. See
+[Fix the code, keep the tests](27-repair.md) for the local preview and
+the optional live retry budget.
+
 ## Break a request into tasks
 
     python -m app.plan "Plan introduction and contact alongside verify API contract then test API"

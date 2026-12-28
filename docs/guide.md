@@ -84,6 +84,7 @@ For a repair that spans several modules, see [One problem, many files](23-coordi
 To add tested functions, classes and imports, see [Beyond the expression](24-definitions.md).
 To connect two to four modules and verify calls across files, see [One feature, many modules](25-features.md).
 To generate edge cases and check which mistakes they catch, see [What did the tests miss?](26-challenge.md).
+To retry a feature while keeping the tests fixed, see [Fix the code, keep the tests](27-repair.md).
 
 Add `--learn practice` to a recovery run to [learn from past repairs](15-lessons.md).
 Use the same profile for related runs and a new one for a fresh history.

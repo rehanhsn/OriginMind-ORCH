@@ -33,7 +33,14 @@ PROMPT = (
 
 class FeatureWriter(OpenAIClient):
     def propose(self, goal, packet):
-        return self._ask("project_feature", PROMPT, packet, SCHEMA)
+        return self._ask("project_feature", instructions(PROMPT, packet), packet, SCHEMA)
+
+
+def instructions(prompt, packet):
+    if "repair" in packet:
+        return prompt + (" Repair the implementation for the whole contract. Keep the signature. "
+                         "Do not special-case failed inputs or change tests. Return the full proposal.")
+    return prompt
 
 
 def target(root, files, name):
@@ -256,7 +263,10 @@ def proposals(goal, name, original, report, writer, reviewer, editor, attempts):
         trial = report["trials"][-1]
         if trial["accepted"]:
             return
-        packet = context(goal, name, original, trial["result"]["failures"] or ["Test identities changed"])
+        result = trial.get("checks", trial["result"])
+        packet = context(goal, name, original, result["failures"] or ["Test identities changed"])
+        if "repair" in trial:
+            packet["repair"] = trial["repair"]
         packet["previous"] = reply["source"][:600]
 
 
