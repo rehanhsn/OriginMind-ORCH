@@ -5,10 +5,10 @@
 [From checkout to package](28-package.md) covers local builds and fresh
 installations of the wheel and source archive.
 
-The next release step is to confirm the distribution name and version,
-test the supported Python versions, and rehearse installation through a
-test index. With release approval, publish to PyPI, attach the artifacts
-to a GitHub release and verify a fresh install.
+[First public release](29-release.md) follows a checked build from a
+version tag to GitHub, TestPyPI and PyPI. Each index upload has a separate
+installation check. See the [release history](https://github.com/rehanhsn/OriginMind-ORCH/releases)
+for available downloads.
 
 ## Next milestones
 
