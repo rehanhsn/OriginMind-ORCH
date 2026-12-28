@@ -1,102 +1,73 @@
-<p align="center"><img src="banner.svg" alt="OriginMind: write, question, check" width="100%"></p>
+![OriginMind — Agreement is not proof. Writer, critic and verifier connected on a sphere of ink.](docs/originmind-atlas.svg)
+
+<p align="center">
+  <a href="https://originmind-orch.rehanhasan-ai.workers.dev/"><strong>Explore the knowledge sphere ↗</strong></a> ·
+  <a href="docs/README.md">Field guide</a> ·
+  <a href="docs/roadmap.md">Roadmap</a>
+</p>
 
 # OriginMind
 
-**Learn how a team of AI agents can catch a mistake that one reviewer misses.**
+Can two AI agents agree on a wrong answer? **OriginMind** is a small Python project that lets you see when a second opinion helps and when a separate check catches what both agents missed.
 
-[![Tests](https://github.com/rehanhsn/OriginMind-ORCH/actions/workflows/tests.yml/badge.svg)](https://github.com/rehanhsn/OriginMind-ORCH/actions/workflows/tests.yml) · [MIT license](LICENSE) · Python 3.10+ · no API key needed
+**Python 3.10+** · Runs offline · No API key needed · [MIT license](LICENSE)
 
-A small, readable multi-agent system built for learning, not production. It runs offline with **scripted** agents that follow fixed rules.
+## One word changes the game
 
-## See a mistake get caught
+A player needs to press **F once** to mark a target. Follow the instruction through the team.
 
-The task: tell a player how to "mark target" with the F key. The first draft wrongly says to press it twice.
+| Role | What happens |
+| --- | --- |
+| Writer | Drafts “Press F **twice** to mark target.” |
+| Critic | Approves the draft. The extra press slips through. |
+| Verifier | Checks the wording against the task rules and rejects “twice.” |
+| Writer | Revises the hint to “Press F to mark target.” It passes. |
+
+If the draft stops changing or the team runs out of revisions, the task stays **unresolved**.
+
+## Try it in a minute
 
 ```sh
+git clone https://github.com/rehanhsn/OriginMind-ORCH.git
+cd OriginMind-ORCH
 python -m app.benchmark --case extra-step-F
 ```
 
-The end of the output:
+The command shows four approaches side by side. Look for the one that removes **twice**.
 
-```text
-Explain how to mark target with F in at most 44 characters.
-Shared first draft: Press F twice to mark target.
-A Press F twice to mark target.
-B Press F twice to mark target.
-C Press F twice to mark target.
-D Press F to mark target.
-   Use exactly 'Press KEY to ACTION.' or 'KEY: ACTION'.
-```
+## What changed across 60 hints?
 
-A writer alone (A), self-review (B) and an independent critic (C) all let it through. Adding a **verifier**, a fixed-rule check (D), catches it.
-
-## Why it matters
-
-An agent can sound confident and still be wrong, and more agents do not help if they simply agree. The idea is to **trust checks, not claims**.
-
-## How it works
-
-```mermaid
-flowchart LR
-    W[Writer drafts] --> C[Critic reviews]
-    W --> V[Verifier checks]
-    C --> D{Both pass?}
-    V --> D
-    D -- no: feedback --> W
-    D -- yes --> A[Accepted]
-```
-
-The loop also stops, unresolved, if the draft stops changing or reaches the revision limit.
-
-The project builds on this loop with planning, delegation to specialists, parallel work, saved versions, API tests, code repair and a router that picks a strategy. **Not every path is fully checked:** some routed hints and all delegated briefs are returned without a final independent check.
-
-## Results
-
-**In scripted tests, adding the verifier to an independent critic raised success from 55/60 to 60/60.** The verifier and scripted writer share templates, which favours this result.
-
-| Strategy | Success | Rewrites |
+| Approach | Correct | Rewrites |
 | --- | ---: | ---: |
-| A: writer only | 20/60 | 0 |
-| B: self-review | 40/60 | 20 |
-| C: independent critic | 55/60 | 40 |
-| D: critic and verifier | 60/60 | 50 |
+| Writer alone | 20/60 | 0 |
+| Writer reviews its own work | 40/60 | 20 |
+| Independent critic | 55/60 | 40 |
+| Critic + verifier | **60/60** | 50 |
 
-The router also solved all 24 of its test cases with 76 total steps, against 112 when always using D. [Full results and how to reproduce them](docs/guide.md#results)
+The verifier caught five more mistakes at the cost of ten extra rewrites. These are **scripted examples**. The writer and verifier share templates, which favors the result. [See how to reproduce it](docs/guide.md#results).
 
-## Try it
+<details>
+<summary><strong>Explore the other demos</strong> · routing, teamwork, memory and repair</summary>
 
-You need Git and Python 3.10+. If `python` is not found, use `python3`.
-
-```sh
-git clone https://github.com/rehanhsn/OriginMind-ORCH
-cd OriginMind-ORCH
-python -m app.demo
-```
-
-Then try five more things:
-
-| Task | Command |
+| Try this | Run from the project folder |
 | --- | --- |
-| Let the router choose and run | `python -m app.route --draft "Press J twice to jump."` |
-| Improve a sample game hint | `python -m app.team --draft "Press J or K to jump."` |
-| Build a sample portfolio brief | `python -m app.delegate --workers 2` |
-| Test the built-in demo API | `python -m app.integrate --execute` |
-| Repair the demo function | `python -m app.integrate --repair-code offline --project lab` |
+| See how the team chooses a review strategy | `python -m app.route --draft "Press J twice to jump."` |
+| Watch a critic spot an unclear instruction | `python -m app.team --draft "Press J or K to jump."` |
+| Split a portfolio brief between specialists | `python -m app.delegate --workers 2` |
+| Save a brief for a future team | `python -m app.delegate --project portfolio --audience recruiters` |
+| Find out why a successful request returns an empty list | `python -m app.integrate --execute` |
+| Repair the built-in demo function | `python -m app.integrate --repair-code offline --project lab` |
 
-## Limitations
+[All commands](docs/commands.md) · [How project memory works](docs/08-memory.md)
 
-- Results come from scripted agents and small examples. They do not predict real model quality, speed or cost.
-- Offline portfolio briefs cover only introduction, contact, project cards and keyboard navigation.
-- API tests and code repair work on built-in demos, not your own code.
-- The optional [live mode](docs/guide.md#live-mode-paid) is paid, **sends task data to OpenAI** and is untested.
-- Planning is scripted, and there is no web interface.
+</details>
 
-## Learn more
+## Where the checks stop
 
-- [Guide](docs/guide.md): options, exit codes, router, live mode, troubleshooting
-- [Commands](docs/commands.md) and [first lesson](docs/01-agents.md)
-- [Roadmap](docs/roadmap.md)
+The [interactive website](https://originmind-orch.rehanhasan-ai.workers.dev/) explains seven features. Run the Python demos locally to see the agents work. Some routed hints and all delegated briefs skip the final independent check.
 
-## Contributing and contact
+The offline examples cover a small set of tasks. [Optional live mode](docs/guide.md#live-mode-paid) sends task data to OpenAI, costs money, and is untested.
 
-Run `python -m unittest -q` before proposing a change. For questions or bugs, [open an issue](https://github.com/rehanhsn/OriginMind-ORCH/issues). Never commit API keys.
+---
+
+**Contributing** · Run `python -m unittest -q` before proposing changes. Keep API keys out of commits. [Report an issue](https://github.com/rehanhsn/OriginMind-ORCH/issues)
