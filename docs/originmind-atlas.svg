@@ -383,6 +383,11 @@
 <path d="M820 111L895 68 918 203Z" stroke-width="1.3"/>
 <path d="M820 111L765 166H658M895 68L931 32H1021M918 203L974 239H1114" stroke="#fef7eb" stroke-width="4"/>
 <path d="M820 111L765 166H658M895 68L931 32H1021M918 203L974 239H1114" stroke-width="1.3"/>
+<g class="drift" fill="#151410" stroke="#fef7eb" stroke-width="1.6">
+  <path d="M-6 0 C-3 -1 -2 -3.8 1 -3.8 A3.8 3.8 0 1 1 1 3.8 C-2 3.8 -3 1 -6 0Z" stroke-linejoin="round">
+    <animateMotion path="M820 111L895 68 918 203Z" rotate="auto" calcMode="paced" dur="16s" repeatCount="indefinite"/>
+  </path>
+</g>
 <g stroke="#fef7eb" stroke-width="3" fill="#151410"><circle cx="820" cy="111" r="7"/><circle cx="895" cy="68" r="7"/><circle cx="918" cy="203" r="7"/></g></g>
 <g fill="#151410" font-size="19" font-family="monospace"><text x="658" y="157">Writer</text><text x="1031" y="39">Critic</text><text x="1018" y="230">Verifier</text></g>
 </svg>
