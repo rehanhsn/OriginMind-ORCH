@@ -66,8 +66,8 @@ Adding checks to C fixed five additional errors and triggered ten extra
 rewrites. Five of those rewrites only changed the format. There were no
 regressions or withheld answers in this run. The verifier and the scripted
 writer share two templates, which makes this a favorable setting for D.
-To find out how much the critic contributes to D, the benchmark would also need a
-worker with verification alone.
+[When does a critic help?](31-review.md) compares verification alone with
+the same checks plus a critic on 24 fresh goals.
 
 ## How to read the measurements
 
