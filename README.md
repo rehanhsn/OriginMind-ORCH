@@ -20,6 +20,8 @@ A strict format works well for this short hint. What happens when the rules leav
 
 ## Try it locally
 
+Prefer to skip the clone? Follow the [v0.3.0 quick start](https://originmind-orch.rehanhasan-ai.workers.dev/start.html) or install with `python -m pip install --upgrade originmind==0.3.0`.
+
 The examples below use **Python 3.10+** and the standard library. After cloning, they run offline with scripted agents and no API key.
 
 ```sh

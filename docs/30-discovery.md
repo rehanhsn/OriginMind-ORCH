@@ -18,7 +18,7 @@ contributed tests.
 
 ## Try the checks
 
-With the 0.2.0 checkout, run these from the repository root. Replace
+With a checkout of 0.2.0 or newer, run these from the repository root. Replace
 `../shop` with a path to a project you trust.
 
     python -m app doctor

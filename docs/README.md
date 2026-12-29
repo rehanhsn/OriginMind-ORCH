@@ -4,6 +4,24 @@ How does a team of agents know when its work is done? Follow a two-word
 hint through review, watch a team divide a portfolio brief, then trace a
 failed API request back to the code that needs fixing.
 
+## Try two experiments in v0.3.0
+
+[Preview the examples](https://originmind-orch.rehanhasan-ai.workers.dev/start.html)
+or install [OriginMind from PyPI](https://pypi.org/project/originmind/0.3.0/)
+in a Python 3.10+ virtual environment. After installation these commands
+run offline without a key.
+
+    python -m pip install --upgrade originmind==0.3.0
+    python -m originmind doctor
+
+| Question | Run | Look for |
+| --- | --- | --- |
+| [When does a critic help?](31-review.md) | `python -m originmind compare` | Which mistakes survive a basic check? What changes under an exact check? |
+| [Where did the spare slots go?](32-capacity.md) | `python -m originmind capacity --brief interface --budget tight` | Count the specialists before comparing times. |
+
+The lessons use `python -m app` from a checkout. For these experiments,
+use `python -m originmind` from an installed package with the same arguments.
+
 [Reference](guide.md) · [Commands](commands.md) · [Architecture](notes.md) · [Roadmap](roadmap.md) · [Repository](../README.md)
 
 To install the toolkit and run the examples from any folder, start with

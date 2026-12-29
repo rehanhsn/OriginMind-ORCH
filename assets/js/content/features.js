@@ -1,4 +1,5 @@
-// Each entry supplies one main point, its three searchable topics and its links.
+// Guide chapters follow the seven numbered places on the globe.
+const chapters=['12-routing','32-capacity','06-teams','31-review','05-benchmarks','08-memory','11-repair'];
 // Keep the original names as search terms.
 const features=[
   ['Task routing','Choosing a path',
@@ -58,5 +59,5 @@ const features=[
       ['Run all six checks','The team starts with fresh data and repeats every check, even the ones that passed before. This time the screen receives both people in the right order.']
     ],[0,4,5]]
 ].map(([alias,name,summary,example,topics,links],i)=>({
-  alias,name,summary,example,topics,links,id:String(i+1).padStart(2,'0')
+  alias,name,summary,example,topics,links,id:String(i+1).padStart(2,'0'),chapter:chapters[i]
 }));

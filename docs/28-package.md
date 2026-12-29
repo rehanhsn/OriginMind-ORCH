@@ -3,6 +3,17 @@
 Can someone run the repair lesson from an empty folder without cloning the
 repository? The wheel gives us a way to test that.
 
+## Try the published package
+
+In a Python 3.10+ virtual environment, run these commands from an empty folder.
+
+    python -m pip install --upgrade originmind==0.3.0
+    python -m originmind doctor
+    python -m originmind example repair
+
+The first command downloads the [published package](https://pypi.org/project/originmind/0.3.0/).
+The next two run offline. To test your own checkout, use a separate environment below.
+
 ## Install a local build
 
 Use Python 3.10 or newer. From the repository root, with the wheel in

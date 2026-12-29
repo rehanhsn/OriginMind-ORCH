@@ -15,12 +15,14 @@ for available downloads.
 [The test that never ran](30-discovery.md) covers offline diagnostics,
 test discovery gaps and machine-readable reasons for stopped runs.
 
-## Independent review
+## Review and capacity in [v0.3.0](https://github.com/rehanhsn/OriginMind-ORCH/releases/tag/v0.3.0)
+
+### Independent review
 
 [When does a critic help?](31-review.md) compares verification with and
 without review on 24 fresh hints and tracks extra work alongside accuracy.
 
-## Branch capacity
+### Branch capacity
 
 [Where did the spare slots go?](32-capacity.md) measures unused agent slots
 and calls across 28 matched inputs. It separates doing less work from
