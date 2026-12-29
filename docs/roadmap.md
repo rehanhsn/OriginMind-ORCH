@@ -10,6 +10,11 @@ version tag to GitHub, TestPyPI and PyPI. Each index upload has a separate
 installation check. See the [release history](https://github.com/rehanhsn/OriginMind-ORCH/releases)
 for available downloads.
 
+## Project reliability in 0.2.0
+
+[The test that never ran](30-discovery.md) covers offline diagnostics,
+test discovery gaps and machine-readable reasons for stopped runs.
+
 ## Next milestones
 
 1. Compare verification alone with independent review on new tasks.

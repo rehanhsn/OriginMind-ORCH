@@ -9,9 +9,14 @@ class Results(unittest.TestResult):
     def __init__(self):
         super().__init__()
         self.ids = []
+        self.modules = set()
+        self.root = Path.cwd()
 
     def startTest(self, test):
         self.ids.append(test.id())
+        source = getattr(sys.modules.get(type(test).__module__), "__file__", None)
+        if source and Path(source).is_relative_to(self.root):
+            self.modules.add(Path(source).relative_to(self.root).as_posix())
         super().startTest(test)
 
     def _exc_info_to_string(self, err, test):
@@ -49,7 +54,7 @@ def main():
     failed = [f"{case.id()} ({error})" for case, error in result.failures + result.errors]
     failed.extend(f"{case.id()} (unexpected success)" for case in result.unexpectedSuccesses)
     skipped = [case.id() for case, _ in result.skipped + result.expectedFailures]
-    report = dict(ids=sorted(result.ids), failures=failed,
+    report = dict(ids=sorted(result.ids), failures=failed, modules=sorted(result.modules),
                   skipped=sorted(skipped), passed=result.wasSuccessful())
     if watch:
         report.update(called=sorted(called), unused=sorted(set(watch) - called))

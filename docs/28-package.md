@@ -9,14 +9,14 @@ Use Python 3.10 or newer. From the repository root, with the wheel in
 `dist/`, create a fresh environment. In Windows PowerShell, run
 
     python -m venv .venv
-    .\.venv\Scripts\python.exe -m pip install --no-index .\dist\originmind-0.1.0-py3-none-any.whl
+    .\.venv\Scripts\python.exe -m pip install --no-index .\dist\originmind-0.2.0-py3-none-any.whl
     .\.venv\Scripts\originmind.exe --version
     .\.venv\Scripts\originmind.exe example repair
 
 On macOS or Linux, use
 
     python3 -m venv .venv
-    .venv/bin/python -m pip install --no-index dist/originmind-0.1.0-py3-none-any.whl
+    .venv/bin/python -m pip install --no-index dist/originmind-0.2.0-py3-none-any.whl
     .venv/bin/originmind --version
     .venv/bin/originmind example repair
 
@@ -91,7 +91,7 @@ In a development environment at the repository root, run
 The build creates a source archive and builds the wheel from that archive.
 This helps catch files accidentally left out of the source distribution.
 Use a different fresh environment for each file. Install the wheel as above
-or use `python -m pip install dist/originmind-0.1.0.tar.gz` for the source
+or use `python -m pip install dist/originmind-0.2.0.tar.gz` for the source
 archive. With the chosen environment's Python, run
 
     python -m pip check

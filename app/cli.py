@@ -7,6 +7,7 @@ from . import __version__
 
 
 COMMANDS = {
+    "doctor": ("doctor", "Check the installation and preview project test discovery offline"),
     "run": ("route", "Choose and run a supported workflow"),
     "plan": ("plan", "Preview a task plan or run its steps"),
     "team": ("team", "Try the writer, critic and verifier"),

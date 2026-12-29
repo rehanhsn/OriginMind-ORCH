@@ -5,6 +5,15 @@ OriginMind is a Python toolkit for experimenting with planning, independent
 review and test-driven repair. Its default workflows run offline using the
 Python standard library.
 
+## Check your installation
+
+    originmind doctor
+    originmind doctor ./my-project --json
+
+The optional project path checks the test layout without running your code.
+See [The test that never ran](https://github.com/rehanhsn/OriginMind-ORCH/blob/main/docs/30-discovery.md)
+for a walkthrough of a missed test.
+
 ## Try a shipping repair
 
     originmind example repair
