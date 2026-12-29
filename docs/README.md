@@ -36,6 +36,7 @@ interface designer ask for help with layout and keyboard navigation.
 | --- | --- |
 | [Who joins the team?](06-teams.md) | When should an agent delegate work? |
 | [The critical path](07-parallel.md) | Why can four workers take as long as two? |
+| [Where did the spare slots go?](32-capacity.md) | Did the team finish faster or do less work? |
 | [What the team remembers](08-memory.md) | How can a new writer reuse a previous designer's work? |
 
 ## The test bench

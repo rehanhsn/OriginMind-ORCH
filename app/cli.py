@@ -13,6 +13,7 @@ COMMANDS = {
     "team": ("team", "Try the writer, critic and verifier"),
     "benchmark": ("benchmark", "Compare four review strategies"),
     "compare": ("compare", "Measure the value of independent review on fresh hints"),
+    "capacity": ("capacity", "Measure unused branch budgets on matched portfolio briefs"),
     "delegate": ("delegate", "Build a team for a portfolio brief"),
     "integrate": ("integrate", "Check a shared API contract"),
     "project": ("project", "Inspect a Python project and review tested patches"),

@@ -201,6 +201,16 @@ Both commands run offline. Each call simulates 100 ms of waiting. Compare
 the elapsed time and peak active calls printed below the tree. One worker
 is the default. Remove the delay to run without simulated waiting.
 
+## Measure unused branch capacity
+
+    python -m app capacity
+    python -m app capacity --brief interface --budget tight --delay-ms 50
+    python -m app capacity --json
+
+Compare serial reuse, even shares and planned reservations offline.
+Choose 2 to 8 parallel workers with `--workers`. Timing requires one
+brief and one budget. See [Where did the spare slots go?](32-capacity.md).
+
 ## Watch the team change with the goal and budget
 
     python -m app.delegate

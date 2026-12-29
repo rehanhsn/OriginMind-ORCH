@@ -20,10 +20,15 @@ test discovery gaps and machine-readable reasons for stopped runs.
 [When does a critic help?](31-review.md) compares verification with and
 without review on 24 fresh hints and tracks extra work alongside accuracy.
 
-## Next milestones
+## Branch capacity
 
-1. Measure the effect of unused branch capacity on matched workloads, keeping the current benchmarks as regression checks.
-2. Test routing on new task patterns and consider a progress timeline.
+[Where did the spare slots go?](32-capacity.md) measures unused agent slots
+and calls across 28 matched inputs. It separates doing less work from
+running the same assignments faster.
+
+## Next milestone
+
+Test routing on new task patterns and consider a progress timeline.
 
 ## Direction
 

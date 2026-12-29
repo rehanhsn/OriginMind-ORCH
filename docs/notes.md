@@ -57,6 +57,11 @@ before launch. Keep registration on the event loop, only agent calls in the
 pool, and network waits outside the meter lock. The live adapter was tested
 with simulated responses and a temporary ledger.
 
+The [capacity experiment](32-capacity.md) supplies a local demand estimate
+to `delegate`. The scheduler reserves complete groups before dividing
+leftovers. Normal delegation still uses even shares in parallel. Keep
+the fixed workloads as regression checks when changing either policy.
+
 ## Project memory
 
 Use `--project NAME` to persist completed trees and the audience decision in
@@ -106,5 +111,4 @@ the reference for routing.
 
 ## Open questions
 
-1. Evaluate the impact of unused branch capacity and compare matched workloads. Preserve the fixed benchmarks as regression checks.
-2. Evaluate routing on fresh task patterns and consider a progress timeline.
+Evaluate routing on fresh task patterns and consider a progress timeline.
