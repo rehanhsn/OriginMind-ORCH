@@ -1,13 +1,13 @@
 # OriginMind website
 
 The [globe](https://originmind-orch.rehanhasan-ai.workers.dev/) opens seven
-ideas about agent teamwork. The [quick start](https://originmind-orch.rehanhasan-ai.workers.dev/start.html)
+ideas about agent teamwork. The [quick start](https://originmind-orch.rehanhasan-ai.workers.dev/package)
 pairs two scripted experiments with a repair example that runs real tests.
 Both pages use static HTML, CSS and JavaScript with no build step.
 
 ## Preview the site
 
-Open `index.html` directly, or copy only `index.html`, `start.html` and
+Open `index.html` directly, or copy only `index.html`, `package.html`, `start.html` and
 `assets/` into an empty preview directory. From that directory run
 `python -m http.server 8000 --bind 127.0.0.1` and open
 [localhost](http://127.0.0.1:8000/). This keeps local configuration and
@@ -18,10 +18,11 @@ Commands remain selectable without JavaScript.
 
 - Edit the seven entries and chapter references in `assets/js/content/features.js`.
   The globe and panel navigation live in `assets/js/globe/`.
-- Keep the release links in `assets/js/globe/atlas.js` and `start.html` aligned
+- Keep the release links in `assets/js/globe/atlas.js` and `package.html` aligned
   with the version visitors install. The Field Guide index follows main.
-- Edit the examples in `start.html` and clipboard behavior in `assets/js/ui/start.js`.
-  Styles live in `assets/css/`.
+- Edit the examples in `package.html` and clipboard behavior in `assets/js/ui/package.js`.
+  The package page shares the globe's typography, logo and theme switch.
+  Keep `start.html` as a redirect for old bookmarks. Styles live in `assets/css/`.
 - Run `python tools/check_site.py` from the checkout to compare the displayed
   drafts, revisions, scores and budget rows with the Python experiments.
   Check the globe, feature search and quick start on a narrow screen too.
