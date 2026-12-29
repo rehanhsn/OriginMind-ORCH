@@ -6,7 +6,7 @@ failed API request back to the code that needs fixing.
 
 ## Try two experiments in v0.3.0
 
-[Preview the examples](https://originmind-orch.rehanhasan-ai.workers.dev/start.html)
+[Preview the examples](https://originmind-orch.rehanhasan-ai.workers.dev/package)
 or install [OriginMind from PyPI](https://pypi.org/project/originmind/0.3.0/)
 in a Python 3.10+ virtual environment. After installation these commands
 run offline without a key.

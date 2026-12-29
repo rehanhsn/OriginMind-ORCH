@@ -49,7 +49,9 @@ def check_capacity(page):
 
 
 def main():
-    page = read("start.html")
+    page = read("package.html")
+    assert 'href="package.html"' in read("index.html")
+    assert 'content="0;url=package.html"' in read("start.html")
     assert f"originmind=={__version__}" in page
     for html in (read("index.html"), page):
         for path in re.findall(r'(?:src|href)="([^"#]+)"', html):
