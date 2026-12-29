@@ -4,23 +4,32 @@ a{color:inherit;text-underline-offset:4px}
 .cover{min-height:100svh;padding:var(--box);box-sizing:border-box;display:flex;flex-direction:column}
 header,.corners,.lower,footer{display:flex;align-items:flex-start;justify-content:space-between}
 header .links,.corners .credits,.corners .manifesto{position:static}
+.cover .ui,html.dark .cover .ui{color:var(--ink);text-shadow:none}
+.corners .manifesto br{display:revert}
+.corners .manifesto h2,.corners .credits p:first-child{color:var(--muted)}
+header #brand{translate:0 -2px}
+header #theme{text-align:right}
+header #theme:hover{text-decoration:underline;text-underline-offset:4px}
 .corners{margin-top:16px}
-.center{display:grid;justify-items:center;gap:clamp(14px,4vh,48px);margin:auto 0;padding:10px 0 48px}
-#parcel{width:min(45vh,49vw,530px);height:auto;margin-top:-9vh;pointer-events:none}
+.center{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:clamp(14px,4svh,48px);margin:auto 0;padding:10px 0 48px}
+#parcel{width:min(45svh,49vw,530px);height:auto;margin-top:max(-9svh,-90px);pointer-events:none}
 .lower{align-items:flex-end;display:grid;grid-template-columns:1fr auto 1fr}
 .lower span{text-align:right;color:var(--muted)}
 .lower nav,.command{display:flex;align-items:stretch;border:1px solid}
 .lower nav a,.command button{padding:8px 16px;text-decoration:none;font-size:13px;display:grid;place-items:center}
-.lower nav a+a,.command button{border-left:1px solid}
+.lower nav a+a,.command button{border-left:1px solid var(--ink)}
 .lower nav a:hover,.lower nav a:focus-visible,.command button{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .command button:hover{text-decoration:underline;text-underline-offset:3px}
 .command{max-width:100%;box-sizing:border-box;justify-content:space-between;align-self:center}
 code{font:inherit;overflow-wrap:anywhere}
+code span{white-space:nowrap}
 .command code{padding:12px 16px;align-self:center;min-width:0}
 .command button{min-width:10ch}
+.command button:focus-visible,.lower nav a:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .lessons,footer{width:min(100% - 2 * var(--box),1040px);margin:auto}
 section{border-top:1px solid;display:grid;grid-template-columns:34% 56%;justify-content:space-between;padding:clamp(44px,8vw,100px) 0;scroll-margin:16px}
 section>*{min-width:0}
+section>div>:first-child{margin-top:0}
 small,caption,.note{font-size: .92em;color:var(--muted)}
 h2{font-size:1.25em;font-weight:500;line-height:1.35;margin:1.2em 0 .6em}
 p{margin:1.4em 0}
@@ -36,7 +45,7 @@ details[open] summary::after{content:"−"}
 table{width:100%;border-collapse:collapse;text-align:right}
 caption,th:first-child{text-align:left}
 caption{margin-bottom:12px}
-th,td{padding:10px 0;border-bottom:1px solid var(--muted);font-weight:400}
+th,td{padding:10px 0;border-bottom:1px solid var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
 footer{padding:32px 0 64px;border-top:1px solid}
 @media(max-width:800px){
   section{grid-template-columns:100%;gap:32px}
@@ -51,4 +60,11 @@ footer{padding:32px 0 64px;border-top:1px solid}
   table{font-size:clamp(11px,3vw,14px)}
   .corners .manifesto{width:auto}
 }
-@media(max-height:620px){#parcel{margin-top:0}}
+@media(min-width:801px) and (max-width:1060px){
+  #parcel{margin-top:0;width:min(39svh,45vw)}
+}
+@media(max-height:740px){
+  .center{padding:8px 0 22px;gap:16px}
+  .lower{row-gap:18px}
+}
+@media(max-height:620px){#parcel{margin-top:0;width:min(34svh,65vw)}}

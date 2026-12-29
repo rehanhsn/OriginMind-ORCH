@@ -10,7 +10,6 @@
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   for (let layer = 0; layer < 3; layer++) {
     const dots = [];
-    layers.push(dots);
     const top = .48 - layer * .35;
     for (let i = 0; i < 6800; i++) {
       const x = random() - .5, z = random() - .5;
@@ -19,51 +18,59 @@
       // Leave a narrow paper halo around the circular mark on the lid.
       const mark = !layer && radius < .17;
       if (mark || ((layer || radius > .22) && random() < .36)) {
-        dots.push([x, top, z, mark ? 2.7 : 1.65]);
+        dots.push(x, top, z, mark ? 2.7 : 1.65);
       }
-      if (i < 2150) dots.push([x, y, .5, 1.85]);
-      if (i < 850) dots.push([.5, y, z, 1.7]);
+      if (i < 2150) dots.push(x, y, .5, 1.85);
+      if (i < 850) dots.push(.5, y, z, 1.7);
     }
+    layers.push(new Float32Array(dots));
   }
-  function draw(angle = .74) {
-    const c = Math.cos(angle), s = Math.sin(angle);
+  const rest = .74;
+  let angle = rest, frame = 0;
+  function draw() {
+    frame = 0;
+    const c = 510 * Math.cos(angle), s = 510 * Math.sin(angle);
+    const projectX = (x,z) => 400 + x*c - z*s;
+    const projectY = (x,y,z) => 400 + .46*(x*s + z*c) - 510*.888*y;
     ctx.clearRect(0, 0, 800, 800);
     ctx.fillStyle = getComputedStyle(canvas).color;
     // Erase the hidden part of each layer before drawing the one above it.
     for (let layer = 2; layer >= 0; layer--) {
-      const project = (x, y, z) => [
-        400 + 510 * (x * c - z * s),
-        400 + 510 * (.46 * (x * s + z * c) - .888 * y)
-      ];
       const top = .48 - layer * .35, bottom = top - .245;
       ctx.globalCompositeOperation = 'destination-out';
       ctx.beginPath();
-      for (const corner of [[-.5,top,-.5],[.5,top,-.5],[.5,bottom,-.5],
+      for (const [x,y,z] of [[-.5,top,-.5],[.5,top,-.5],[.5,bottom,-.5],
                             [.5,bottom,.5],[-.5,bottom,.5],[-.5,top,.5]]) {
-        ctx.lineTo(...project(...corner));
+        ctx.lineTo(projectX(x,z),projectY(x,y,z));
       }
       ctx.closePath();
       ctx.fill();
       ctx.lineWidth = 15;
       ctx.stroke();
       ctx.globalCompositeOperation = 'source-over';
-      for (const [x,y,z,r] of layers[layer]) {
-        const [u,v] = project(x,y,z);
-        ctx.fillRect(u-r,v-r,2*r,2*r);
+      // Project directly from packed x, y, z, radius values without allocating per dot.
+      const dots = layers[layer];
+      for (let i = 0; i < dots.length; i += 4) {
+        const x = dots[i], y = dots[i+1], z = dots[i+2], r = dots[i+3];
+        ctx.fillRect(projectX(x,z)-r,projectY(x,y,z)-r,2*r,2*r);
       }
     }
   }
-  let frame;
-  function turn(angle) {
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => draw(angle));
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(draw);
+  }
+  function turn(next = rest) {
+    if (next === angle) return;
+    angle = next;
+    schedule();
   }
   cover.addEventListener('pointermove', e => {
-    if (!quiet.matches && e.pointerType === 'mouse') turn(.74 + .5 * (e.clientX / innerWidth - .5));
+    if (!quiet.matches && e.pointerType === 'mouse') turn(rest + .5 * (e.clientX / innerWidth - .5));
   });
   cover.addEventListener('pointerleave', () => turn());
-  document.addEventListener('themechange', () => turn());
-  draw();
+  quiet.addEventListener('change', () => turn());
+  document.addEventListener('themechange', schedule);
+  schedule();
 })();
 
 // Keep every command selectable even on browsers without clipboard access.
