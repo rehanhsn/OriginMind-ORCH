@@ -5,6 +5,14 @@ Run these from the repository root with Python 3.10 or newer.
 With a [local installation](28-package.md), try `originmind --help`,
 `originmind example repair` or `originmind project .` from any folder.
 
+## Check the installation and test layout
+
+    python -m app doctor
+    python -m app doctor ../shop --json
+
+The optional path adds a static project check. See
+[The test that never ran](30-discovery.md) for the equivalent installed commands.
+
 ## Inspect and test a local Python project
 
     python -m app.project .

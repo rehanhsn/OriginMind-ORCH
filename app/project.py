@@ -13,7 +13,7 @@ from . import bug, coordinate, definitions
 from . import challenge as challenges
 from . import feature as connected
 from .models import load_key, valid_text
-from .project_files import inspect_project, run_tests, snapshot, test_file
+from .project_files import DiscoveryError, inspect_project, run_tests, snapshot, test_file
 from .registry import AgentFactory, Registry
 from .usage import ModelError
 
@@ -176,6 +176,8 @@ def project(root, *, edits=(), fix=None, run=False, timeout=180,
         plan.append("Reviewer: verify test coverage and repeat in a clean copy")
     if not run:
         return report
+    if inventory["discovery_issues"]:
+        raise DiscoveryError(inventory["discovery_issues"][0])
     tester = factory.create("Tester", parent_id=scout.id)
     baseline = tester.run(GOAL, files, timeout)
     report.update(baseline=baseline, status="passed" if baseline["passed"] else "failed")
@@ -379,6 +381,13 @@ def main(argv=None, *, prog=None):
             client = writer(load_key())
         return client.propose(goal, packet)
 
+    def stopped(kind, message, code):
+        if args.json:
+            print(json.dumps(dict(status="stopped", error=dict(kind=kind, message=message), patch="")))
+        else:
+            print(f"Stopped: {message}", file=sys.stderr)
+        return code
+
     try:
         report = project(args.root, edits=args.edit or (), fix=args.fix, run=args.run, timeout=args.timeout,
                          issue=args.bug, propose=propose if args.share_source else None,
@@ -386,17 +395,16 @@ def main(argv=None, *, prog=None):
                          feature=args.feature, module=args.module, challenge=args.challenge,
                          contract=args.contract, generate=generate if args.challenge and args.share_source else None)
     except ModelError as exc:
-        print(f"Stopped: {exc}", file=sys.stderr)
-        return 3
+        return stopped("model", str(exc), 3)
     except sqlite3.Error:
-        print("Stopped: could not record model usage.", file=sys.stderr)
-        return 3
+        return stopped("storage", "Could not record model usage.", 3)
     except subprocess.TimeoutExpired:
-        print("Stopped: test timeout. No patch returned.", file=sys.stderr)
-        return 3
+        return stopped("timeout", f"Test timeout after {args.timeout}s. Check the suite or increase "
+                       "--timeout up to 300 seconds. No patch returned.", 3)
+    except DiscoveryError as exc:
+        return stopped("discovery", str(exc), 2)
     except (ValueError, SyntaxError, OSError, RecursionError) as exc:
-        print(f"Stopped: {exc}", file=sys.stderr)
-        return 2
+        return stopped("project", str(exc), 2)
     finally:
         if client:
             print(client.meter.summary(), file=sys.stderr)
@@ -411,6 +419,8 @@ def main(argv=None, *, prog=None):
         info = report["inventory"]
         print(f"{len(info['sources'])} Python files | {len(info['tests'])} test files")
         print("Possible external imports:", ", ".join(info["external_imports"]) or "none")
+        for issue in info["discovery_issues"]:
+            print("Discovery warning:", issue)
         print(*report["plan"], sep="\n")
         if "context" in report and not args.share_source:
             print("Local model input preview:", json.dumps(report["context"], indent=2))

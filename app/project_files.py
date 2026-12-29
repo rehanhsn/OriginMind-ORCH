@@ -58,6 +58,37 @@ def test_file(name):
             or path.name == "conftest.py")
 
 
+def discovery_issues(files):
+    """Predict gaps in the two unittest discovery roots without importing code."""
+    issues = []
+    seen = {}
+    for name in files:
+        path = Path(name)
+        if path.suffix != ".py" or not path.name.startswith("test"):
+            continue
+        parts = path.with_suffix("").parts
+        if parts[0] == "tests" and len(parts) > 1 and "tests/__init__.py" not in files:
+            parts = parts[1:]
+        if not all(part.isidentifier() for part in parts):
+            issues.append(f"{name} needs importable Python names for its file and folders")
+            continue
+        for folder in path.parents:
+            if folder == Path(".") or folder == Path("tests"):
+                break
+            init = (folder / "__init__.py").as_posix()
+            if init not in files:
+                issues.append(f"{name} needs {init} for unittest discovery")
+                break
+        if parts in seen:
+            issues.append(f"Rename {name} or {seen[parts]} to avoid duplicate test module names")
+        seen[parts] = name
+    return issues
+
+
+class DiscoveryError(ValueError):
+    """The test inventory cannot support a reliable verdict."""
+
+
 def inspect_project(goal, root):
     files = snapshot(root)
     sources = [name for name in files if name.endswith(".py")]
@@ -75,6 +106,7 @@ def inspect_project(goal, root):
             elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
                 modules.add(node.module.split(".")[0])
     return files, dict(sources=sources, tests=tests, discovery=start,
+                       discovery_issues=discovery_issues(files),
                        manifests=sorted(p.name for p in root.iterdir() if p.name in MANIFESTS),
                        external_imports=sorted(modules - local - sys.stdlib_module_names))
 
@@ -106,6 +138,17 @@ def run_tests(goal, files, timeout, watch=None):
         if snapshot(work) != files:
             raise ValueError("Tests modified staged Python or JSON files")
         result = json.loads(report.read_text(encoding="utf8"))
+        exercised = set(result.pop("modules"))
         if not result["ids"] or len(result["ids"]) <= len(result["skipped"]):
-            raise ValueError("No active unittest tests ran")
+            raise DiscoveryError("No active unittest tests ran. Add a non-skipped TestCase in test*.py")
+        if result["passed"]:
+            # A package load_tests hook can silently exclude an entire module.
+            # Allow helper files without conventional test definitions.
+            for name in files:
+                if name in exercised or not name.endswith(".py") or not Path(name).name.startswith("test"):
+                    continue
+                tree = ast.parse(files[name], filename=name)
+                if any(isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                       and node.name.startswith("test") for node in ast.walk(tree)):
+                    raise DiscoveryError(f"No unittest case ran from {name}. Check TestCase and load_tests")
         return result

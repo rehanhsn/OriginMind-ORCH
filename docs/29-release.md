@@ -51,7 +51,7 @@ access to another user's API key or usage history.
    merging. Confirm the package version, read the release changes and
    verify that the tag is unused. For a local rehearsal, build the files
    as in [From checkout to package](28-package.md) and run
-   `python tools/check_release.py --tag v0.1.0`.
+   `python tools/check_release.py --tag v0.2.0` for the 0.2.0 checkout.
 2. Tag the tested merge on `main` and push that specific version tag.
    The [GitHub release workflow](../.github/workflows/release.yml) checks
    the tagged commit before attaching files. Verify the release assets
@@ -82,4 +82,4 @@ for how the project is created on the first successful upload.
 
 ---
 
-[Previous ← From checkout to package](28-package.md) | [Field Guide](README.md) | [Roadmap](roadmap.md)
+[Previous ← From checkout to package](28-package.md) | [Field Guide](README.md) | [Next → The test that never ran](30-discovery.md)

@@ -10,6 +10,8 @@ To install the toolkit and run the examples from any folder, start with
 [From checkout to package](28-package.md).
 For the release files, installation and verification steps, see
 [First public release](29-release.md).
+For a project that looks green despite a missing test, follow
+[The test that never ran](30-discovery.md).
 
 ## The review desk
 

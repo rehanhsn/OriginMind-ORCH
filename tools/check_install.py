@@ -40,6 +40,18 @@ def main():
         version = "OriginMind " + package.version
         require(run("--version").strip() == run("--version", module=True).strip() == version,
                 "Version or entry point mismatch")
+        if package.version != "0.1.0":
+            health = json.loads(run("doctor", "--json"))
+            require(health["ok"] and health["version"] == package.version,
+                    "Installed diagnostics failed")
+            require(not data.exists(), "Diagnostics created persistent state")
+            sample = root / "sample project"
+            sample.mkdir()
+            (sample / "test_sample.py").write_text(
+                "raise RuntimeError('Project code must not run during diagnosis')\n", encoding="utf8")
+            preview = json.loads(run("doctor", str(sample), "--json", module=True))
+            require(preview["ok"] and any(c["name"] == "discovery" for c in preview["checks"]),
+                    "Installed project inspection failed")
         require("originmind plan" in run("plan", "--help"), "Invalid command help")
         require(json.loads(run("plan", "Verify API contract", "--json"))["provider"] == "offline",
                 "Unexpected planning provider")

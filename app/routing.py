@@ -17,6 +17,24 @@ LOCAL_PROFILE = PROFILE if CHECKOUT else DATA_DIR / PROFILE.name
 CEILING = {"A": 1, "B": 3, "C": 3, "D": 5}
 
 
+def load_profile():
+    """Check the same on-disk evidence for both routing and diagnostics."""
+    path = LOCAL_PROFILE if LOCAL_PROFILE.is_file() else PROFILE
+    try:
+        profile = json.loads(path.read_text(encoding="utf-8"))
+        for group in ("standard", "literal gap", "conflicting language", "other wording"):
+            row = profile[group]
+            cases, wins = row["cases"], row["wins"]
+            if (type(cases) is not int or cases < 1 or not isinstance(wins, dict)
+                    or wins.keys() != STRATEGIES.keys()
+                    or any(type(n) is not int or not 0 <= n <= cases for n in wins.values())):
+                raise ValueError
+    except (KeyError, TypeError, ValueError, RecursionError) as exc:
+        raise ValueError("Invalid routing profile. Restore routing_profile.json or refresh "
+                         "the training data with the routing_eval module.") from exc
+    return profile
+
+
 def category(task, draft):
     if draft in feasible_hints(task):
         return "standard"
@@ -34,8 +52,7 @@ def hint_plan(task, draft, *, max_steps=5, profile=None):
     if not feasible_hints(task):
         raise ValueError("Neither standard hint fits this length limit")
     if profile is None:
-        path = LOCAL_PROFILE if LOCAL_PROFILE.is_file() else PROFILE
-        profile = json.loads(path.read_text(encoding="utf-8"))
+        profile = load_profile()
     group = category(task, draft)
     stats = profile[group]
     # Prefer the least work among the leaders. Never trade away a required

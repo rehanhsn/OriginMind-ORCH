@@ -151,6 +151,8 @@ Saved lab v1
 
 | Command | `0` | `1` | `2` | `3` |
 | --- | --- | --- | --- | --- |
+| `doctor` | Healthy or warnings | A check failed | Invalid arguments | Not used |
+| `project` | Preview, passed or ready for review | Failed, unresolved or no requested patch | Input or discovery problem | Timeout, model or storage failure |
 | `team`, `route`, `integrate` | Success or preview | Unresolved | Invalid input | Key, API, budget or runtime failure |
 | `delegate`, `workspace` | Completed | Not used | Invalid input | Runtime failure |
 | `evaluate`, `benchmark` | Run finished, **not** that every case passed | Not used | Invalid arguments | Runtime failure |
@@ -282,6 +284,9 @@ del .originmind\projects.sqlite3       # Windows Command Prompt (untested)
 This erases all saved projects and history. Do not delete the whole `.originmind/` folder: it also holds the spending record used by the local limits.
 
 ## Troubleshooting
+
+Start with `python -m app doctor` or `originmind doctor` on 0.2.0.
+Add a path to [check test discovery](30-discovery.md) without running the project.
 
 | Problem | Try |
 | --- | --- |
