@@ -33,6 +33,9 @@ def check_review(page):
     assert f'Across {len(cases)} hints' in page
     assert f'<strong>{score("literal")} to {score("literal+critic")}</strong>' in page
     assert score("verify") == len(cases) and f'all {len(cases)} right' in page
+    chart = read("docs/review-comparison.svg")
+    scores = [score(s) for s in ("literal", "literal+critic", "verify", "verify+critic")]
+    assert re.findall(r">(\d+)</text>", chart) == list(map(str, scores))
 
 
 def check_capacity(page):
