@@ -58,6 +58,12 @@ def main():
         require(json.loads(run("run", "--draft", "Press J.", "--plan"))["domain"] == "hint",
                 "Routing profile unavailable")
         run("benchmark", "--case", "extra-step-F", "--json")
+        # Older published artifacts predate compare. check_release verifies the
+        # current build contains every application module before installation.
+        if "originmind/compare.py" in files:
+            comparison = json.loads(run("compare", "--json"))
+            require(comparison["tasks"] == 24 and comparison["api_calls"] == 0,
+                    "Offline review comparison unavailable")
         for name in ("project", "diagnose", "checkout", "packing", "shipping", "edges", "repair", "transfer"):
             output = run("example", name)
             if name == "repair":

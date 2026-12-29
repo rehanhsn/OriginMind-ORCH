@@ -100,8 +100,11 @@ and preserve stronger project checks. Regenerate the hint profile with
 `python -m app.routing_eval --refresh` after intentional changes to the
 training examples or review policy. Run the parity tests against the four benchmark strategies.
 
+Keep the [paired review comparison](31-review.md) separate from router fitting.
+Its 24 probes use new keys and actions. The four original strategies remain
+the reference for routing.
+
 ## Open questions
 
-1. Compare a verification-only path with independent review on new tasks to isolate the value of the critic.
-2. Evaluate the impact of unused branch capacity and compare matched workloads. Preserve the fixed benchmarks as regression checks.
-3. Evaluate routing on fresh task patterns and consider a progress timeline.
+1. Evaluate the impact of unused branch capacity and compare matched workloads. Preserve the fixed benchmarks as regression checks.
+2. Evaluate routing on fresh task patterns and consider a progress timeline.

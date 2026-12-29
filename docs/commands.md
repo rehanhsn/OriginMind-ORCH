@@ -224,6 +224,16 @@ with verification. The full offline run replays 60 first drafts for 240 paired
 results. Inspect one case to see what feedback changed the answer.
 The [benchmark results](05-benchmarks.md) separate scripted scores from the live sample.
 
+## Compare verification with and without a critic
+
+    python -m app compare
+    python -m app compare --case never
+    python -m app compare --json
+
+Run five paths on the same 24 new hints. Inspect a single draft or see
+paired gains, losses and extra rewrites for each verifier.
+[When does a critic help?](31-review.md) explains the offline results.
+
 ## Review a draft and measure results
 
     python -m app.team --draft "Press J or K to jump."

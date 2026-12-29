@@ -25,6 +25,7 @@ is right. The action is missing. Which check catches it?
 | [One model, two roles](03-models.md) | What changes when a model takes over the writing and review? |
 | [Show the evidence](04-review.md) | Can the critic point to the words that need fixing? |
 | [The cost of a second opinion](05-benchmarks.md) | When does another review improve the answer? |
+| [When does a critic help?](31-review.md) | What does independent review add when a verifier already checks the answer? |
 
 ## Inside the team
 

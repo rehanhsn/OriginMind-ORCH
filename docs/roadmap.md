@@ -15,11 +15,15 @@ for available downloads.
 [The test that never ran](30-discovery.md) covers offline diagnostics,
 test discovery gaps and machine-readable reasons for stopped runs.
 
+## Independent review
+
+[When does a critic help?](31-review.md) compares verification with and
+without review on 24 fresh hints and tracks extra work alongside accuracy.
+
 ## Next milestones
 
-1. Compare verification alone with independent review on new tasks.
-2. Measure the effect of unused branch capacity on matched workloads, keeping the current benchmarks as regression checks.
-3. Test routing on new task patterns and consider a progress timeline.
+1. Measure the effect of unused branch capacity on matched workloads, keeping the current benchmarks as regression checks.
+2. Test routing on new task patterns and consider a progress timeline.
 
 ## Direction
 
