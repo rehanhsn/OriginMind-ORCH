@@ -64,6 +64,11 @@ def main():
             comparison = json.loads(run("compare", "--json"))
             require(comparison["tasks"] == 24 and comparison["api_calls"] == 0,
                     "Offline review comparison unavailable")
+        if "originmind/capacity.py" in files:
+            capacity = json.loads(run("capacity", "--brief", "interface", "--budget", "tight", "--json"))
+            require(capacity["summary"]["even"]["stranded_pairs"] == 1
+                    and capacity["summary"]["planned"]["matched"] == 1,
+                    "Branch capacity comparison failed")
         for name in ("project", "diagnose", "checkout", "packing", "shipping", "edges", "repair", "transfer"):
             output = run("example", name)
             if name == "repair":

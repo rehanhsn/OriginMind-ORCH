@@ -26,6 +26,7 @@ verifier runs the same tests against the new code in a temporary copy.
 
     originmind benchmark --case extra-step-F
     originmind compare --case never
+    originmind capacity --brief interface --budget tight
     originmind plan "Verify API contract then test API"
     originmind --help
 

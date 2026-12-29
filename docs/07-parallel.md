@@ -72,6 +72,9 @@ any remainder. Spare capacity stays with its branch, so a tight budget can
 produce a different team from sequential mode. Compare the tree and call
 counts before drawing conclusions about speed.
 
+[Where did the spare slots go?](32-capacity.md) measures this effect with
+the same briefs and budgets under three allocation policies.
+
 On failure, the scheduler stops admitting new calls and waits for running
 threads before returning an error. An already sent request may still cost
 money. No incomplete brief is published. The optional OpenAI provider uses

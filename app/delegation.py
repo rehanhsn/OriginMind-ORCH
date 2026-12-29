@@ -63,15 +63,37 @@ def share(total, count, index):
     return total // count + int(index < total % count)
 
 
-def delegate(goal, decide, limits=Limits(), *, workers=1):
+def quotas(objectives, agents, calls, demand=None):
+    """Reserve whole predicted teams in order, then divide the remaining budget.
+
+    Each branch already has its own agent and first decision. Predictions
+    only affect the split. They cannot create agents or increase either cap.
+    """
+    reserved = []
+    for objective in objectives:
+        size = demand(objective) if demand is not None else 0
+        if type(size) is not int or size < 0:
+            raise ValueError("Expected a nonnegative integer for branch demand")
+        if size and size <= agents and size + 1 <= calls:
+            agents -= size
+            calls -= size + 1
+            reserved.append((size, size + 1))
+        else:
+            reserved.append((0, 0))
+    count = len(reserved)
+    return [(a + share(agents, count, i), c + share(calls, count, i))
+            for i, (a, c) in enumerate(reserved)]
+
+
+def delegate(goal, decide, limits=Limits(), *, workers=1, demand=None):
     """Synchronous entry point. Close the pool before reporting usage or failure."""
     if type(workers) is not int or not 1 <= workers <= 8:
         raise ValueError("workers must be an integer from 1 to 8")
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        return asyncio.run(_execute(goal, decide, limits, workers, pool))
+        return asyncio.run(_execute(goal, decide, limits, workers, pool, demand))
 
 
-async def _execute(goal, decide, limits, workers, pool):
+async def _execute(goal, decide, limits, workers, pool, demand):
     """Return the completed tree or raise. Each accepted assignment runs once
     to decide, plus one synthesis call if it delegates.
     """
@@ -138,10 +160,11 @@ async def _execute(goal, decide, limits, workers, pool):
             else:
                 # Reserve every child's decision and this parent's synthesis.
                 # Give each subtree a disjoint share before launching siblings.
+                budgets = quotas([task for _, task in team], agent_slots - count,
+                                 extra_calls - count - 1, demand)
                 children = await asyncio.gather(*(
-                    visit(child, task, path, share(agent_slots - count, count, i),
-                          share(extra_calls - count - 1, count, i))
-                    for i, (child, task) in enumerate(team)
+                    visit(child, task, path, slots_left, calls_left)
+                    for (child, task), (slots_left, calls_left) in zip(team, budgets)
                 ))
             reports = tuple({key: node[key] for key in ("role", "objective", "answer")}
                             for node in children)
