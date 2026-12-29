@@ -1,8 +1,12 @@
 # The OriginMind Field Guide
 
-How does a team of agents know when its work is done? Follow a two-word
-hint through review, watch a team divide a portfolio brief, then trace a
-failed API request back to the code that needs fixing.
+How does a team of agents know when its work is done? Start with a hint
+that says “Press J.” The key is right, but what will pressing it do?
+Follow the [first review](01-agents.md) to see who notices the missing action.
+
+Looking for a specific change on GitHub? The [branch guide](branches.md)
+connects each branch to the problem it tackles and the lesson behind it.
+Use [main](https://github.com/rehanhsn/OriginMind-ORCH/tree/main) to run the current examples.
 
 ## Try two experiments in v0.3.0
 
@@ -33,8 +37,8 @@ For a project that looks green despite a missing test, follow
 
 ## The review desk
 
-Start with `python -m app.demo`. The first draft says “Press J.” The key
-is right. The action is missing. Which check catches it?
+Run `python -m app.demo` from the checkout. Compare the writer's first
+draft with the revision. Which part of the feedback changed the hint?
 
 | Guide | Question |
 | --- | --- |

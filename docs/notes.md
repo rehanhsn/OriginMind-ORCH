@@ -1,8 +1,11 @@
 # Architecture notes
 
-OriginMind chooses how much work a request needs, assigns that work and
-checks the result before saving it. Start with the [Field Guide](README.md)
-for a walkthrough or the [command reference](commands.md) for runnable examples.
+Who decides whether a result is ready? In the hint workflow, a critic can
+approve a draft that a verifier rejects. Other workflows use different
+checks. Follow the decision from the router to the module that records
+the result, then look for the evidence that the check actually ran.
+
+[Field Guide](README.md) · [Commands](commands.md) · [Branch guide](branches.md)
 
 ## The request path
 

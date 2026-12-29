@@ -1,6 +1,9 @@
 # OriginMind guide
 
-The full reference. For the short overview, see the [README](../README.md).
+Which workflow fits your task? If you have a hint to check, start with
+[routing](12-routing.md). If a test suite passed but you suspect it skipped
+a file, start with [test discovery](30-discovery.md). To find the change
+on GitHub, use the [branch guide](branches.md).
 
 Start with the [v0.3.0 experiments](README.md#try-two-experiments-in-v030).
 This guide uses checkout commands and repository paths. For the installed
@@ -10,7 +13,15 @@ command, user data and local builds, see [From checkout to package](28-package.m
 
 ## How it works
 
-**Words used:** an *agent* is a function with a name and a role. *Checks* are fixed pass or fail rules; in the hint workflow the **verifier** runs them. A *contract* is an agreed endpoint, field name and type. A *call budget* caps agent calls.
+### What does the team check?
+
+An *agent* is a function with a name and a role. A writer drafts a hint.
+A critic reviews it. The *verifier* applies fixed rules and can reject a
+hint the critic approved. A *call budget* limits how often agents can act.
+
+For an API, the team agrees on a *contract*. Which endpoint should the
+client call? Which field should it read? What type should that field have?
+A server can return HTTP 200 and still [break that agreement](10-execution.md).
 
 ### Router paths
 
