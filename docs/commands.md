@@ -1,9 +1,19 @@
 # Commands
 
-Run these from the repository root with Python 3.10 or newer.
+## Which command should I use?
 
-With [OriginMind v0.3.0 installed](28-package.md), try `originmind --help`,
-`originmind example repair` or `originmind project .` from any folder.
+Use Python 3.10 or newer. Pick the column that matches your setup.
+
+| Goal | [Installed package](28-package.md) | From the repository root |
+| --- | --- | --- |
+| Check the installation | `originmind doctor` | `python -m app doctor` |
+| Compare review strategies | `originmind compare` | `python -m app compare` |
+| Count available specialists | `originmind capacity --brief interface --budget tight` | `python -m app capacity --brief interface --budget tight` |
+
+The rest of this page uses checkout commands. If you installed the package,
+run `originmind --help` to see its commands. Try `originmind example repair`
+for a self-contained exercise or `originmind project .` to inspect the
+current directory.
 
 ## Check the installation and test layout
 
