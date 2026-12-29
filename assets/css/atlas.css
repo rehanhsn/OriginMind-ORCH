@@ -206,6 +206,9 @@ html.intro #sound{visibility:hidden}
 
 .repo a{color:inherit;text-underline-offset:3px;display:inline-block;padding:8px 0}
 .repo{margin:28px 0 0}
+.start,#lesson{display:inline-block;color:inherit;text-underline-offset:4px;padding:10px 0}
+.start{margin-top:4px;font-weight:500}
+.start:hover,#lesson:hover{text-decoration-thickness:2px}
 
 /* Find is always reachable; zoom controls appear once exploring. */
 html:not(.intro) body:not(.open) #tools{opacity:1;visibility:visible}

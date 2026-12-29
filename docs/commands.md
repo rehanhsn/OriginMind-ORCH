@@ -2,7 +2,7 @@
 
 Run these from the repository root with Python 3.10 or newer.
 
-With a [local installation](28-package.md), try `originmind --help`,
+With [OriginMind v0.3.0 installed](28-package.md), try `originmind --help`,
 `originmind example repair` or `originmind project .` from any folder.
 
 ## Check the installation and test layout

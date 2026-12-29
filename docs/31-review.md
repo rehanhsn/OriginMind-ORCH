@@ -10,7 +10,7 @@ Try it from the repository root.
     python -m app compare
     python -m app compare --json
 
-With a build containing this command, use `originmind compare` instead.
+With OriginMind v0.3.0 installed, use `originmind compare` instead.
 The experiment runs offline without a key. Use `--help` to list the cases.
 
 ## Change one thing at a time

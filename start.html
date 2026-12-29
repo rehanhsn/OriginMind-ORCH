@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fef7eb">
+<title>Try OriginMind v0.3.0 — Field guide</title>
+<meta name="description" content="Install OriginMind, try three review decisions and compare how agents share a limited budget. All examples run offline without an API key.">
+<link rel="stylesheet" href="assets/css/start.css">
+<script defer src="assets/js/ui/start.js"></script>
+</head>
+<body>
+<header><a href="index.html">← OriginMind</a><nav aria-label="Resources"><a href="https://github.com/rehanhsn/OriginMind-ORCH/blob/main/docs/README.md">Field guide</a><a href="https://pypi.org/project/originmind/0.3.0/">PyPI ↗</a></nav></header>
+<main>
+<div class="intro">
+<div><small>Quick start &nbsp; / &nbsp; v0.3.0</small>
+<h1>When does extra<br>work <em>pay off?</em></h1></div>
+<p>OriginMind is a Python toolkit for testing how agents work together. Give two teams the same mistake. See who catches it and how much work it takes.</p>
+</div>
+<section id="install">
+<div><small>01 &nbsp; / &nbsp; Setup</small><h2>Run it offline</h2>
+<p>Use Python 3.10 or newer in a virtual environment. The first command installs or upgrades the package. The second checks your setup.</p></div>
+<div><div class="command"><code>python -m pip install --upgrade originmind==0.3.0</code></div>
+<div class="command"><code>python -m originmind doctor</code></div>
+<p class="note">Installation needs internet access. These experiments run locally without an API key. If your Python command is <code>python3</code>, use it throughout.</p></div>
+</section>
+<section id="review">
+<div><small>02 &nbsp; / &nbsp; Independent review</small><h2>Would you approve this hint?</h2>
+<p>Each task calls for one keypress. Open a draft to compare three decisions from the scripted benchmark.</p>
+<a href="https://github.com/rehanhsn/OriginMind-ORCH/blob/v0.3.0/docs/31-review.md">Read the full comparison ↗</a></div>
+<div>
+<details data-case="never"><summary>Never press U to unlock gate.</summary>
+<p>The basic check finds U and “unlock gate”. A critic catches the reversal. The exact check also requests a rewrite.</p>
+<p class="revision">Press U to unlock gate.</p></details>
+<details data-case="hold"><summary>Press O for five seconds to open hatch.</summary>
+<p>Both the basic check and the critic miss the extra wait. Only the exact check rejects the added instruction.</p>
+<p class="revision">Press O to open hatch.</p></details>
+<details data-case="use-item"><summary>Press M to use medkit.</summary>
+<p>The basic and exact checks accept this correct draft. The critic mistakes “use medkit” for a second command. Its rewrite adds work without fixing an error.</p>
+<p class="revision">M: use medkit</p></details>
+<p>Across 24 hints, adding a critic improved basic checks from <strong>12 to 20</strong> correct answers. Exact checks already got all 24 right. The writer and exact check share two templates.</p>
+<div class="command"><code>python -m originmind compare</code></div></div>
+</section>
+<section id="capacity">
+<div><small>03 &nbsp; / &nbsp; Branch capacity</small><h2>Faster, or less work?</h2>
+<p>Five agents and seven calls are available. One designer can work alone. The other needs two specialists. An even split leaves each designer with only one spare slot.</p>
+<a href="https://github.com/rehanhsn/OriginMind-ORCH/blob/v0.3.0/docs/32-capacity.md">Follow the budget ↗</a></div>
+<div><table><caption>Interface brief · tight budget</caption>
+<thead><tr><th>Allocation</th><th>Agents</th><th>Calls</th><th>Specialists</th></tr></thead>
+<tbody>
+<tr data-path="serial"><th scope="row">Serial</th><td>5</td><td>7</td><td>2</td></tr>
+<tr data-path="even"><th scope="row">Even</th><td>3</td><td>4</td><td>0</td></tr>
+<tr data-path="planned"><th scope="row">Planned</th><td>5</td><td>7</td><td>2</td></tr>
+</tbody></table>
+<p>All three returned the same text. The even split skipped the specialists. Compare serial and planned to time the same work.</p>
+<div class="command"><code>python -m originmind capacity --brief interface --budget tight --delay-ms 50</code></div>
+<p class="note">The delay simulates waiting. These scripted results cannot predict live model speed or accuracy.</p></div>
+</section>
+<section id="repair">
+<div><small>04 &nbsp; / &nbsp; Repair</small><h2>Try a real test</h2></div>
+<div><p>Thirteen items fit into three boxes of six. Watch a new test catch a missing box, then check the repair against the same suite.</p>
+<div class="command"><code>python -m originmind example repair</code></div>
+<p class="note">Only run project tests on code you trust. Temporary copies still run with your permissions. Optional live workflows can share data with OpenAI and incur charges.</p></div>
+</section>
+</main>
+<footer><a href="index.html">← Explore the globe</a><a href="https://github.com/rehanhsn/OriginMind-ORCH/releases/tag/v0.3.0">Release notes ↗</a></footer>
+</body>
+</html>

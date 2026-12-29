@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 274" role="img" aria-labelledby="title description">
+  <title id="title">Correct hints out of 24</title>
+  <desc id="description">Adding a critic raises basic checks from 12 to 20. Strict checks score 24 with or without a critic.</desc>
+  <rect width="760" height="274" rx="14" fill="#fef7eb"/>
+  <g font-family="system-ui, sans-serif" fill="#171410">
+    <text x="26" y="40" font-size="23" font-weight="600">Correct hints out of 24</text>
+    <g font-size="18">
+      <text x="26" y="86">Basic</text>
+      <text x="26" y="131">Basic + critic</text>
+      <text x="26" y="196">Strict</text>
+      <text x="26" y="241">Strict + critic</text>
+    </g>
+    <path d="M26 156H734" stroke="#cfc3b1"/>
+    <g fill="#e7decf">
+      <rect x="204" y="66" width="456" height="24"/>
+      <rect x="204" y="111" width="456" height="24"/>
+    </g>
+    <g font-size="20" font-weight="600">
+      <rect x="204" y="66" width="228" height="24" fill="#35312c"/>
+      <text x="685" y="86">12</text>
+      <rect x="204" y="111" width="380" height="24" fill="#a44020"/>
+      <text x="685" y="131">20</text>
+      <rect x="204" y="176" width="456" height="24" fill="#35312c"/>
+      <text x="685" y="196">24</text>
+      <rect x="204" y="221" width="456" height="24" fill="#a44020"/>
+      <text x="685" y="241">24</text>
+    </g>
+  </g>
+</svg>

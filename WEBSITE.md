@@ -1,19 +1,33 @@
 # OriginMind website
 
-A static site: no build step and no dependencies.
+The [globe](https://originmind-orch.rehanhasan-ai.workers.dev/) opens seven
+ideas about agent teamwork. The [quick start](https://originmind-orch.rehanhasan-ai.workers.dev/start.html)
+pairs two scripted experiments with a repair example that runs real tests.
+Both pages use static HTML, CSS and JavaScript with no build step.
 
-## Run locally
-Open `index.html`, or run `python3 -m http.server` and visit http://localhost:8000.
+## Preview the site
 
-## Folders
-- `index.html`: the page (keep it at the top level)
-- `assets/css/`: styles
-- `assets/js/content/`: feature text (three topics per feature)
-- `assets/js/globe/`: the globe and its labels
-- `assets/js/intro/`: opening animation and logo
-- `assets/js/ui/`: page effects, dark mode, sound, readout
-- `assets/fonts/`: IBM Plex Mono and its licence
-- `assets/images/`: link preview image
+Open `index.html` directly, or copy only `index.html`, `start.html` and
+`assets/` into an empty preview directory. From that directory run
+`python -m http.server 8000 --bind 127.0.0.1` and open
+[localhost](http://127.0.0.1:8000/). This keeps local configuration and
+working files out of the preview. Copy buttons need clipboard access.
+Commands remain selectable without JavaScript.
 
-## Host on GitHub Pages
-Settings → Pages → Deploy from a branch → `Website-creation`, folder `/ (root)`.
+## Update a lesson
+
+- Edit the seven entries and chapter references in `assets/js/content/features.js`.
+  The globe and panel navigation live in `assets/js/globe/`.
+- Keep the release links in `assets/js/globe/atlas.js` and `start.html` aligned
+  with the version visitors install. The Field Guide index follows main.
+- Edit the examples in `start.html` and clipboard behavior in `assets/js/ui/start.js`.
+  Styles live in `assets/css/`.
+- Run `python tools/check_site.py` from the checkout to compare the displayed
+  drafts, revisions, scores and budget rows with the Python experiments.
+  Check the globe, feature search and quick start on a narrow screen too.
+
+## After merging
+
+Check the production deployment for `main`. Open the globe, follow a lesson
+and try the quick start on the public site. Website updates do not change
+previously published Python packages or release tags.

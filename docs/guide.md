@@ -2,6 +2,7 @@
 
 The full reference. For the short overview, see the [README](../README.md).
 
+Start with the [v0.3.0 experiments](README.md#try-two-experiments-in-v030).
 This guide uses checkout commands and repository paths. For the installed
 command, user data and local builds, see [From checkout to package](28-package.md).
 
@@ -285,7 +286,7 @@ This erases all saved projects and history. Do not delete the whole `.originmind
 
 ## Troubleshooting
 
-Start with `python -m app doctor` or `originmind doctor` on 0.2.0.
+Start with `python -m app doctor` or `originmind doctor` on 0.2.0 or newer.
 Add a path to [check test discovery](30-discovery.md) without running the project.
 
 | Problem | Try |

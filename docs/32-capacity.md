@@ -8,7 +8,7 @@ stay home?
 
     python -m app capacity --brief interface --budget tight
 
-For a build containing this command, use `originmind capacity`. The
+With v0.3.0 installed, run `originmind capacity --brief interface --budget tight`. The
 experiment is offline and uses no saved project or model credentials.
 
 ## Follow the budget
