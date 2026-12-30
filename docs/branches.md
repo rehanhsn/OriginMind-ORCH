@@ -82,6 +82,7 @@ in the pull request so the branch name stays short.
 | [`benchmark/branch-capacity`](https://github.com/rehanhsn/OriginMind-ORCH/tree/benchmark/branch-capacity) | Compare three ways to share agent slots and calls across 28 inputs. | [Lesson](32-capacity.md) |
 | [`benchmark/project-routing`](https://github.com/rehanhsn/OriginMind-ORCH/tree/benchmark/project-routing) | Try repairs separately and together, then grade the selected code with an extra test. | [Lesson](35-project-routing.md) |
 | [`feature/run-metrics`](https://github.com/rehanhsn/OriginMind-ORCH/tree/feature/run-metrics) | Time a command and count shared model requests, tokens and estimated cost once. | [Lesson](36-run-metrics.md) |
+| [`benchmark/live-routing`](https://github.com/rehanhsn/OriginMind-ORCH/tree/benchmark/live-routing) | Compare local and model choices against four strategies on one shared hint. | [Lesson](37-live-routing.md) |
 
 ## Where are the project and website changes?
 
