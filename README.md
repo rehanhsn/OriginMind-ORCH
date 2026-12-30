@@ -1,28 +1,42 @@
 ![OriginMind — Agreement is not proof.](docs/originmind-atlas.svg)
 
-# When does a second opinion help?
+# OriginMind
 
-**OriginMind** is a Python toolkit for testing how a team of software agents reviews and repairs its work. Give each approach the same starting mistake, then see which one catches it and how much extra work it takes.
+**When does a second opinion help?** OriginMind lets you compare how software agents review answers and repair Python code. See which mistakes they catch and how many rewrites they need.
 
-[Visual tour](https://originmind-orch.rehanhasan-ai.workers.dev/) · [Field guide](docs/README.md) · [Roadmap](docs/roadmap.md) · [MIT license](LICENSE)
+**Python 3.10+** · Scripted offline demos · No API key
 
-## One word changes the instruction
+[Explore three examples in your browser](https://originmind-orch.rehanhasan-ai.workers.dev/package#review) · [Visual tour](https://originmind-orch.rehanhasan-ai.workers.dev/) · [Field guide](docs/README.md) · [MIT license](LICENSE)
 
-A player needs **one** keypress to mark a target. The writer adds a second one.
+## Can you spot the extra step?
 
-> Press F **twice** to mark target.
+The player needs **one** keypress. The writer suggests “Press F **twice** to mark target.” Both the writer and a separate critic approve it. A strict check allows only two sentence patterns. Neither permits “twice,” so the writer tries again.
 
-The writer’s own review and a separate critic both let “twice” through. A stricter check accepts only two sentence patterns. Neither allows the extra word, so the writer tries again.
+<details>
+<summary>Watch the four approaches in 12 seconds</summary>
 
-> Press F to mark target.
+![The writer, self-review and critic keep “twice.” Only the critic plus a strict check produces “Press F to mark target.”](docs/one-mistake.gif)
 
-A strict format works well for this short hint. What happens when the rules leave more room for interpretation?
+</details>
 
-## Try it locally
+## Run the example
 
-Prefer to skip the clone? Follow the [v0.3.0 package guide](https://originmind-orch.rehanhasan-ai.workers.dev/package) or install with `python -m pip install --upgrade originmind==0.3.0`.
+In a virtual environment, install the package and run the first case. If your system uses `python3`, use it for both commands.
 
-The examples below use **Python 3.10+** and the standard library. After cloning, they run offline with scripted agents and no API key.
+```sh
+python -m pip install originmind==0.3.0
+python -m originmind benchmark --case extra-step-F
+```
+
+At the end of the output, compare **C** (critic) with **D** (critic plus strict check).
+
+```text
+C Press F twice to mark target.
+D Press F to mark target.
+```
+
+<details>
+<summary>Run from source instead</summary>
 
 ```sh
 git clone https://github.com/rehanhsn/OriginMind-ORCH.git
@@ -30,75 +44,79 @@ cd OriginMind-ORCH
 python -m app benchmark --case extra-step-F
 ```
 
-Look at the last four answers. Only **D** removes “twice.” If your system uses `python3`, substitute it for `python` throughout.
+From the repository root, replace `python -m originmind` with `python -m app` in the examples below.
+
+</details>
 
 ## What did the extra check catch?
 
-Across 60 scripted hints, adding the strict check to the critic produced **five more correct answers** and **ten more rewrites**. Five of those extra rewrites changed hints that were already correct.
+Across 60 scripted hints, the strict check helped the critic get **five more answers right**. It also led to **ten more rewrites**, five of which changed answers that were already correct.
 
-| Review approach | Correct hints | Rewrites |
+| Approach | Correct hints | Rewrites |
 | --- | ---: | ---: |
 | Writer alone | 20/60 | 0 |
 | Writer checks its own work | 40/60 | 20 |
 | Separate critic | 55/60 | 40 |
 | Critic plus strict check | 60/60 | 50 |
 
-Run `python -m app benchmark` to [reproduce the comparison](docs/05-benchmarks.md).
+The writer and strict checker share two templates. This favors the checker and can rule out valid paraphrases. The scores describe these scripted tasks only.
 
-## What if the check comes first?
+Run `python -m originmind benchmark` to [reproduce the results](docs/05-benchmarks.md).
 
-Consider “**Never** press U to unlock gate.” A basic check finds the right key and action, and the sentence fits the length limit. The critic catches the word that reverses the instruction.
+## When does the critic help?
 
-On a [separate set of 24 hints](docs/31-review.md), we kept the drafts fixed and added a critic to each kind of check.
+“**Never** press U to unlock gate” has the right key and action and fits the length limit. A basic check accepts it. The critic spots the word that reverses the instruction.
 
-![Correct hints out of 24. Adding a critic raised basic checks from 12 to 20. Strict checks stayed at 24 with or without a critic.](docs/review-comparison.svg)
+On [24 different hints](docs/31-review.md), we gave each checker the same drafts with and without a critic.
 
-With basic checks, the critic corrected **eight more hints** for 11 extra rewrites. With strict checks, it added **two rewrites** and improved no answers.
+![Adding a critic raised the basic check from 12 to 20 correct hints out of 24. The strict check scored 24 both ways.](docs/review-comparison.svg)
 
-**Why the results differ** · The writer and strict checker share two sentence templates. That gives the checker an advantage and can rule out valid paraphrases. Both experiments use scripted hints and allow at most one rewrite per hint. They tell us what happened on these examples. Accuracy with live models or other tasks remains an open question.
+With basic checks, the critic corrected **eight more hints** for 11 extra rewrites. With strict checks, it added **two rewrites** without improving the score. Both experiments allow at most one rewrite per hint. Performance with live models remains an open question.
 
 <details>
 <summary>Replay the second experiment</summary>
 
 ```sh
-python -m app compare --case never
-python -m app compare
+python -m originmind compare --case never
+python -m originmind compare
 ```
 
-The output calls the basic check `literal` and the strict check `verify`. Use `python -m app compare --json` to inspect individual decisions.
+The output calls the basic check `literal` and the strict check `verify`. Add `--json` to inspect individual decisions.
 
 </details>
 
-## From game hints to Python code
+## Can a new test catch a bug in Python code?
 
-How many boxes do you need for 13 items if each box holds six? **Three.** The first shipping function rounds down and passes its original tests. A new test exposes the missing box.
+Thirteen items need **three boxes** if each box holds six. A shipping function rounds down to two and still passes its original tests. Watch a new test expose the missing box.
 
 ```sh
-python -m app example repair
+python -m originmind example repair
 ```
 
-The demo runs real Python tests against two scripted proposals. The second passes six tests and ends in `review`, leaving the proposed changes for you to inspect.
+The demo runs real Python tests against two scripted proposals. The second passes six tests and ends in `review`, leaving the changes for you to inspect.
 
 <details>
 <summary>Explore planning, teamwork, memory and repair</summary>
 
-Run these from the repository root.
-
 | Experiment | Command |
 | --- | --- |
-| Choose a review strategy | `python -m app.route --draft "Press J twice to jump."` |
-| Identify an ambiguous key | `python -m app.team --draft "Press J or K to jump."` |
-| Divide a portfolio brief between specialists | `python -m app.delegate --workers 2` |
-| Save a brief for a future run | `python -m app.delegate --project portfolio --audience recruiters` |
-| Investigate a request that returns an empty list | `python -m app.integrate --execute` |
-| Repair a built-in function | `python -m app.integrate --repair-code offline --project lab` |
+| Choose a review strategy | `python -m originmind run --draft "Press J twice to jump."` |
+| Identify an ambiguous key | `python -m originmind team --draft "Press J or K to jump."` |
+| Divide a portfolio brief between specialists | `python -m originmind delegate --workers 2` |
+| Save a brief for a future run | `python -m originmind delegate --project portfolio --audience recruiters` |
+| Investigate a request that returns an empty list | `python -m originmind integrate --execute` |
+| Repair a built-in function | `python -m originmind integrate --repair-code offline --project lab` |
+
+Commands with `--project` save local data. If your home directory is read-only, set [`ORIGINMIND_HOME`](docs/28-package.md) to a writable folder.
 
 Some [routing paths](docs/12-routing.md) and delegated briefs skip the final independent check. See [project memory](docs/08-memory.md) for what gets saved and [all commands](docs/commands.md) for more examples.
 
 </details>
 
-**Before using your own data** · Only run tests on code you trust. Temporary copies do not isolate code from your account. [Optional live mode](docs/guide.md#live-mode-paid) sends task data to OpenAI and may incur charges. The results above use offline mode only.
+**Before using your own data** · Only run tests on code you trust. Temporary copies do not isolate code from your account. [Optional live mode](docs/guide.md#live-mode-paid) sends task data to OpenAI and may incur charges.
 
 ## Found a case the checks miss?
 
-[Open an issue](https://github.com/rehanhsn/OriginMind-ORCH/issues) with the task, the draft and what you expected the reviewer to catch. Leave out private data and API keys. For code changes, run `python -m unittest -q` before submitting.
+[Open an issue](https://github.com/rehanhsn/OriginMind-ORCH/issues) with the task, the draft and what you expected the reviewer to catch. Leave out private data and API keys. For code changes, run `python -m unittest -q` from the repository root.
+
+[Package guide](https://originmind-orch.rehanhasan-ai.workers.dev/package) · [Roadmap](docs/roadmap.md)
