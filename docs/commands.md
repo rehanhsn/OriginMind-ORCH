@@ -15,6 +15,17 @@ run `originmind --help` to see its commands. Try `originmind example repair`
 for a self-contained exercise or `originmind project .` to inspect the
 current directory.
 
+## What did this run cost?
+
+    python -m app --metrics run --draft "Press J twice to jump." --trace
+    python -m app --metrics unseen --pairs
+    python -m app --metrics-json project-routing --case checkout --json
+
+From the current checkout, put the metrics flag before the command.
+The [run report](36-run-metrics.md) goes to standard error. With
+`--metrics-json`, parse its last line as JSON. The original command keeps
+its output and exit status. These examples use no paid API calls.
+
 ## Check the installation and test layout
 
     python -m app doctor

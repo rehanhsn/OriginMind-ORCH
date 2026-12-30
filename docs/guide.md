@@ -76,6 +76,10 @@ For code changes, try `python -m app project-routing --case checkout`.
 Compare [three repair strategies and the router](35-project-routing.md)
 on the same files before a separate test grades each choice.
 
+Place `--metrics` before the command to [measure time and usage](36-run-metrics.md).
+Try `python -m app --metrics project-routing` to see how many suites the
+comparison actually runs when strategies share the same tests.
+
 ### Design rules
 
 - Call budgets are checked before a team is created, and retries are capped.
@@ -272,6 +276,7 @@ Guides are in `docs/`, sample inputs in `examples/` and tests in `tests/`.
 | `team.py`, `demo.py` | Hint team and demo |
 | `critic.py`, `evaluate.py` | Review drafts and measure the critic |
 | `models.py`, `usage.py` | OpenAI adapter and spending limits |
+| `metrics.py` | Measure elapsed time and summarize confirmed usage and pending reservations by role |
 | `benchmark.py`, `benchmark_cases.py` | Compare strategies |
 | `delegation.py`, `delegate.py` | Build and run agent trees |
 | `workspace.py` | Versioned storage |

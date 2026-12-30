@@ -4,6 +4,7 @@ from collections import Counter
 import json
 
 from .benchmark import STRATEGIES
+from .metrics import timed
 from .routing import CEILING, StepLimit, hint_plan, run_hint
 from .routing_eval import TRAIN, fit
 from .unseen_cases import CASES, PAIRS
@@ -12,7 +13,7 @@ from .unseen_cases import CASES, PAIRS
 def trial(case, profile, max_steps):
     # Choose first. A normal run stops here if the chosen route exceeds the limit.
     try:
-        plan = hint_plan(case.task, case.draft, profile=profile, max_steps=max_steps)
+        plan = timed("routing", hint_plan, case.task, case.draft, profile=profile, max_steps=max_steps)
     except StepLimit as exc:
         plan = exc.plan
 
@@ -22,7 +23,7 @@ def trial(case, profile, max_steps):
         if ceiling > max_steps:
             outcomes[strategy] = dict(status="blocked", steps=0, answer=None, trace=[])
             continue
-        result = run_hint(case.task, case.draft, strategy)
+        result = timed(strategy, run_hint, case.task, case.draft, strategy)
         answer = result["answer"] if result["delivered"] else None
         status = "withheld"
         if answer is not None:

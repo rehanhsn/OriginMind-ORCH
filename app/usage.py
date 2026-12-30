@@ -1,4 +1,5 @@
 """Local limits for live runs. All amounts are integer billionths of a US dollar."""
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import sqlite3
@@ -14,6 +15,7 @@ class ModelError(RuntimeError):
 
 USD = 1_000_000_000
 LEDGER = DATA_DIR / "usage.sqlite3"
+active_run = ContextVar("active_run", default=None)
 RESERVE = USD // 1000  # $0.001 per short Luna request, including a safety margin.
 
 
@@ -60,6 +62,9 @@ class Meter:
         self.requests = self.inputs = self.outputs = self.cost = 0
         self.pending = 0
         self._lock = Lock()
+        # A delegation team can share this meter across worker threads.
+        self._run = active_run.get()
+        self._receipts = {}
 
     def reserve(self, role):
         # Serialize accounting only. The network call runs outside this lock.
@@ -94,6 +99,9 @@ class Meter:
             db.close()
         self.requests += 1
         self.pending += RESERVE
+        run = active_run.get() or self._run
+        if run is not None:
+            self._receipts[ticket] = run.reserve(role)
         return ticket
 
     def settle(self, ticket, usage):
@@ -116,6 +124,9 @@ class Meter:
         self.inputs += usage.inputs
         self.outputs += usage.outputs
         self.cost += usage.cost
+        receipt = self._receipts.pop(ticket, None)
+        if receipt is not None:
+            receipt.settle(usage)
         if usage.cost > RESERVE:
             raise ModelError("Usage exceeded the request estimate. Stopping this run.")
 
