@@ -49,6 +49,28 @@ The same model plays several roles in separate requests. This tests
 how role instructions and a local verifier affect one draft. A single
 comparison cannot tell you which router usually wins.
 
+## What happened when both routers saw “twice”?
+
+In one live `map-repeat` run with `gpt-6-luna`, both routes removed
+the extra press. Only one answer matched the grading rules.
+
+| Router | Pick | Answer | Grade | Requests | Estimated USD |
+| --- | --- | --- | --- | ---: | ---: |
+| Local | D · Critic + checks | `Press F1 to show or hide map.` | Correct | 2 | 0.0001792 |
+| Model | B · Self-review | `F1: Show or hide map.` | Wrong | 3 | 0.0002201 |
+
+Compare the model's answer with the accepted form `F1: show or hide map`.
+The capital S and final period changed the score even though the key and
+action were right. When you read a failure, check whether the user would
+take the wrong action or whether the answer missed a formatting rule.
+
+The independent critic alone (C) produced the same answer as D for
+$0.0001777, the lowest estimated cost among correct strategies. The
+model's routing decision itself cost an estimated $0.0000969, included
+in its row. The full comparison shared six requests across the strategies
+and used 1,140 input and 624 output tokens in 15.9 seconds. Its estimated
+total was $0.000426. Repeating the experiment may give different results.
+
 ## How much work did each choice need?
 
 Use `--json` to inspect the rows. Each fixed strategy shows its own
