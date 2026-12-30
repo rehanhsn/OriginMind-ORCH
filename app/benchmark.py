@@ -94,6 +94,13 @@ def run_case(case, roles=None):
     else:
         # Replaying a fixture incurs no generation latency or API charges.
         draft, generation = case.draft, Work()
+    return compare_draft(case, draft, roles, generation)
+
+
+def compare_draft(case, draft, roles=None, generation=Work()):
+    """Evaluate four strategies on the same text, optionally supplied by a router."""
+    task = case.task
+    meter = roles.meter if roles else None
 
     def author():
         if roles:
@@ -115,7 +122,7 @@ def run_case(case, roles=None):
         "C": (external, generation + external_work),
         "D": (external + failures, generation + external_work + check_work),
     }
-    results = []
+    trials = []
     rewrites = {}
     for strategy, (feedback, work) in decisions.items():
         final = draft
@@ -138,7 +145,12 @@ def run_case(case, roles=None):
                 failures, recheck = measure(lambda: verify_hint(task, final))
                 work += recheck
             delivered = not failures
-        baseline = case.grade(draft)
+        trials.append((strategy, final, delivered, feedback, work))
+
+    # Keep evaluation labels out of the entire proposal and review loop.
+    results = []
+    baseline = case.grade(draft)
+    for strategy, final, delivered, feedback, work in trials:
         results.append(Result(case.name, strategy, draft, final, baseline, case.grade(final),
                               delivered, not verify_hint(task, final), feedback,
                               strategy != "A" and not feedback and not baseline, work))

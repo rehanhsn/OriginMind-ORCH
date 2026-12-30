@@ -98,6 +98,14 @@ which valid drafts survive unchanged and which still get rewritten.
 receipt that agree on the wrong fee. Compare six small projects and replay
 a real two-file OriginMind repair from Git history.
 
+[What did this run cost?](36-run-metrics.md) shows why four strategies
+can share three model requests. Measure the time spent in tests and see
+which token counts contribute to the estimate.
+
+[When is a model worth asking for a second opinion?](37-live-routing.md)
+compares the local router with an optional model decision. Both choose
+before any reviewer responds. Try `python -m app live-routing` offline.
+
 ## From a brief to a plan
 
 [What has to happen first?](13-plans.md) follows a request through the

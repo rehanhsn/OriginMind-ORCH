@@ -28,7 +28,9 @@ verifier runs the same tests against the new code in a temporary copy.
     originmind compare --case never
     originmind unseen --case map-repeat
     originmind unseen --pairs
+    originmind live-routing --case map-repeat
     originmind project-routing --case checkout
+    originmind --metrics project-routing --case checkout
     originmind capacity --brief interface --budget tight
     originmind plan "Verify API contract then test API"
     originmind --help

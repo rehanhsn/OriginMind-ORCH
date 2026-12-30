@@ -1,9 +1,11 @@
 """Run OriginMind's offline lessons and project tools."""
 import argparse
+from contextlib import nullcontext
 from importlib import import_module
 import sys
 
 from . import __version__
+from .metrics import measure
 
 
 COMMANDS = {
@@ -14,6 +16,7 @@ COMMANDS = {
     "benchmark": ("benchmark", "Compare four review strategies"),
     "compare": ("compare", "Measure the value of independent review on fresh hints"),
     "unseen": ("unseen", "Test routing on new tasks and unfamiliar wording"),
+    "live-routing": ("live_routing", "Compare local and model routing on one hint (offline by default)"),
     "project-routing": ("project_routing", "Compare repair strategies on trusted Python projects"),
     "capacity": ("capacity", "Measure unused branch budgets on matched portfolio briefs"),
     "delegate": ("delegate", "Build a team for a portfolio brief"),
@@ -39,9 +42,13 @@ def example(argv):
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
     parser = argparse.ArgumentParser(
-        prog="originmind", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+        prog="originmind", description=__doc__, allow_abbrev=False,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="Try: originmind example repair\nUse originmind COMMAND --help for options.")
     parser.add_argument("--version", action="version", version=f"OriginMind {__version__}")
+    metrics = parser.add_mutually_exclusive_group()
+    metrics.add_argument("--metrics", action="store_true", help="Show time, tokens and API cost on stderr")
+    metrics.add_argument("--metrics-json", action="store_true", help="Write metrics as the final line on stderr")
     choices = parser.add_subparsers(dest="command", metavar="COMMAND", required=True)
     choices.add_parser("example", help="Run a scripted example with real local checks")
     for name, (_, description) in COMMANDS.items():
@@ -50,8 +57,13 @@ def main(argv=None):
         parser.print_help()
         return 0
     # Each existing command owns its arguments, help, validation and exit status.
-    command = parser.parse_args(args[:1]).command
-    if command == "example":
-        return example(args[1:])
-    module = import_module(f".{COMMANDS[command][0]}", __package__)
-    return module.main(args[1:], prog=f"originmind {command}") or 0
+    end = 2 if args[0] in ("--metrics", "--metrics-json") else 1
+    options = parser.parse_args(args[:end])
+    command = options.command
+    context = (measure(command, as_json=options.metrics_json)
+               if options.metrics or options.metrics_json else nullcontext())
+    with context:
+        if command == "example":
+            return example(args[end:])
+        module = import_module(f".{COMMANDS[command][0]}", __package__)
+        return module.main(args[end:], prog=f"originmind {command}") or 0

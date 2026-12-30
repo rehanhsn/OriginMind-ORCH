@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Live routing](docs/37-live-routing.md) compares a local choice and an optional model choice against four strategies on the same draft.
+- [Run metrics](docs/36-run-metrics.md) show elapsed time, confirmed tokens, estimated API cost and unresolved reservations.
 - [Unseen hints](docs/33-unseen.md) compare routing decisions on new tasks.
 - [Wording checks](docs/34-wording.md) keep recognized single-key instructions intact. Valid synonyms may still trigger unnecessary edits.
 - The [review lab](lab.html) replays paired drafts and lets you check custom wording locally.

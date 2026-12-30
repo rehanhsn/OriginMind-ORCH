@@ -80,6 +80,20 @@ def main():
             require(projects["summary"]["routed"]["verified"] == 1
                     and projects["summary"]["first"]["blocked"] == 1,
                     "Project routing comparison failed")
+        if "originmind/metrics.py" in files:
+            measured = subprocess.run([str(command), "--metrics-json", "unseen", "--case", "map-repeat",
+                                       "--json"], cwd=root, env=env, check=True, timeout=90,
+                                      capture_output=True, text=True)
+            metrics = json.loads(measured.stderr.splitlines()[-1])
+            require(json.loads(measured.stdout)["drafts"] == 1 and metrics["api_calls"] == 0
+                    and metrics["stages"]["routing"]["calls"] == 1 and metrics["elapsed_ms"] >= 0,
+                    "Run metrics missing or mixed with command output")
+        if "originmind/live_routing.py" in files:
+            routes = json.loads(run("live-routing", "--case", "map-repeat", "--json"))
+            require(routes["mode"] == "offline" and routes["actual_usage"]["api_calls"] == 0
+                    and routes["routes"]["local"]["strategy"] == "D"
+                    and routes["routes"]["local"]["status"] == "correct",
+                    "Offline preview of live routing failed")
         if "originmind/capacity.py" in files:
             capacity = json.loads(run("capacity", "--brief", "interface", "--budget", "tight", "--json"))
             require(capacity["summary"]["even"]["stranded_pairs"] == 1
