@@ -69,6 +69,12 @@ def main():
             require(unseen["api_calls"] == 0 and unseen["summary"]["routed"]["correct"] == 1
                     and unseen["cases"][0]["plan"]["strategy"] == "D",
                     "Unfamiliar hint routing failed")
+        if "originmind/wording.py" in files:
+            pairs = json.loads(run("unseen", "--pairs", "--json"))
+            require(pairs["wording"]["routed"]["preserved"] == 8
+                    and pairs["wording"]["routed"]["invalid_preserved"] == 0
+                    and pairs["summary"]["routed"]["correct"] == 18,
+                    "Hint preservation failed")
         if "originmind/capacity.py" in files:
             capacity = json.loads(run("capacity", "--brief", "interface", "--budget", "tight", "--json"))
             require(capacity["summary"]["even"]["stranded_pairs"] == 1

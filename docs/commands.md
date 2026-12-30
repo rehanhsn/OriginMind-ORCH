@@ -165,6 +165,7 @@ Use the current checkout for these v0.4.0 development commands.
     python -m app run --key F1 --action "show or hide map" --draft "Tap F1 twice to show or hide map." --trace
     python -m app unseen
     python -m app unseen --case map-repeat
+    python -m app unseen --pairs
     python -m app unseen --max-steps 3 --json
 
 `--trace` runs one route for your draft. If the budget blocks it,
@@ -172,6 +173,8 @@ the trace has a null result and the command exits with status 2.
 `unseen` runs a comparison, so blocked rows count towards the report
 and a completed comparison exits successfully.
 See [the unfamiliar hints](33-unseen.md) for the scoring rules.
+Use [the paired examples](34-wording.md) to compare unnecessary rewrites
+and incorrect drafts kept unchanged.
 
 ## Repair the client extractor
 

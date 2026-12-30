@@ -88,7 +88,11 @@ could require. Remove `--plan` to see what happens to the word “twice.”
 [Who should check a hint the team has never seen?](33-unseen.md) follows
 one key through four routes. From the current checkout, try
 `python -m app unseen --case map-repeat`. Compare it with `map-once` to
-see when an extra check catches an error and when it wastes work.
+see which instruction needs another check.
+
+[When should a writer leave a hint alone?](34-wording.md) changes one
+detail in each of nine pairs. Run `python -m app unseen --pairs` to see
+which valid drafts survive unchanged and which still get rewritten.
 
 ## From a brief to a plan
 

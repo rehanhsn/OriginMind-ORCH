@@ -49,6 +49,7 @@ in the pull request so the branch name stays short.
 | --- | --- | --- |
 | [`feature/task-routing`](https://github.com/rehanhsn/OriginMind-ORCH/tree/feature/task-routing) | Choose a review strategy using previous results, the budget and project checks. | [Lesson](12-routing.md) |
 | [`feature/unseen-routing`](https://github.com/rehanhsn/OriginMind-ORCH/tree/feature/unseen-routing) | Trace a decision and compare four review strategies on eight new goals. | [Lesson](33-unseen.md) |
+| [`feature/preserve-wording`](https://github.com/rehanhsn/OriginMind-ORCH/tree/feature/preserve-wording) | Keep valid one-key hints unchanged and test them against similar instructions that contain errors. | [Lesson](34-wording.md) |
 | [`feature/brief-to-plan`](https://github.com/rehanhsn/OriginMind-ORCH/tree/feature/brief-to-plan) | Turn a request into steps and check which ones depend on others. | [Lesson](13-plans.md) |
 | [`feature/plan-recovery`](https://github.com/rehanhsn/OriginMind-ORCH/tree/feature/plan-recovery) | Keep a finished introduction while the team recovers from an API failure. | [Lesson](14-recovery.md) |
 | [`feature/recovery-history`](https://github.com/rehanhsn/OriginMind-ORCH/tree/feature/recovery-history) | Record which recovery attempts passed verification for the same task. | [Lesson](15-lessons.md) |

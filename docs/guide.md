@@ -62,7 +62,10 @@ Each path can also be run directly.
 | C | Critic | Independent review, rewrite if needed | Warnings in the instruction, such as "never" or "might" | 3 |
 | D | Critic + checks | Review, verifier, rewrite, recheck | Any other wording, such as "Press J twice to jump." | 5 |
 
-A **step** is one unit of hint work: the starting draft, a review, a check, a rewrite or a recheck. "Chosen for" reflects the current saved benchmark data.
+A **step** counts the starting draft, a review, a check, a rewrite or a recheck.
+The table describes the saved profile. The router also sends
+[recognized one-key paraphrases](34-wording.md) to A. This preserves the
+original wording without changing the verifier's exact format rules.
 
 From the current checkout, run `python -m app unseen --case map-repeat`
 to [compare a decision with the alternatives](33-unseen.md). For your
@@ -237,7 +240,7 @@ Offline run on 26 Dec 2026, commit `6ae081f`. **148 of 148 tests passed.**
 
 | Comparison | Baseline | Compared with |
 | --- | --- | --- |
-| [Steps](#router-strategies): total across 24 test cases, always D vs. router (both solved all 24) | 112 | 76 |
+| [Steps](#router-strategies) across 24 test cases, always D vs. router (both solved all 24) | 112 | 60 |
 | Critic on development examples (baseline vs. evidence review) | 9/18 | 18/18 |
 | Critic on a separate check set (baseline vs. evidence review) | 4/8 | 6/8 |
 | 1 vs. 2 workers, 100 ms simulated delay, one run each | 703 ms | 504 ms |
@@ -272,6 +275,7 @@ Guides are in `docs/`, sample inputs in `examples/` and tests in `tests/`.
 | `execution.py`, `user_service.py` | Runtime checks on a test service |
 | `code_repair.py` | Repair one function |
 | `routing.py`, `route.py` | Choose and run a workflow |
+| `wording.py` | Match a complete one-key instruction before deciding to rewrite it |
 | `task_plan.py`, `plan.py` | Interpret a brief, validate dependencies and preview a task plan |
 | `recovery.py` | Save progress, choose a recovery action and recheck dependencies |
 | `lessons.py` | Rank eligible fixes using exact history or overlapping portfolio topics |

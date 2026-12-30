@@ -20,14 +20,15 @@ def fit(cases):
 
 
 def evaluate(cases, profile):
-    totals = {s: dict(success=0, steps=0) for s in (*STRATEGIES, "routed")}
+    totals = {s: dict(success=0, steps=0) for s in (*STRATEGIES, "profile", "routed")}
     choices = Counter()
     for case in cases:
-        choice = hint_plan(case.task, case.draft, profile=profile)["strategy"]
-        choices[choice] += 1
+        plan = hint_plan(case.task, case.draft, profile=profile)
+        choices[plan["strategy"]] += 1
+        routes = {"profile": plan["profile_strategy"], "routed": plan["strategy"]}
+        outcomes = {s: run_hint(case.task, case.draft, s) for s in STRATEGIES}
         for name, row in totals.items():
-            strategy = choice if name == "routed" else name
-            outcome = run_hint(case.task, case.draft, strategy)
+            outcome = outcomes[routes.get(name, name)]
             row["success"] += int(outcome["delivered"] and case.grade(outcome["answer"]))
             row["steps"] += outcome["steps"]
     return dict(results=totals, choices=dict(choices))

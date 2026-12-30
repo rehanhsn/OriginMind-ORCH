@@ -1,4 +1,4 @@
-"""Eight new goals. Keep these labelled drafts out of profile fitting."""
+"""New goals and contrast pairs. Keep all labelled drafts out of profile fitting."""
 from .benchmark_cases import Case
 from .team import Task
 
@@ -44,4 +44,34 @@ CASES = (
             ("label", "Clear cell (Delete).", True),
             ("choice", "Use Delete or Backspace to clear cell.", False),
             ("count", "Press Delete four times to clear cell.", False)),
+)
+
+
+def pair(name, key, action, valid, invalid, limit=48):
+    task = Task(key, action, limit, max_revisions=1)
+    yield Case(name + "-valid", task, valid, True)
+    yield Case(name + "-invalid", task, invalid, False)
+
+
+# A separate regression set. Each pair changes one requirement. The last
+# pair includes a valid paraphrase outside the supported grammar.
+PAIRS = (
+    *pair("count", "F5", "refresh page",
+          "Tap F5 once to refresh page.", "Tap F5 twice to refresh page."),
+    *pair("certainty", "F6", "move focus",
+          "To move focus, hit F6.", "To move focus, hit F6?"),
+    *pair("modifier", "F7", "check spelling",
+          "Check spelling using F7.", "Check spelling using Shift+F7."),
+    *pair("case", "Esc", "dismiss alert",
+          "Dismiss alert (Esc).", "Dismiss alert (ESC)."),
+    *pair("negation", "F8", "pause playback",
+          "F8 will pause playback.", "F8 will not pause playback."),
+    *pair("object", "F9", "open file",
+          "F9 opens the file.", "F9 opens the folder."),
+    *pair("sequence", "F10", "show menu",
+          "Show menu by pressing F10.", "Show menu by pressing F10 then X."),
+    *pair("length", "F11", "zoom out",
+          "Hit F11 to zoom out.", "Hit F11 once to zoom out.", 20),
+    *pair("synonym", "F12", "save document",
+          "Use F12 to store the document.", "Use F12 to discard the document."),
 )

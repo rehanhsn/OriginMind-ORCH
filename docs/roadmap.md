@@ -35,8 +35,9 @@ traces the selected route and compares it with four fixed strategies on
 eight new goals. The experiment separates familiar formats from 24 new
 patterns and counts what happens when the budget runs out.
 
-An open question is how to recognize a valid paraphrase without also
-accepting an extra instruction. Compare `map-once` with `map-repeat`.
+[When should a writer leave a hint alone?](34-wording.md) compares
+nine pairs of hints. The router can keep a complete one-key instruction
+while rejecting an extra press. Recognizing synonyms remains open.
 
 ## Direction
 

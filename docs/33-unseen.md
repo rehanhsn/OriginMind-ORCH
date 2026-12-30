@@ -40,8 +40,10 @@ Keep the task fixed. Run the following command with each draft in the table.
 | Maybe press F1 to show or hide map. | “Maybe” makes the instruction uncertain | C · Critic | 3 |
 | Tap F1 twice to show or hide map. | Unfamiliar instruction | D · Critic and verifier | 5 |
 
-The router ranks the four strategies by correct deliveries in the group.
+The training profile ranks the four strategies by correct deliveries in the group.
 Ties go to the smallest worst-case step count, then A through D in order.
+The router also checks for [supported paraphrases](34-wording.md) that
+the worker can keep unchanged.
 The router stops if nobody succeeded or the chosen route exceeds the budget.
 
 Use `--plan` instead of `--trace` to see the decision without running it.
@@ -75,15 +77,17 @@ accept several correct paraphrases. Every strategy gets at most one rewrite.
 | Self-review | 21 | 70 | 13 | 54 |
 | Critic | 29 | 80 | 21 | 64 |
 | Critic and verifier | 32 | 144 | 24 | 120 |
-| Router | 32 | 106 | 24 | 98 |
+| Profile alone | 32 | 106 | 24 | 98 |
+| Router | 32 | 76 | 24 | 68 |
 
-The router chose A eight times, B six times, C five times and D thirteen
-times. It saved 38 steps compared with always using D. The eight familiar
+The router chose A sixteen times, B five times, C five times and D six
+times. It saved 68 steps compared with always using D. The eight familiar
 drafts account for 16 of those savings. Steps count workflow operations,
 excluding fitting, routing and grading. They do not measure elapsed time,
 tokens or money.
 
-With a three-step limit, 19 routed drafts succeeded and 13 were blocked.
+With a three-step limit, 26 routed drafts succeeded and six were blocked.
+The profile alone delivered 19 and blocked 13.
 The critic alone delivered 29 correct and three wrong answers. The router
 prioritizes preserving checks, even when that means fewer deliveries.
 A blocked route never starts. A withheld answer failed a final check.
@@ -92,10 +96,10 @@ A blocked route never starts. A withheld answer failed a final check.
 
     python -m app unseen --case map-once
 
-“Press F1 once to show or hide map.” is already correct. The router
-makes the same choice as for “twice” and spends five steps. The worker
-alone would have needed one. Across all correct routes, the team used
-36 more steps than the cheapest correct choices in hindsight. The answer
+“Press F1 once to show or hide map.” is already correct. The profile
+alone would spend five steps. The router recognizes “once” and keeps
+the draft in one step. Across all correct routes, the team used six
+more steps than the cheapest correct choices in hindsight. The answer
 labels needed to make those choices are unavailable during a real run.
 
 These examples are scripted regression tests. They show how the rules
@@ -117,4 +121,4 @@ decisions use separate rules and are outside the hint scores.
 
 ---
 
-[Previous ← Where did the spare slots go?](32-capacity.md) | [Field Guide](README.md) | [Roadmap](roadmap.md)
+[Previous ← Where did the spare slots go?](32-capacity.md) | [Field Guide](README.md) | [Next → When should a writer leave a hint alone?](34-wording.md)
