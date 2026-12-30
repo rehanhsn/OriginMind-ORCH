@@ -80,6 +80,10 @@ Place `--metrics` before the command to [measure time and usage](36-run-metrics.
 Try `python -m app --metrics project-routing` to see how many suites the
 comparison actually runs when strategies share the same tests.
 
+Run `python -m app live-routing --case map-repeat` to see which review
+the local router chose. The [live routing lesson](37-live-routing.md)
+explains how to compare it with a model on the same draft.
+
 ### Design rules
 
 - Call budgets are checked before a team is created, and retries are capped.
@@ -300,6 +304,7 @@ Guides are in `docs/`, sample inputs in `examples/` and tests in `tests/`.
 | `learning_eval.py` | Compare recovery decisions with and without prior experience |
 | `routing_eval.py`, `routing_profile.json` | Evaluate the router and store its data |
 | `unseen.py`, `unseen_cases.py` | Compare choices on new goals and measure extra work against the cheapest correct route |
+| `live_routing.py` | Compare local and model decisions before sharing the work of four review strategies |
 | `project_routing.py`, `project_cases.py` | Compare edits on temporary project copies and check the result against a separate test |
 
 If you used an earlier branch, `python integrate.py` is now `python -m app.integrate`.

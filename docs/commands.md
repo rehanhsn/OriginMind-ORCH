@@ -187,6 +187,16 @@ See [the unfamiliar hints](33-unseen.md) for the scoring rules.
 Use [the paired examples](34-wording.md) to compare unnecessary rewrites
 and incorrect drafts kept unchanged.
 
+## Would a model choose the same review?
+
+    python -m app live-routing --case map-repeat
+    python -m app live-routing --case map-once --json
+
+The default is offline. Add `--live` to send one built-in example to
+OpenAI for up to six paid requests. Use `--metrics` before the command
+for token and cost totals. See [the comparison](37-live-routing.md)
+for the grading rules and what happens if the model returns no answer.
+
 ## Which repair should run first?
 
     python -m app project-routing
