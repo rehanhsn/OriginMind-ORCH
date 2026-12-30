@@ -43,8 +43,11 @@ while rejecting an extra press. Recognizing synonyms remains open.
 three fixed repair strategies with a router on six small projects.
 A separate replay checks a two-file repair from OriginMind's history.
 
-Proposed next steps are to measure time, token use and cost, then compare
-routing choices on a small set of live model runs before release checks.
+[What did this run cost?](36-run-metrics.md) measures elapsed time and
+counts model requests, confirmed tokens and estimated API costs by role.
+
+The proposed next step is to compare routing choices on a small set of
+live model runs before release checks.
 
 ## Direction
 

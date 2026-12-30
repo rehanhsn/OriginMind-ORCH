@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 
+from .metrics import timed
 from .project import GOAL, edit, verify
 from .project_cases import CASES, case
 from .project_files import LIMIT, discovery_issues, run_tests, snapshot
@@ -47,8 +48,8 @@ def evaluate(name, files, edits, holdout, timeout=30):
         raise ValueError("Supply one to four edits in distinct files")
     changes = {item[0]: edit(GOAL, files, item) for item in edits}
     paths = tuple(changes)
-    baseline = run_tests(GOAL, files, timeout)
-    strategy, reason = repair_plan(len(baseline["failures"]), len(paths))
+    baseline = timed("baseline", run_tests, GOAL, files, timeout)
+    strategy, reason = timed("routing", repair_plan, len(baseline["failures"]), len(paths))
 
     # All policies see the same result for the same snapshot. Count logical
     # trials per policy even when the physical subprocess can be shared.
@@ -63,7 +64,7 @@ def evaluate(name, files, edits, holdout, timeout=30):
         for group in candidates(route, paths):
             if group not in trials:
                 staged = {**files, **{path: changes[path] for path in group}}
-                result = run_tests(GOAL, staged, timeout)
+                result = timed("trial", run_tests, GOAL, staged, timeout)
                 trials[group] = dict(files=group, passed=verify(GOAL, baseline, result),
                                      failures=result["failures"])
             attempts.append(trials[group])
@@ -81,7 +82,7 @@ def evaluate(name, files, edits, holdout, timeout=30):
             continue
         if selected not in grades:
             staged = {**files, **{path: changes[path] for path in selected}}
-            grades[selected] = grade(staged, baseline, holdout, timeout)
+            grades[selected] = timed("grading", grade, staged, baseline, holdout, timeout)
         result = grades[selected]
         row.update(status="verified" if result["passed"] else "missed", grade=result)
     return dict(case=name, baseline=baseline, proposed=paths, reason=reason, results=rows,

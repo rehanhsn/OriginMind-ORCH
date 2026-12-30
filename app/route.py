@@ -5,6 +5,7 @@ import sqlite3
 import sys
 
 from . import delegate, integrate
+from .metrics import timed
 from .routing import StepLimit, hint_plan, run_hint, workflow
 from .team import Task
 from .workspace import AUDIENCES, Workspace
@@ -92,13 +93,13 @@ def main(argv=None, *, prog=None):
             raise ValueError("--trace requires a hint supplied with --draft")
         if args.max_calls is not None and not 1 <= args.max_calls <= 64:
             raise ValueError("Call budget must be 1-64")
-        plan, context = choose(args)
+        plan, context = timed("routing", choose, args)
         if args.plan:
             print(json.dumps(plan, indent=2))
             return 0
         if not args.trace:
             print(f"Selected {plan.get('label', plan['strategy'])} | {plan['reason']}", flush=True)
-        return dispatch(args, plan, context)
+        return timed("execution", dispatch, args, plan, context)
     except StepLimit as exc:
         if args.trace:
             print(json.dumps(dict(plan=exc.plan, result=None, blocked=str(exc)), indent=2))
