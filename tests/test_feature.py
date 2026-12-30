@@ -11,7 +11,7 @@ from app import feature
 from app.project import main, project
 from app.project_files import snapshot
 from app.usage import Meter, ModelError
-from examples.shipping import FEATURE, MODULES, PACKING, SHIPPING, create, propose
+from examples.shipping import BOX_COUNT, FEATURE, MODULES, PACKING, ROUNDED_DOWN_PACKING, SHIPPING, create, propose
 from tests.test_models import response
 
 
@@ -46,6 +46,21 @@ class ConnectedTests(unittest.TestCase):
         self.assertEqual(report["confirmation"]["called"], list(MODULES))
         self.assertEqual(report["patch"].count("--- /dev/null"), 2)
         self.assertNotIn("test_shipping.py", report["patch"])
+        self.assertEqual(snapshot(self.root), before)
+
+    def test_shipping_quote_keeps_integer_precision(self):
+        test = self.root / "test_shipping.py"
+        with test.open("a", encoding="utf8") as file:
+            file.write(
+                "\n    def test_large_order(self):\n"
+                "        self.assertEqual(Shipping(1, 1).fee(2**53 + 1), 2**53 + 1)\n"
+                "        self.assertEqual(Shipping(3, 7).fee(3 * 2**53 + 1), 7 * (2**53 + 1))\n"
+                "        self.assertEqual(Shipping(3, 7).fee(3 * 2**53), 7 * 2**53)\n"
+            )
+        before = snapshot(self.root)
+        report = self.generate()
+        self.assertEqual(report["status"], "review", report["trials"])
+        self.assertEqual(len(report["confirmation"]["ids"]), 6)
         self.assertEqual(snapshot(self.root), before)
 
     def test_preview_excludes_bodies_and_healthy_suite_avoids_provider(self):
@@ -87,7 +102,8 @@ class ConnectedTests(unittest.TestCase):
         test = self.root / "test_shipping.py"
         test.write_text(test.read_text().replace("from shipping", "from shop.shipping"), encoding="utf8")
         paths = ["src/shop/" + name for name in MODULES]
-        writer = Mock(return_value=proposal(zip(paths, [PACKING, SHIPPING.replace("from packing", "from shop.packing")])))
+        packing = "from math import ceil\n\n" + PACKING.replace(BOX_COUNT, f"ceil({BOX_COUNT})")
+        writer = Mock(return_value=proposal(zip(paths, [packing, SHIPPING.replace("from packing", "from shop.packing")])))
         before = snapshot(self.root)
         report = self.generate(writer, paths)
         self.assertEqual(report["status"], "review")
@@ -121,7 +137,7 @@ class ConnectedTests(unittest.TestCase):
         self.assertNotIn("confirmation", report)
 
     def test_retries_replace_the_entire_proposal_and_stop_on_repeat(self):
-        wrong = proposal(zip(MODULES, [PACKING.replace("ceil", "floor"), SHIPPING]))
+        wrong = proposal(zip(MODULES, [ROUNDED_DOWN_PACKING, SHIPPING]))
         for second, status in [(propose(None, None), "review"), (wrong, "rejected")]:
             with self.subTest(status=status):
                 writer = Mock(side_effect=[wrong, second])
@@ -129,9 +145,9 @@ class ConnectedTests(unittest.TestCase):
                 self.assertEqual(writer.call_count, 2)
                 packet = writer.call_args.args[1]
                 self.assertIn("test_partial_box", str(packet["failures"]))
-                self.assertIn("floor", packet["previous"]["packing.py"])
+                self.assertIn("return units // capacity\n", packet["previous"]["packing.py"])
                 self.assertEqual(report["status"], status)
-                self.assertNotIn("floor", report["patch"])
+                self.assertNotIn("return units // capacity\n", report["patch"])
                 self.assertEqual(len(report["trials"]), 2 if status == "review" else 1)
 
     def test_decline_stops_without_trial(self):

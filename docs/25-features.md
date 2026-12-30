@@ -24,7 +24,7 @@ The test asks for `Shipping(6, 4).fee(13)`. Follow the call down the table.
 | --- | --- | --- |
 | `test_shipping.py` | Request a quote for 13 items | Expect $12 |
 | `shipping.py` | Call `boxes(13, 6)` using the stored capacity | Wait for a box count |
-| `packing.py` | Round up the partial box with `math.ceil` | 3 boxes |
+| `packing.py` | Use integer division and add one box for the remainder | 3 boxes |
 | `shipping.py` | Multiply the count by the rate | $12 |
 
 The dependency runs in one direction. Packing can count boxes without
@@ -71,7 +71,7 @@ the directory already exists.
 
 Use the same brief and selected files as the example.
 
-    python -m app.project ../shipping-demo --feature "In packing.py add boxes(units, capacity) using math.ceil and reject nonpositive capacity with ValueError. In shipping.py import boxes and add Shipping(capacity, rate) with fee(self, units) charging rate per box." --module packing.py --module shipping.py --run --json
+    python -m app.project ../shipping-demo --feature "In packing.py add boxes(units, capacity) for nonnegative integer units and integer capacity using integer division and one extra box for any remainder. Reject nonpositive capacity with ValueError. In shipping.py import boxes and add Shipping(capacity, rate) with fee(self, units) charging rate per box." --module packing.py --module shipping.py --run --json
 
 Repeat `--module` for two to four new or existing source files in existing
 directories. For `src/shop/packing.py`, the import name is `shop.packing`.

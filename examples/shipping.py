@@ -6,10 +6,11 @@ from . import runner
 
 
 MODULES = ("packing.py", "shipping.py")
-FEATURE = ("In packing.py use from math import ceil for boxes(units, capacity) returning "
-           "ceil(units / capacity), raising ValueError for capacity <= 0. In shipping.py "
-           "use from packing import boxes. Add Shipping(capacity, rate) storing both fields "
-           "and fee(self, units) returning boxes(units, self.capacity) * self.rate.")
+BOX_COUNT = "units // capacity + bool(units % capacity)"
+FEATURE = ("In packing.py add boxes(units, capacity) for nonnegative integer units and positive "
+           "integer capacity, using integer division plus one for any remainder. Raise ValueError "
+           "for capacity <= 0. In shipping.py import boxes. Add Shipping(capacity, rate) storing "
+           "both fields and fee(self, units) returning boxes(units, self.capacity) * self.rate.")
 TESTS = """import unittest
 from shipping import Shipping
 
@@ -34,14 +35,12 @@ class ShippingTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 Shipping(capacity, 4).fee(10)
 """
-PACKING = """from math import ceil
-
-
-def boxes(units, capacity):
+PACKING = f"""def boxes(units, capacity):
     if capacity <= 0:
         raise ValueError
-    return ceil(units / capacity)
+    return {BOX_COUNT}
 """
+ROUNDED_DOWN_PACKING = PACKING.replace(BOX_COUNT, "units // capacity")
 SHIPPING = """from packing import boxes
 
 
