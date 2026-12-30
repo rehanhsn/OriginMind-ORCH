@@ -64,19 +64,21 @@ def check_lab():
         task = case.task
         key, action = task.key, task.action
         drafts = [case.draft, case.draft.lower(), case.draft + "?",
-                  case.draft + "\n", case.draft + "\u200b"]
+                  case.draft + "\n", case.draft + "\u200b",
+                  "x" * (task.max_chars - 1) + "\U0001f4cd"]
         if case.name.endswith("-valid"):
             drafts.extend([f"Press {key} to {action}.", f"Tap {key} twice to {action}.",
                            f"To {action}, use {key}!", f"{action} ({key})",
                            f"{action} with {key}", f"{key} will {action}",
                            f"Hit {key} to {action} then X."])
         for draft in drafts:
-            probes.append([case.name.rsplit("-", 1)[0], draft, bool(recognize(task, draft))])
+            probes.append([case.name.rsplit("-", 1)[0], draft, len(draft), bool(recognize(task, draft))])
 
     script = """
-    const recognize = require('./assets/js/ui/wording.js');
+    const {recognize, characterCount} = require('./assets/js/ui/wording.js');
     const probes = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-    for (const [name, draft, expected] of probes) {
+    for (const [name, draft, length, expected] of probes) {
+      require('assert').strictEqual(characterCount(draft), length, name + ' length');
       require('assert').strictEqual(recognize(experiments[name], draft), expected,
                                    name + ' ' + JSON.stringify(draft));
     }

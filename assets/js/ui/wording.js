@@ -1,6 +1,11 @@
+// Count Unicode code points like Python's len(), including in rejected drafts.
+function characterCount(draft) {
+  return Array.from(draft).length;
+}
+
 // Match the fixed tasks in app/wording.py. Never interpolate visitor text into a pattern.
 function recognize(task, draft) {
-  if (draft.length > task.limit || /[^ -~]/.test(draft)) return false;
+  if (characterCount(draft) > task.limit || /[^ -~]/.test(draft)) return false;
   const {key, action} = task;
   const parts = draft.split(key);
   if (parts.length !== 2) return false;
@@ -16,4 +21,4 @@ function recognize(task, draft) {
   }));
 }
 
-if (typeof module !== "undefined") module.exports = recognize;
+if (typeof module !== "undefined") module.exports = {recognize, characterCount};
