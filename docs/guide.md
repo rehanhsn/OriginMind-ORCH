@@ -72,6 +72,10 @@ to [compare a decision with the alternatives](33-unseen.md). For your
 own hint, use `python -m app run --draft "Press J twice to jump." --trace`.
 The trace records the selected route only.
 
+For code changes, try `python -m app project-routing --case checkout`.
+Compare [three repair strategies and the router](35-project-routing.md)
+on the same files before a separate test grades each choice.
+
 ### Design rules
 
 - Call budgets are checked before a team is created, and retries are capped.
@@ -291,6 +295,7 @@ Guides are in `docs/`, sample inputs in `examples/` and tests in `tests/`.
 | `learning_eval.py` | Compare recovery decisions with and without prior experience |
 | `routing_eval.py`, `routing_profile.json` | Evaluate the router and store its data |
 | `unseen.py`, `unseen_cases.py` | Compare choices on new goals and measure extra work against the cheapest correct route |
+| `project_routing.py`, `project_cases.py` | Compare edits on temporary project copies and check the result against a separate test |
 
 If you used an earlier branch, `python integrate.py` is now `python -m app.integrate`.
 

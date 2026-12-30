@@ -80,6 +80,7 @@ in the pull request so the branch name stays short.
 | [`fix/test-discovery`](https://github.com/rehanhsn/OriginMind-ORCH/tree/fix/test-discovery) | Report missing tests even when the discovered tests all pass. | [Lesson](30-discovery.md) |
 | [`benchmark/independent-review`](https://github.com/rehanhsn/OriginMind-ORCH/tree/benchmark/independent-review) | Measure what a critic adds to basic and exact checks on 24 hints. | [Lesson](31-review.md) |
 | [`benchmark/branch-capacity`](https://github.com/rehanhsn/OriginMind-ORCH/tree/benchmark/branch-capacity) | Compare three ways to share agent slots and calls across 28 inputs. | [Lesson](32-capacity.md) |
+| [`benchmark/project-routing`](https://github.com/rehanhsn/OriginMind-ORCH/tree/benchmark/project-routing) | Try repairs separately and together, then grade the selected code with an extra test. | [Lesson](35-project-routing.md) |
 
 ## Where are the project and website changes?
 

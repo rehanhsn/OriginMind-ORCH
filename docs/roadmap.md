@@ -39,6 +39,13 @@ patterns and counts what happens when the budget runs out.
 nine pairs of hints. The router can keep a complete one-key instruction
 while rejecting an extra press. Recognizing synonyms remains open.
 
+[Which repair should run first?](35-project-routing.md) compares
+three fixed repair strategies with a router on six small projects.
+A separate replay checks a two-file repair from OriginMind's history.
+
+Proposed next steps are to measure time, token use and cost, then compare
+routing choices on a small set of live model runs before release checks.
+
 ## Direction
 
 - A coordinator that chooses strategy, model and roles for each goal.
