@@ -6,7 +6,7 @@
 
 **Python 3.10+** · Scripted offline demos · No API key
 
-[Explore three examples in your browser](https://originmind-orch.rehanhasan-ai.workers.dev/package#review) · [Visual tour](https://originmind-orch.rehanhasan-ai.workers.dev/) · [Field guide](docs/README.md) · [MIT license](LICENSE)
+[Try the review lab](https://originmind-orch.rehanhasan-ai.workers.dev/lab) · [Visual tour](https://originmind-orch.rehanhasan-ai.workers.dev/) · [Field guide](docs/README.md) · [MIT license](LICENSE)
 
 ## Can you spot the extra step?
 
@@ -114,6 +114,14 @@ Some [routing paths](docs/12-routing.md) and delegated briefs skip the final ind
 </details>
 
 **Before using your own data** · Only run tests on code you trust. Temporary copies do not isolate code from your account. [Optional live mode](docs/guide.md#live-mode-paid) sends task data to OpenAI and may incur charges.
+
+## What happens when the original is already right?
+
+In the [development experiment](docs/34-wording.md), the router kept eight of nine valid drafts unchanged. It still rewrote “store the document” because it only recognizes “save document.” These nine pairs helped shape the rules. They are regression tests, so we still need fresh examples.
+
+Try F12 in the lab or run `python -m app unseen --pairs` from a checkout. These features are planned for v0.4.0. The published 0.3.0 package covers the earlier examples.
+
+[See the shipping and API checks](docs/validation.md) · [Contribute an experiment](CONTRIBUTING.md) · [Starter issues](https://github.com/rehanhsn/OriginMind-ORCH/milestone/1) · [Share a first run](https://github.com/rehanhsn/OriginMind-ORCH/issues/50)
 
 ## Found a case the checks miss?
 

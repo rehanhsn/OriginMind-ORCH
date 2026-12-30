@@ -3,16 +3,23 @@
 The [globe](https://originmind-orch.rehanhasan-ai.workers.dev/) opens seven
 ideas about agent teamwork. The [quick start](https://originmind-orch.rehanhasan-ai.workers.dev/package)
 pairs two scripted experiments with a repair example that runs real tests.
-Both pages use static HTML, CSS and JavaScript with no build step.
+The [review lab](lab.html) lets visitors edit a hint. All pages use static HTML, CSS and JavaScript with no build step.
 
 ## Preview the site
 
-Open `index.html` directly, or copy only `index.html`, `package.html`, `start.html` and
+Open `index.html` directly, or copy only `index.html`, `lab.html`, `package.html`, `start.html` and
 `assets/` into an empty preview directory. From that directory run
 `python -m http.server 8000 --bind 127.0.0.1` and open
 [localhost](http://127.0.0.1:8000/). This keeps local configuration and
 working files out of the preview. Copy buttons need clipboard access.
 Commands remain selectable without JavaScript.
+
+## Update the lab
+
+Run `python tools/lab_data.py` after changing the paired experiments. The saved
+routes come from Python. For custom drafts the browser mirrors the wording
+rules for these nine tasks in `assets/js/ui/lab.js`. Compare both implementations
+when changing the grammar. Preview F5, F11 and F12 on desktop and mobile.
 
 ## Update a lesson
 

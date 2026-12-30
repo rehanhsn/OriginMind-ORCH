@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from lab_data import build
 from app import __version__
 from app.capacity import run_case
 from app.compare import compare
@@ -53,7 +54,12 @@ def main():
     assert 'href="package.html"' in read("index.html")
     assert 'content="0;url=package.html"' in read("start.html")
     assert f"originmind=={__version__}" in page
-    for html in (read("index.html"), page):
+    for path in re.findall(r'\]\(([^)]+)\)', read("README.md")):
+        if ":" not in path:
+            assert (ROOT / path.split("#")[0]).is_file(), path
+    assert read("assets/js/content/experiments.js") == build(), "Run python tools/lab_data.py"
+    assert 'href="lab.html"' in page and 'href="lab.html"' in read("index.html")
+    for html in (read("index.html"), page, read("lab.html")):
         for path in re.findall(r'(?:src|href)="([^"#]+)"', html):
             if ":" not in path:
                 assert (ROOT / path).is_file(), path

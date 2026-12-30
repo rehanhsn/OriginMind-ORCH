@@ -1,21 +1,7 @@
-# Security Policy
+# Security
 
-## Supported Versions
+[Report a vulnerability privately on GitHub](https://github.com/rehanhsn/OriginMind-ORCH/security/advisories/new). Include the package version or commit, operating system, Python version, impact and minimal steps using synthetic data. Remove keys, access tokens and private code. Keep vulnerability details out of public issues.
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+Identify whether the issue affects the [latest release](https://github.com/rehanhsn/OriginMind-ORCH/releases/latest), the development branch or both. There is no published backport schedule.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
-
-## Reporting a Vulnerability
-
-Use this section to tell people how to report a vulnerability.
-
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+Run project tests only on code you trust. A temporary directory still uses your account permissions. Project history can contain unencrypted text. Live workflows may send data to OpenAI and incur charges. See the [data guide](docs/guide.md#data-and-security).

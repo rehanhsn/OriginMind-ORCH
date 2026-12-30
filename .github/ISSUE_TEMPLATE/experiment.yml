@@ -1,0 +1,30 @@
+name: Propose an experiment
+description: Give the reviewer a correct draft and a near miss.
+body:
+  - type: markdown
+    attributes:
+      value: "Leave out secrets and private data. Report vulnerabilities under Security."
+  - type: textarea
+    id: field-0
+    attributes:
+      label: "Task and constraints"
+    validations:
+      required: true
+  - type: textarea
+    id: field-1
+    attributes:
+      label: "Correct draft"
+    validations:
+      required: true
+  - type: textarea
+    id: field-2
+    attributes:
+      label: "Near miss"
+    validations:
+      required: true
+  - type: textarea
+    id: field-3
+    attributes:
+      label: "Expected decisions and why"
+    validations:
+      required: true

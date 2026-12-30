@@ -1,0 +1,30 @@
+name: Report a bug
+description: Describe a reproducible failure with synthetic data.
+body:
+  - type: markdown
+    attributes:
+      value: "Leave out secrets and private data. Report vulnerabilities under Security."
+  - type: textarea
+    id: field-0
+    attributes:
+      label: "Python version, OS and OriginMind version or commit"
+    validations:
+      required: true
+  - type: textarea
+    id: field-1
+    attributes:
+      label: "Minimal reproduction"
+    validations:
+      required: true
+  - type: textarea
+    id: field-2
+    attributes:
+      label: "Expected result"
+    validations:
+      required: true
+  - type: textarea
+    id: field-3
+    attributes:
+      label: "Actual result"
+    validations:
+      required: true
