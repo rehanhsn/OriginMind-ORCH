@@ -9,6 +9,7 @@ from .delegate import TOPICS
 from .delegation import normalize
 from .paths import CHECKOUT, DATA_DIR
 from .team import offline_revision
+from .wording import recognize
 
 
 PROFILE = Path(__file__).with_name("routing_profile.json")
@@ -44,7 +45,7 @@ def hint_signal(task, draft):
     if not re.search(rf"\b{re.escape(task.key)}\b", draft):
         return "literal gap", f"Missing the exact key {task.key}."
     if not re.search(rf"\b{re.escape(task.action)}\b", draft, re.I):
-        return "literal gap", f"Missing the requested action '{task.action}'."
+        return "literal gap", f"No literal match for the phrase '{task.action}'."
     negation, ambiguity = language_signals(task, draft)
     cue = negation or ambiguity
     if cue:
@@ -82,12 +83,21 @@ def hint_plan(task, draft, *, max_steps=5, profile=None):
     if best == 0:
         raise ValueError(f"No strategy succeeded in training for {group}")
     options = [s for s in STRATEGIES if stats["wins"][s] == best]
-    selected = min(options, key=CEILING.get)
+    profile_strategy = min(options, key=CEILING.get)
+    # Keep the fitted groups and scores intact for comparison. Recognizing
+    # a complete instruction is a routing rule, never a new training win.
+    match = None if group == "standard" else recognize(task, draft)
+    selected = "A" if match else profile_strategy
+    if match:
+        reason = (f"Recognized {match}: one press of {task.key} to {task.action}. "
+                  "Keep the original wording.")
+    else:
+        reason = (f"{signal} Group: {group} | {best}/{stats['cases']} successful training examples. "
+                  f"Lowest step ceiling among leaders, up to {CEILING[selected]} steps.")
     plan = dict(domain="hint", strategy=selected, label=STRATEGIES[selected], group=group,
                 signal=signal, training_cases=stats["cases"], leaders=options,
                 ceiling=CEILING[selected], budget=max_steps, uses_verifier=selected == "D",
-                reason=f"{signal} Group: {group} | {best}/{stats['cases']} successful training examples. "
-                       f"Lowest step ceiling among leaders, up to {CEILING[selected]} steps.",
+                profile_strategy=profile_strategy, wording_match=match, reason=reason,
                 alternatives={s: dict(name=STRATEGIES[s], successes=stats["wins"][s],
                                       max_steps=CEILING[s]) for s in STRATEGIES})
     if plan["ceiling"] > max_steps:

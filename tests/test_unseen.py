@@ -1,4 +1,5 @@
 """Keep routing blind to held-out labels and measure only work actually done."""
+from collections import Counter
 from contextlib import redirect_stderr, redirect_stdout
 from dataclasses import replace
 from io import StringIO
@@ -82,13 +83,17 @@ class UnseenRoutingTests(unittest.TestCase):
     def test_report_and_splits(self):
         report = unseen.evaluate()
         self.assertEqual((report["goals"], report["drafts"]), (8, 32))
-        self.assertEqual(report["choices"], {"A": 8, "B": 6, "C": 5, "D": 13})
-        self.assertEqual(report["extra_steps"], 36)
+        baseline = Counter(r["plan"]["profile_strategy"] for r in report["cases"])
+        self.assertEqual(baseline, {"A": 8, "B": 6, "C": 5, "D": 13})
+        self.assertEqual(report["choices"], {"A": 16, "B": 5, "C": 5, "D": 6})
+        self.assertEqual(sum(r["profile_extra_steps"] for r in report["cases"]), 36)
+        self.assertEqual(report["extra_steps"], 6)
         self.assertEqual(report["splits"]["new"]["drafts"], 24)
-        self.assertEqual(report["splits"]["new"]["summary"]["routed"]["steps"], 98)
+        self.assertEqual(report["splits"]["new"]["summary"]["profile"]["steps"], 98)
+        self.assertEqual(report["splits"]["new"]["summary"]["routed"]["steps"], 68)
         self.assertEqual(report["splits"]["familiar"]["drafts"], 8)
         for name, correct, steps in [("A", 16, 32), ("B", 21, 70), ("C", 29, 80),
-                                     ("D", 32, 144), ("routed", 32, 106)]:
+                                     ("D", 32, 144), ("profile", 32, 106), ("routed", 32, 76)]:
             self.assertEqual(report["summary"][name],
                              dict(correct=correct, wrong=32-correct, withheld=0, blocked=0, steps=steps))
 
@@ -109,7 +114,9 @@ class UnseenRoutingTests(unittest.TestCase):
         self.assertEqual([call.args[-1] for call in run.call_args_list], ["A", "B", "C"])
         self.assertEqual(single["cheapest"], [])
         self.assertIsNone(single["extra_steps"])
-        self.assertEqual(unseen.evaluate(max_steps=3)["summary"]["routed"]["blocked"], 13)
+        limited = unseen.evaluate(max_steps=3)["summary"]
+        self.assertEqual(limited["profile"]["blocked"], 13)
+        self.assertEqual(limited["routed"]["blocked"], 6)
 
     def test_incorrect_rewrite_can_be_withheld(self):
         with patch("app.routing.offline_revision", return_value="Still wrong."):
@@ -161,7 +168,8 @@ class CommandTests(unittest.TestCase):
 
     def test_cli_details_and_limits(self):
         report = json.loads(self.invoke("unseen", "--case", "map-once", "--json"))
-        self.assertEqual(report["cases"][0]["extra_steps"], 4)
+        self.assertEqual(report["cases"][0]["profile_extra_steps"], 4)
+        self.assertEqual(report["cases"][0]["extra_steps"], 0)
         self.assertIn("draft -> critic", self.invoke("unseen", "--case", "panel-question"))
         self.assertIn("blocked before execution", self.invoke("unseen", "--case", "map-repeat",
                                                               "--max-steps", "3"))

@@ -39,6 +39,10 @@ If every strategy scored zero, the router stops. For a conflict, the
 router looks for warnings in the instruction. A word like “or” in the
 requested ending “to show or hide map” belongs to the action.
 
+The table describes the original profile. The current router also
+[recognizes complete one-key instructions](34-wording.md). When a
+supported paraphrase fits the limit, the worker keeps it unchanged.
+
 One step is the starting contribution, a review, a format check, a rewrite
 or a recheck. The ceilings are 1, 3, 3 and 5 respectively. If the winner
 exceeds `--max-steps`, routing stops before executing a weaker workflow.
@@ -59,10 +63,11 @@ The router sees the task and draft. The evaluator reads the answer labels.
 | Self-review | 16/24 | 56 |
 | Critic | 22/24 | 64 |
 | Critic + checks | 24/24 | 112 |
-| Routed | 24/24 | 76 |
+| Profile alone | 24/24 | 76 |
+| Routed | 24/24 | 60 |
 
-The router chose A four times, B eight times, C six times and D six times.
-It used 36 fewer steps than always using D, about 32%. Routing and grading
+The router chose A eight times, B eight times, C six times and D twice.
+It used 52 fewer steps than always using D, about 46%. Routing and grading
 overhead are excluded. The training and evaluation examples share wording
 patterns. This comparison cannot predict performance on new task families,
 elapsed time or API costs. The [profile](../app/routing_profile.json) is

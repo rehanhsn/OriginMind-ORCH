@@ -34,7 +34,8 @@ class HintTests(unittest.TestCase):
 
     def test_comparison(self):
         report = evaluate(TEST, fit(TRAIN))
-        self.assertEqual(report["results"]["routed"], {"success": 24, "steps": 76})
+        self.assertEqual(report["results"]["profile"], {"success": 24, "steps": 76})
+        self.assertEqual(report["results"]["routed"], {"success": 24, "steps": 60})
         self.assertEqual(report["results"]["D"], {"success": 24, "steps": 112})
         self.assertEqual(set(report["choices"]), set(CEILING))
 
