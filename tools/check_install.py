@@ -64,6 +64,11 @@ def main():
             comparison = json.loads(run("compare", "--json"))
             require(comparison["tasks"] == 24 and comparison["api_calls"] == 0,
                     "Offline review comparison unavailable")
+        if "originmind/unseen.py" in files:
+            unseen = json.loads(run("unseen", "--case", "map-repeat", "--json"))
+            require(unseen["api_calls"] == 0 and unseen["summary"]["routed"]["correct"] == 1
+                    and unseen["cases"][0]["plan"]["strategy"] == "D",
+                    "Unfamiliar hint routing failed")
         if "originmind/capacity.py" in files:
             capacity = json.loads(run("capacity", "--brief", "interface", "--budget", "tight", "--json"))
             require(capacity["summary"]["even"]["stranded_pairs"] == 1

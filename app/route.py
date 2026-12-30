@@ -5,7 +5,7 @@ import sqlite3
 import sys
 
 from . import delegate, integrate
-from .routing import hint_plan, run_hint, workflow
+from .routing import StepLimit, hint_plan, run_hint, workflow
 from .team import Task
 from .workspace import AUDIENCES, Workspace
 
@@ -42,8 +42,11 @@ def choose(args):
 def dispatch(args, plan, context):
     if plan["domain"] == "hint":
         result = run_hint(context, args.draft, plan["strategy"])
-        print(f"Steps used: {result['steps']}")
-        print(result["answer"] if result["delivered"] else "Delivery blocked")
+        if args.trace:
+            print(json.dumps(dict(plan=plan, result=result), indent=2))
+        else:
+            print(f"Steps used: {result['steps']}")
+            print(result["answer"] if result["delivered"] else "Delivery blocked")
         return 0 if result["delivered"] else 1
     if plan["strategy"] == "reuse":
         print(context)
@@ -79,17 +82,29 @@ def main(argv=None, *, prog=None):
     parser.add_argument("--audience", choices=AUDIENCES)
     parser.add_argument("--spec", help="User API contract in JSON")
     parser.add_argument("--static-only", action="store_true", help="Block local service or code trials")
-    parser.add_argument("--plan", action="store_true", help="Print the decision as JSON and stop")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--plan", action="store_true", help="Print the decision as JSON and stop")
+    output.add_argument("--trace", action="store_true",
+                        help="Run one --draft route and print its decision and steps as JSON")
     args = parser.parse_args(argv)
     try:
+        if args.trace and args.draft is None:
+            raise ValueError("--trace requires a hint supplied with --draft")
         if args.max_calls is not None and not 1 <= args.max_calls <= 64:
             raise ValueError("Call budget must be 1-64")
         plan, context = choose(args)
         if args.plan:
             print(json.dumps(plan, indent=2))
             return 0
-        print(f"Selected {plan.get('label', plan['strategy'])} | {plan['reason']}", flush=True)
+        if not args.trace:
+            print(f"Selected {plan.get('label', plan['strategy'])} | {plan['reason']}", flush=True)
         return dispatch(args, plan, context)
+    except StepLimit as exc:
+        if args.trace:
+            print(json.dumps(dict(plan=exc.plan, result=None, blocked=str(exc)), indent=2))
+        else:
+            print(f"Stopped: {exc}", file=sys.stderr)
+        return 2
     except ValueError as exc:
         print(f"Stopped: {exc}", file=sys.stderr)
         return 2

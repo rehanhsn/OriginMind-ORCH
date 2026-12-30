@@ -28,9 +28,15 @@ without review on 24 fresh hints and tracks extra work alongside accuracy.
 and calls across 28 matched inputs. It separates doing less work from
 running the same assignments faster.
 
-## Next milestone
+## Routing in v0.4.0 · in development
 
-Test routing on new task patterns and consider a progress timeline.
+[Who should check a hint the team has never seen?](33-unseen.md)
+traces the selected route and compares it with four fixed strategies on
+eight new goals. The experiment separates familiar formats from 24 new
+patterns and counts what happens when the budget runs out.
+
+An open question is how to recognize a valid paraphrase without also
+accepting an extra instruction. Compare `map-once` with `map-repeat`.
 
 ## Direction
 

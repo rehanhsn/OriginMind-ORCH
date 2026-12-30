@@ -158,6 +158,21 @@ observed outcomes. Add `--json` for the full trace.
 Add `--plan` to any `app.route` command to preview the decision as JSON.
 See [Routing](12-routing.md) for supported goals and budgets.
 
+## Which route works on a new hint?
+
+Use the current checkout for these v0.4.0 development commands.
+
+    python -m app run --key F1 --action "show or hide map" --draft "Tap F1 twice to show or hide map." --trace
+    python -m app unseen
+    python -m app unseen --case map-repeat
+    python -m app unseen --max-steps 3 --json
+
+`--trace` runs one route for your draft. If the budget blocks it,
+the trace has a null result and the command exits with status 2.
+`unseen` runs a comparison, so blocked rows count towards the report
+and a completed comparison exits successfully.
+See [the unfamiliar hints](33-unseen.md) for the scoring rules.
+
 ## Repair the client extractor
 
     python -m app.integrate --repair-code offline --project extractor-lab

@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 from .benchmark import STRATEGIES, self_check
-from .critic import feasible_hints, review_hint, verify_hint
+from .critic import feasible_hints, language_signals, review_hint, verify_hint
 from .delegate import TOPICS
 from .delegation import normalize
 from .paths import CHECKOUT, DATA_DIR
@@ -35,15 +35,34 @@ def load_profile():
     return profile
 
 
-def category(task, draft):
+def hint_signal(task, draft):
+    """Classify from the request and draft alone, before any agent runs."""
     if draft in feasible_hints(task):
-        return "standard"
-    if (len(draft) > task.max_chars or not re.search(rf"\b{re.escape(task.key)}\b", draft)
-            or not re.search(rf"\b{re.escape(task.action)}\b", draft, re.I)):
-        return "literal gap"
-    if re.search(r"\b(not|never|maybe|or|either|instead)\b", draft, re.I):
-        return "conflicting language"
-    return "other wording"
+        return "standard", "Matches a standard hint within the length limit."
+    if len(draft) > task.max_chars:
+        return "literal gap", f"Length {len(draft)} exceeds {task.max_chars} characters."
+    if not re.search(rf"\b{re.escape(task.key)}\b", draft):
+        return "literal gap", f"Missing the exact key {task.key}."
+    if not re.search(rf"\b{re.escape(task.action)}\b", draft, re.I):
+        return "literal gap", f"Missing the requested action '{task.action}'."
+    negation, ambiguity = language_signals(task, draft)
+    cue = negation or ambiguity
+    if cue:
+        return "conflicting language", f"Instruction contains the warning '{cue[0]}'."
+    return "other wording", "Key and action present, but the wording is outside the standard formats."
+
+
+def category(task, draft):
+    return hint_signal(task, draft)[0]
+
+
+class StepLimit(ValueError):
+    """A plan exists, but the requested budget cannot cover it."""
+
+    def __init__(self, plan):
+        self.plan = plan
+        super().__init__(f"{plan['group']} needs up to {plan['ceiling']} steps for "
+                         f"{plan['label']}. Budget is {plan['budget']}")
 
 
 def hint_plan(task, draft, *, max_steps=5, profile=None):
@@ -53,22 +72,27 @@ def hint_plan(task, draft, *, max_steps=5, profile=None):
         raise ValueError("Neither standard hint fits this length limit")
     if profile is None:
         profile = load_profile()
-    group = category(task, draft)
+    if type(max_steps) is not int or not 1 <= max_steps <= 5:
+        raise ValueError("Hint budget must be 1-5 steps")
+    group, signal = hint_signal(task, draft)
     stats = profile[group]
     # Prefer the least work among the leaders. Never trade away a required
     # check just because a weaker strategy is affordable.
     best = max(stats["wins"].values())
+    if best == 0:
+        raise ValueError(f"No strategy succeeded in training for {group}")
     options = [s for s in STRATEGIES if stats["wins"][s] == best]
     selected = min(options, key=CEILING.get)
-    if CEILING[selected] > max_steps:
-        raise ValueError(f"{group} needs up to {CEILING[selected]} steps for "
-                         f"{STRATEGIES[selected]}. Budget is {max_steps}")
-    return dict(domain="hint", strategy=selected, label=STRATEGIES[selected], group=group,
-                reason=f"{group} | {best}/{stats['cases']} successful training examples. "
+    plan = dict(domain="hint", strategy=selected, label=STRATEGIES[selected], group=group,
+                signal=signal, training_cases=stats["cases"], leaders=options,
+                ceiling=CEILING[selected], budget=max_steps, uses_verifier=selected == "D",
+                reason=f"{signal} Group: {group} | {best}/{stats['cases']} successful training examples. "
                        f"Lowest step ceiling among leaders, up to {CEILING[selected]} steps.",
                 alternatives={s: dict(name=STRATEGIES[s], successes=stats["wins"][s],
-                                      max_steps=CEILING[s]) for s in STRATEGIES},
-                ceiling=CEILING[selected])
+                                      max_steps=CEILING[s]) for s in STRATEGIES})
+    if plan["ceiling"] > max_steps:
+        raise StepLimit(plan)
+    return plan
 
 
 def run_hint(task, draft, strategy):
@@ -76,25 +100,25 @@ def run_hint(task, draft, strategy):
     if strategy not in STRATEGIES:
         raise ValueError("Unknown review strategy")
     feedback = ()
-    steps = 1
+    trace = ["draft"]
     if strategy == "B":
         feedback = self_check(task, draft)
-        steps += 1
+        trace.append("self-review")
     elif strategy in ("C", "D"):
         feedback = review_hint(task, draft).feedback
-        steps += 1
+        trace.append("critic")
     failures = ()
     if strategy == "D":
         failures = verify_hint(task, draft)
         feedback += failures
-        steps += 1
+        trace.append("verify")
     if feedback:
         draft = offline_revision(task, draft)
-        steps += 1
+        trace.append("rewrite")
         if strategy == "D":
             failures = verify_hint(task, draft)
-            steps += 1
-    return dict(answer=draft, delivered=not failures, steps=steps, feedback=feedback)
+            trace.append("recheck")
+    return dict(answer=draft, delivered=not failures, steps=len(trace), trace=trace, feedback=feedback)
 
 
 STAGES = ("contract", "execution", "code repair")

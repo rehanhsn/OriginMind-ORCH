@@ -85,6 +85,11 @@ python -m app.route --draft "Press J twice to jump." --plan
 The router compares previous results and estimates the work each strategy
 could require. Remove `--plan` to see what happens to the word “twice.”
 
+[Who should check a hint the team has never seen?](33-unseen.md) follows
+one key through four routes. From the current checkout, try
+`python -m app unseen --case map-repeat`. Compare it with `map-once` to
+see when an extra check catches an error and when it wastes work.
+
 ## From a brief to a plan
 
 [What has to happen first?](13-plans.md) follows a request through the
