@@ -6,7 +6,7 @@
 
 **Python 3.10+** · Scripted offline demos · No API key
 
-[Try the review lab](https://originmind-orch.rehanhasan-ai.workers.dev/lab) · [Visual tour](https://originmind-orch.rehanhasan-ai.workers.dev/) · [Field guide](docs/README.md) · [MIT license](LICENSE)
+[Try the review lab](https://originmind-orch.rehanhasan-ai.workers.dev/lab) · [Two-minute walkthrough](docs/review-lab.md) · [Visual tour](https://originmind-orch.rehanhasan-ai.workers.dev/) · [Field guide](docs/README.md) · [MIT license](LICENSE)
 
 ## Can you spot the extra step?
 

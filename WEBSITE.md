@@ -18,8 +18,9 @@ Commands remain selectable without JavaScript.
 
 Run `python tools/lab_data.py` after changing the paired experiments. The saved
 routes come from Python. For custom drafts the browser mirrors the wording
-rules for these nine tasks in `assets/js/ui/lab.js`. Compare both implementations
-when changing the grammar. Preview F5, F11 and F12 on desktop and mobile.
+rules for these nine tasks in `assets/js/ui/wording.js`. With Node.js on PATH,
+`python tools/check_site.py` also compares the browser rules with Python
+on presets and custom drafts. Node.js is only needed for this test. Preview F5, F11 and F12 on desktop and mobile.
 
 ## Update a lesson
 
