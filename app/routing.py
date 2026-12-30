@@ -18,6 +18,17 @@ LOCAL_PROFILE = PROFILE if CHECKOUT else DATA_DIR / PROFILE.name
 CEILING = {"A": 1, "B": 3, "C": 3, "D": 5}
 
 
+def repair_plan(failures, files):
+    """Choose before testing any edits. Failure count is a proxy for scope."""
+    if failures == 0:
+        return "keep", "The original suite passed."
+    if files == 1:
+        return "first", "Only one source file has a proposed edit."
+    if failures > 1:
+        return "together", "Several tests failed and edits span multiple files."
+    return "search", "One failure may need only one of the proposed edits."
+
+
 def load_profile():
     """Check the same on-disk evidence for both routing and diagnostics."""
     path = LOCAL_PROFILE if LOCAL_PROFILE.is_file() else PROFILE

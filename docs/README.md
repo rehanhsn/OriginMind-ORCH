@@ -94,6 +94,10 @@ see which instruction needs another check.
 detail in each of nine pairs. Run `python -m app unseen --pairs` to see
 which valid drafts survive unchanged and which still get rewritten.
 
+[Which repair should run first?](35-project-routing.md) follows a cart and
+receipt that agree on the wrong fee. Compare six small projects and replay
+a real two-file OriginMind repair from Git history.
+
 ## From a brief to a plan
 
 [What has to happen first?](13-plans.md) follows a request through the

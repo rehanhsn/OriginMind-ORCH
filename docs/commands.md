@@ -176,6 +176,18 @@ See [the unfamiliar hints](33-unseen.md) for the scoring rules.
 Use [the paired examples](34-wording.md) to compare unnecessary rewrites
 and incorrect drafts kept unchanged.
 
+## Which repair should run first?
+
+    python -m app project-routing
+    python -m app project-routing --case receipt --json
+    python tools/replay_routing.py
+
+The first two commands use built-in cases. The replay needs the checkout
+and its Git history. A completed comparison exits successfully even if a
+policy missed a bug. Check each result's `status` in the JSON report.
+See [project routing](35-project-routing.md) to compare proposed edits on
+a trusted local project with a separate grading test.
+
 ## Repair the client extractor
 
     python -m app.integrate --repair-code offline --project extractor-lab

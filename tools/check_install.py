@@ -75,6 +75,11 @@ def main():
                     and pairs["wording"]["routed"]["invalid_preserved"] == 0
                     and pairs["summary"]["routed"]["correct"] == 18,
                     "Hint preservation failed")
+        if "originmind/project_routing.py" in files:
+            projects = json.loads(run("project-routing", "--case", "checkout", "--json"))
+            require(projects["summary"]["routed"]["verified"] == 1
+                    and projects["summary"]["first"]["blocked"] == 1,
+                    "Project routing comparison failed")
         if "originmind/capacity.py" in files:
             capacity = json.loads(run("capacity", "--brief", "interface", "--budget", "tight", "--json"))
             require(capacity["summary"]["even"]["stranded_pairs"] == 1
