@@ -47,14 +47,21 @@ def verify_hint(task, draft):
     return tuple(failures)
 
 
-def review_hint(task, draft):
-    """Offline rubric. Inspect meaning separately from the verifier's formatting rules."""
-    findings = []
+def language_signals(task, draft):
+    """Find visible warnings in the instruction without running a review."""
     action = re.escape(task.action)
     # Don't flag a word from the requested action itself, e.g. "avoid damage".
     instruction = re.sub(rf"(?:\bto |: ){action}[.!]?$", "", draft, flags=re.I)
     negation = re.search(r"\b(?:not|never|don['’]t|instead of|avoid|without)\b", instruction, re.I)
     ambiguity = re.search(r"\b(?:or|maybe|possibly|might|either|then)\b|\?", instruction, re.I)
+    return negation, ambiguity
+
+
+def review_hint(task, draft):
+    """Offline rubric. Inspect meaning separately from the verifier's formatting rules."""
+    findings = []
+    action = re.escape(task.action)
+    negation, ambiguity = language_signals(task, draft)
     commands = list(re.finditer(r"\b(?:press|tap|hit|use) +[A-Za-z0-9]+\b", draft, re.I))
     if len(commands) > 1:
         findings.append(Finding("contradiction", commands[1][0], "Remove the second command."))

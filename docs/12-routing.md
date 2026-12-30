@@ -35,6 +35,9 @@ missing key, missing action or excessive length counts as a literal gap.
 The selector takes the highest success count in that group, then the lowest
 worst-case step count. A remaining tie uses A, B, C, D order. That last
 rule explains why self-review wins the tie with the critic on literal gaps.
+If every strategy scored zero, the router stops. For a conflict, the
+router looks for warnings in the instruction. A word like “or” in the
+requested ending “to show or hide map” belongs to the action.
 
 One step is the starting contribution, a review, a format check, a rewrite
 or a recheck. The ceilings are 1, 3, 3 and 5 respectively. If the winner
@@ -64,6 +67,9 @@ overhead are excluded. The training and evaluation examples share wording
 patterns. This comparison cannot predict performance on new task families,
 elapsed time or API costs. The [profile](../app/routing_profile.json) is
 fixed between explicit refreshes. The router does not learn from personal data.
+
+What happens when the wording changes too? Run `python -m app unseen`
+from the current checkout to [try eight new goals](33-unseen.md).
 
 ## Choose the team size
 

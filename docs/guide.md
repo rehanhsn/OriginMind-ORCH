@@ -59,10 +59,15 @@ Each path can also be run directly.
 | --- | --- | --- | --- | ---: |
 | A | Worker | The draft as given | A standard format: "Press J to jump." or "J: jump" | 1 |
 | B | Self-review | Self-check, rewrite if needed | Missing or too long (`literal gap` in output), as in "Press J." | 3 |
-| C | Critic | Independent review, rewrite if needed | Conflicting language, such as "not" or "or" | 3 |
+| C | Critic | Independent review, rewrite if needed | Warnings in the instruction, such as "never" or "might" | 3 |
 | D | Critic + checks | Review, verifier, rewrite, recheck | Any other wording, such as "Press J twice to jump." | 5 |
 
 A **step** is one unit of hint work: the starting draft, a review, a check, a rewrite or a recheck. "Chosen for" reflects the current saved benchmark data.
+
+From the current checkout, run `python -m app unseen --case map-repeat`
+to [compare a decision with the alternatives](33-unseen.md). For your
+own hint, use `python -m app run --draft "Press J twice to jump." --trace`.
+The trace records the selected route only.
 
 ### Design rules
 
@@ -281,6 +286,7 @@ Guides are in `docs/`, sample inputs in `examples/` and tests in `tests/`.
 | `project_files.py`, `project_tests.py` | Stage disposable copies and report unittest results |
 | `learning_eval.py` | Compare recovery decisions with and without prior experience |
 | `routing_eval.py`, `routing_profile.json` | Evaluate the router and store its data |
+| `unseen.py`, `unseen_cases.py` | Compare choices on new goals and measure extra work against the cheapest correct route |
 
 If you used an earlier branch, `python integrate.py` is now `python -m app.integrate`.
 
