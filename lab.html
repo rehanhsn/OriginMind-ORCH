@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Review lab · OriginMind</title>
+<meta name="description" content="Change a word and see when OriginMind keeps a hint or sends it back for review. Nine paired experiments, no API key.">
+<link rel="stylesheet" href="assets/css/lab.css">
+<script defer src="assets/js/content/experiments.js"></script>
+<script defer src="assets/js/ui/lab.js"></script>
+</head>
+<body>
+<header><a class="brand" href="index.html">OriginMind</a><nav><a href="package.html">Package</a><a href="https://github.com/rehanhsn/OriginMind-ORCH">GitHub ↗</a></nav></header>
+<main>
+<p class="tag">Review lab &nbsp; / &nbsp; Development preview</p>
+<h1>Keep it or <em>rewrite it?</em></h1>
+<p>Change one word in a keyboard hint. See what the reviewer keeps, what it fixes and where it does extra work.</p>
+<noscript>Enable JavaScript for the lab or <a href="https://github.com/rehanhsn/OriginMind-ORCH/blob/main/docs/34-wording.md">read the experiment</a>.</noscript>
+<div class="desk">
+<section>
+<label for="task">01 &nbsp; Choose a task</label>
+<select id="task"></select>
+<p id="goal"></p>
+<label for="draft">02 &nbsp; Edit the hint</label>
+<div class="choices"><button id="valid">Original</button><button id="invalid">Near miss</button></div>
+<textarea id="draft" rows="3" maxlength="160" spellcheck="false" aria-describedby="count"></textarea>
+<div id="count"></div>
+<button id="run">Check wording <span>→</span></button>
+</section>
+<section class="paper" aria-live="polite" aria-atomic="true">
+<div class="tag" id="mode"></div>
+<h2 id="title"></h2>
+<blockquote id="answer"></blockquote>
+<p id="reason"></p>
+<ol id="trace"></ol>
+</section>
+</div>
+<p class="note">Original and near miss replay saved Python results. Custom text stays in your browser and uses only the wording rules. No model calls.</p>
+<details><summary>How to reproduce the decision</summary>
+<p>Run this from the development checkout with Python 3.10+. The released 0.3.0 package predates this experiment.</p>
+<pre id="command"></pre>
+<p>The router recognizes a limited set of sentence patterns. It can rewrite valid wording. Try the F12 example to see why “store” still gets changed to “save.”</p>
+</details>
+<footer><a href="https://github.com/rehanhsn/OriginMind-ORCH/blob/main/docs/34-wording.md">Read the method ↗</a><a href="https://github.com/rehanhsn/OriginMind-ORCH/issues/new?template=experiment.yml">Suggest a test pair ↗</a></footer>
+</main>
+</body>
+</html>

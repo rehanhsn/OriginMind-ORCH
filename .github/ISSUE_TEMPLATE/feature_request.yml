@@ -1,0 +1,24 @@
+name: Suggest a feature
+description: Show what you want to do and how we could test it.
+body:
+  - type: markdown
+    attributes:
+      value: "Leave out secrets and private data. Report vulnerabilities under Security."
+  - type: textarea
+    id: field-0
+    attributes:
+      label: "What task is difficult today?"
+    validations:
+      required: true
+  - type: textarea
+    id: field-1
+    attributes:
+      label: "Proposed behavior"
+    validations:
+      required: true
+  - type: textarea
+    id: field-2
+    attributes:
+      label: "How would you verify it?"
+    validations:
+      required: true
