@@ -46,8 +46,10 @@ A separate replay checks a two-file repair from OriginMind's history.
 [What did this run cost?](36-run-metrics.md) measures elapsed time and
 counts model requests, confirmed tokens and estimated API costs by role.
 
-The proposed next step is to compare routing choices on a small set of
-live model runs before release checks.
+[When is a model worth asking for a second opinion?](37-live-routing.md)
+compares a local router and an optional model decision on a single draft.
+Check both valid wording and near misses before drawing conclusions about
+the value of model routing.
 
 ## Direction
 
