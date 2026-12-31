@@ -5,13 +5,13 @@ Run these examples from a trusted checkout with Python 3.10+. They use scripted 
 | Question | Command | Observed result |
 | --- | --- | --- |
 | Can an independent case expose a shipping bug? | `python -m app example repair` | Both proposals passed the original tests. Only the second counted three boxes for 13 items at six per box and passed all six checks. |
-| Does the proposed formula work on other orders? | `python tools/check_shipping.py` | All 505 combinations of 0–100 items and five capacities matched a separate integer calculation. The large integer probe below failed. |
+| Does the proposed formula work on other orders? | `python tools/check_shipping.py` | All 505 combinations of 0–100 items and five capacities matched a separate integer calculation. The large integer probe now matches too. |
 | Does a matching API contract guarantee a working client? | `python -m app integrate --execute` | The contract passed, but three of six runtime checks failed. After correcting the SQLite sort order and JSON collection key, all six passed. |
 | Can we skip redundant review? | `python -m app unseen --pairs` | The profile and router both delivered 18 correct results. The router took 42 steps versus 72 and rewrote one valid draft. |
 
 ## A limit the original tests miss
 
-The shipping example divides before rounding up. For 9,007,199,254,740,993 items at one item per box and a unit rate, floating-point division loses one unit. [Issue 49](https://github.com/rehanhsn/OriginMind-ORCH/issues/49) tracks the error. This deliberately extreme input tests the numeric boundary. The script reports it separately from the 505 ordinary cases. Do not treat a passing demo as a guarantee for accounting software.
+The original shipping example divided before rounding up. For 9,007,199,254,740,993 items at one item per box and a unit rate, floating-point division returned 9,007,199,254,740,992, one unit short ([issue 49](https://github.com/rehanhsn/OriginMind-ORCH/issues/49)). For integer orders and capacities, the corrected formula uses the whole-box quotient and adds one box if the remainder is nonzero. The regression test includes both a very large partial box and an exact multiple. The script reports the extreme input separately from the 505 ordinary cases and fails if the observed fee differs from the expected integer. Do not treat a passing demo as a guarantee for accounting software.
 
 ## What to try next
 

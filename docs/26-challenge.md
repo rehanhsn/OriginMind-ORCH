@@ -74,7 +74,7 @@ tests. Run this once from the repository root. It stops if the folder exists.
 
     python -c "from pathlib import Path; from examples.edges import create; p = Path('../edge-demo'); p.mkdir(); create(p)"
 
-    python -m app.project ../edge-demo --challenge packing.py:boxes --contract "For nonnegative units return the fewest whole boxes needed. Raise ValueError for nonpositive capacity. Include a full box and one item over." --run --json
+    python -m app.project ../edge-demo --challenge packing.py:boxes --contract "For nonnegative integer units and positive integer capacity return the fewest whole boxes needed. Raise ValueError for nonpositive capacity. Include a full box and one item over." --run --json
 
 Without `--run`, the command inspects the project. With `--run`, the
 standalone preview requires a passing baseline and displays the proposed

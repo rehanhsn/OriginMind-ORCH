@@ -7,7 +7,7 @@ from .shipping import FEATURE, MODULES, PACKING, SHIPPING, propose
 
 
 TARGET = "packing.py:boxes"
-CONTRACT = ("For nonnegative units and positive capacity, return the fewest whole boxes needed. "
+CONTRACT = ("For nonnegative integer units and positive integer capacity, return the fewest whole boxes needed. "
             "An empty order needs zero boxes. Raise ValueError for nonpositive capacity. "
             "Include an exact multiple and one item over a full box.")
 TESTS = """import unittest

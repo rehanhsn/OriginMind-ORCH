@@ -11,8 +11,12 @@ from app import definitions
 from app.project import main, project
 from app.project_files import snapshot
 from app.usage import Meter, ModelError
-from examples.packing import FEATURE, MODULE, SOURCE, create, propose
+from examples.packing import BOX_COUNT, FEATURE, MODULE, SOURCE, create, propose
 from tests.test_models import response
+
+
+WITH_IMPORT = "from math import ceil\n\n" + SOURCE + "\n\ndef round_up(value):\n    return ceil(value)\n"
+ROUNDED_DOWN = SOURCE.replace(BOX_COUNT, "units // capacity")
 
 
 def reply(source):
@@ -30,23 +34,25 @@ class FeatureTests(unittest.TestCase):
     def generate(self, writer=propose, **options):
         return project(self.root, feature=FEATURE, module=MODULE, run=True, propose=writer, **options)
 
-    def test_missing_module_becomes_five_real_tests_twice(self):
+    def test_missing_module_becomes_six_real_tests_twice(self):
         before = snapshot(self.root)
         report = self.generate()
         self.assertEqual(report["status"], "review")
         self.assertIn("(ImportError)", report["baseline"]["failures"][0])
         self.assertEqual(report["confirmation"], report["trials"][0]["result"])
-        self.assertEqual(len(report["confirmation"]["ids"]), 5)
+        self.assertEqual(len(report["confirmation"]["ids"]), 6)
         self.assertIn("--- /dev/null\n+++ b/packing.py", report["patch"])
-        for fragment in ("+from math import ceil", "+def boxes(", "+class Packer:"):
+        for fragment in (f"+    return {BOX_COUNT}", "+def boxes(", "+class Packer:"):
             self.assertIn(fragment, report["patch"])
         self.assertEqual(snapshot(self.root), before)
 
     def test_existing_module_preserves_body_and_reuses_import(self):
+        result = self.generate(Mock(return_value=reply(WITH_IMPORT)))
+        self.assertIn("+from math import ceil", result["patch"])
         original = ('"""Shipping."""\nfrom __future__ import annotations\nfrom math import ceil\n'
                     'def existing():\n    return "local body"\n')
         (self.root / MODULE).write_text(original, encoding="utf8")
-        writer = Mock(side_effect=propose)
+        writer = Mock(return_value=reply(WITH_IMPORT))
         report = self.generate(writer)
         self.assertEqual(report["status"], "review")
         self.assertNotIn("+from math", report["patch"])
@@ -75,18 +81,19 @@ class FeatureTests(unittest.TestCase):
             load.assert_not_called()
 
     def test_provider_retries_with_failed_ids_and_previous_proposal(self):
-        send = Mock(side_effect=[response(reply(SOURCE.replace("ceil", "floor"))), response(reply(SOURCE))])
+        send = Mock(side_effect=[response(reply(ROUNDED_DOWN)), response(reply(SOURCE))])
         writer = definitions.FeatureWriter("test-only", meter=Meter(self.root.parent / "usage.db"), send=send)
         report = self.generate(writer.propose, attempts=3)
         self.assertEqual(send.call_count, 2)
         self.assertIn("test_round_up", str(send.call_args))
-        self.assertIn("floor", str(send.call_args))
+        self.assertIn("test_large_integer_counts", str(send.call_args))
+        self.assertIn("return units // capacity", str(send.call_args))
         self.assertEqual([trial["accepted"] for trial in report["trials"]], [False, True])
-        self.assertNotIn("floor", report["patch"])
+        self.assertNotIn("return units // capacity\n", report["patch"])
         self.assertFalse((self.root / MODULE).exists())
 
     def test_repeated_failure_and_declined_request_stop_early(self):
-        for source, calls in [("", 1), (SOURCE.replace("ceil", "floor"), 2)]:
+        for source, calls in [("", 1), (ROUNDED_DOWN, 2)]:
             writer = Mock(return_value=reply(source))
             report = self.generate(writer, attempts=3)
             self.assertEqual(writer.call_count, calls)
@@ -142,7 +149,7 @@ class ReviewTests(unittest.TestCase):
         for original in ("boxes = 1", "class Packer: pass", "def boxes(): pass",
                          "from math import ceil\nceil = 2", "from math import ceil\nimport os as ceil"):
             with self.subTest(original=original), self.assertRaises(ModelError):
-                definitions.validate(FEATURE, reply(SOURCE), original)
+                definitions.validate(FEATURE, reply(WITH_IMPORT), original)
 
     def test_only_import_failures_may_expand_into_matching_active_tests(self):
         missing = "unittest.loader._FailedTest.test_packing"

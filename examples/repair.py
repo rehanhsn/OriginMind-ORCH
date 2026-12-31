@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 
 from . import runner
 from .edges import CONTRACT, TARGET, cases, create
-from .shipping import FEATURE, MODULES, propose
+from .shipping import FEATURE, MODULES, ROUNDED_DOWN_PACKING, propose
 
 
 def first_draft(goal, packet):
@@ -12,7 +12,7 @@ def first_draft(goal, packet):
     reply["summary"] = "Count full boxes only."
     for item in reply["files"]:
         if item["module"] == "packing.py":
-            item["source"] = item["source"].replace("ceil", "floor")
+            item["source"] = ROUNDED_DOWN_PACKING
     return reply
 
 

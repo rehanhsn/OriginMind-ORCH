@@ -5,8 +5,9 @@ from tempfile import TemporaryDirectory
 from . import runner
 
 
-FEATURE = ("Use math.ceil to implement boxes(units, capacity) returning the number of boxes "
-           "needed. Raise ValueError for capacity <= 0. Add a Packer class with "
+FEATURE = ("Implement boxes(units, capacity) for nonnegative integer units using integer "
+           "division and one extra box for any remainder. Raise ValueError for nonpositive "
+           "integer capacity. Add a Packer class with "
            "__init__(self, capacity) and count(self, units) that calls boxes.")
 MODULE = "packing.py"
 TESTS = """import unittest
@@ -19,6 +20,11 @@ class PackingTests(unittest.TestCase):
 
     def test_full_box(self):
         self.assertEqual(boxes(6, 6), 1)
+
+    def test_large_integer_counts(self):
+        self.assertEqual(Packer(1).count(2**53 + 1), 2**53 + 1)
+        self.assertEqual(Packer(3).count(3 * 2**53), 2**53)
+        self.assertEqual(Packer(3).count(3 * 2**53 + 1), 2**53 + 1)
 
     def test_empty(self):
         self.assertEqual(boxes(0, 6), 0)
@@ -33,13 +39,14 @@ class PackingTests(unittest.TestCase):
         self.assertEqual(small.count(9), 3)
         self.assertEqual(large.count(9), 2)
 """
-SOURCE = """from math import ceil
-
-
-def boxes(units, capacity):
+BOX_COUNT = "units // capacity + bool(units % capacity)"
+PACKING = f"""def boxes(units, capacity):
     if capacity <= 0:
         raise ValueError('Capacity must be positive')
-    return ceil(units / capacity)
+    return {BOX_COUNT}
+"""
+ROUNDED_DOWN_PACKING = PACKING.replace(BOX_COUNT, "units // capacity")
+SOURCE = PACKING + """
 
 
 class Packer:

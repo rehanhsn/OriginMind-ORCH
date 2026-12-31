@@ -12,7 +12,7 @@ from app.project import main, project
 from app.project_files import snapshot
 from app.usage import Meter, ModelError
 from examples.edges import CONTRACT, TARGET, cases, create
-from examples.shipping import FEATURE, MODULES, PACKING, propose
+from examples.shipping import BOX_COUNT, FEATURE, MODULES, ROUNDED_DOWN_PACKING, propose
 from tests.test_models import response
 
 
@@ -56,14 +56,14 @@ class ChallengeTests(unittest.TestCase):
         self.assertEqual(report["confirmation"]["called"], list(MODULES))
         self.assertEqual(len(report["confirmation"]["ids"]), 6)
         self.assertEqual(report["patch"].count("+++ b/"), 3)
-        self.assertIn("+    return ceil(units / capacity)", report["patch"])
-        self.assertNotIn("-ceil(-", report["patch"])
+        self.assertIn(f"+    return {BOX_COUNT}", report["patch"])
+        self.assertNotIn("units // capacity - bool(units % capacity)", report["patch"])
         self.assertEqual(list(snapshot(self.root)), ["test_quotes.py"])
 
     def test_wrong_code_passing_old_tests_loses_approval(self):
         create(self.root, implemented=False)
         reply = propose(None, None)
-        reply["files"][1]["source"] = PACKING.replace("ceil", "floor")
+        reply["files"][1]["source"] = ROUNDED_DOWN_PACKING
         report = self.assess(feature=FEATURE, module=MODULES, propose=Mock(return_value=reply))
         self.assertTrue(report["trials"][0]["result"]["passed"])
         self.assertEqual(report["challenge"]["verdict"], "disagreement")

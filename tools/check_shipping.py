@@ -25,6 +25,8 @@ print(checks, "order and capacity combinations passed")
 units = 2**53 + 1
 fee = Shipping(1, 1).fee(units)
 print("Large integer probe | expected", units, "| observed", fee)
+if fee != units:
+    raise SystemExit("Large integer fee did not match the expected value")
 """
 
 

@@ -13,7 +13,7 @@ from app.project_files import run_tests, snapshot
 from app.usage import Meter, ModelError
 from examples.edges import CONTRACT, TARGET, cases, create
 from examples.repair import first_draft
-from examples.shipping import FEATURE, MODULES, PACKING, propose
+from examples.shipping import BOX_COUNT, FEATURE, MODULES, PACKING, ROUNDED_DOWN_PACKING, propose
 from tests.test_models import response
 
 
@@ -61,8 +61,8 @@ class RepairLoopTests(unittest.TestCase):
         self.assertEqual(second["checks"]["ids"], report["confirmation"]["ids"])
         self.assertEqual(report["confirmation"]["called"], list(MODULES))
         self.assertEqual(report["status"], "review")
-        self.assertIn("return ceil", report["patch"])
-        self.assertNotIn("floor", report["patch"])
+        self.assertIn(f"return {BOX_COUNT}", report["patch"])
+        self.assertNotIn("return units // capacity\n", report["patch"])
         self.assertNotIn("test_quotes.py", report["patch"])
         packet = writer.call_args.args[1]
         self.assertEqual(packet["repair"]["failed_cases"], [dict(args=[13, 6], expected=3)])
@@ -75,7 +75,7 @@ class RepairLoopTests(unittest.TestCase):
         test.write_text("import unittest\nfrom packing import boxes\n"
                         "class Test(unittest.TestCase):\n"
                         "    def test_full(self): self.assertEqual(boxes(12, 6), 2)\n", encoding="utf8")
-        writer = Mock(side_effect=[dict(summary="First", source=PACKING.replace("ceil", "floor")),
+        writer = Mock(side_effect=[dict(summary="First", source=ROUNDED_DOWN_PACKING),
                                    dict(summary="Repair", source=PACKING)])
         report = project(self.root, feature="Add boxes(units, capacity)", module="packing.py",
                          run=True, propose=writer, attempts=2, challenge=TARGET,
@@ -97,7 +97,7 @@ class RepairLoopTests(unittest.TestCase):
     def test_exhaustion_never_accepts_last_failing_draft(self):
         second = first_draft(None, None)
         second["files"][1]["source"] = second["files"][1]["source"].replace(
-            "return floor", "return 0 + floor")
+            "return units // capacity", "return 0 + units // capacity")
         writer = Mock(side_effect=[first_draft(None, None), second])
         report = self.repair(writer)
         self.assertEqual([t["accepted"] for t in report["trials"]], [False, False])
@@ -126,7 +126,7 @@ class RepairLoopTests(unittest.TestCase):
     def test_losing_a_previously_blocked_test_vetoes_repair(self):
         def remove_test(goal, files, *args):
             result = run_tests(goal, files, *args)
-            if b"from math import ceil" in files.get("packing.py", b""):
+            if BOX_COUNT.encode() in files.get("packing.py", b""):
                 result["ids"].pop()
             return result
 

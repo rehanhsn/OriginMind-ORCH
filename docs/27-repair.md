@@ -39,8 +39,9 @@ explains why the first proposal still needed work.
    exclusions and challenged function's parameter names must match the
    first version that passed the original tests. The same generated test
    file runs against the repair.
-6. **Challenger** temporarily reintroduces mistakes. Rounding down still
-   passes the original suite, but the frozen case for 13 items catches it.
+6. **Challenger** temporarily reintroduces mistakes. Subtracting the remainder box
+   instead of adding it still passes the original suite, but the frozen case for
+   13 items catches it.
    At least one new assertion must catch a fault the old suite missed.
 7. **Verifier** repeats the expanded suite in a clean copy, checks the
    source snapshot and returns one diff for review. It includes both
@@ -67,7 +68,7 @@ and no implementation. This command stops if the directory already exists.
 
 Preview a request without calling a model.
 
-    python -m app.project ../repair-demo --feature "In packing.py implement boxes(units, capacity) with math.ceil. In shipping.py add Shipping(capacity, rate) with fee(self, units) calling boxes and charging per box." --module packing.py --module shipping.py --challenge packing.py:boxes --contract "Return the fewest whole boxes for nonnegative units. Raise ValueError for nonpositive capacity. Include a partial box." --run --json
+    python -m app.project ../repair-demo --feature "In packing.py implement boxes(units, capacity) with integer division and one extra box for a remainder. In shipping.py add Shipping(capacity, rate) with fee(self, units) calling boxes and charging per box." --module packing.py --module shipping.py --challenge packing.py:boxes --contract "Return the fewest whole boxes for nonnegative integer units and positive integer capacity. Raise ValueError for nonpositive capacity. Include a partial box." --run --json
 
 For a paid run with your own key, append `--share-source --attempts 2`.
 The feature request and independent test request follow the sharing rules

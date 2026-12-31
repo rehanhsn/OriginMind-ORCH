@@ -63,8 +63,8 @@ def case(name):
 
     if name in ("shipping", "rounding"):
         files = example(edges.create)
-        files["packing.py"] = files["packing.py"].replace(b"ceil(units / capacity)", b"units // capacity")
-        edits = [("packing.py", "units // capacity", "ceil(units / capacity)")]
+        files["packing.py"] = shipping.ROUNDED_DOWN_PACKING.encode()
+        edits = [("packing.py", "units // capacity", shipping.BOX_COUNT)]
         if name == "shipping":
             files["test_quotes.py"] = shipping.TESTS.encode()
             files["shipping.py"] = files["shipping.py"].replace(b" * self.rate", b" + self.rate")

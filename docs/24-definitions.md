@@ -23,8 +23,9 @@ real Python tests in temporary folders. No key is needed. The tests import
    The packing suite stops at an import error. If the suite already passes,
    the run ends without asking a model for code.
 2. **Feature writer** proposes a short summary and source. For 13 items
-   in boxes of 6, two boxes leave one item behind. The writer imports
-   `ceil` from `math` so `boxes(13, 6)` returns 3. It guards against zero or
+   in boxes of 6, two boxes leave one item behind. The writer uses
+   integer division and adds one box for any remainder. This keeps the
+   count exact even above `2**53` items. It guards against zero or
    negative capacity. Each `Packer` stores its own capacity and calls the
    same function from `count`.
 3. **Definition reviewer** parses the proposal into Python's syntax tree.
@@ -39,7 +40,7 @@ real Python tests in temporary folders. No key is needed. The tests import
    present, with the same exclusions. A fresh copy must pass again with
    identical test IDs. If the project snapshot changed, the run stops.
 
-Try changing `ceil` to `floor` in the scripted proposal. The exact multiple
+Try using only `units // capacity` in the scripted proposal. The exact multiple
 still works, but the partial box test fails. No patch is returned.
 The [review tests](../tests/test_definitions.py) show a second proposal
 using that feedback to correct the calculation.
@@ -53,7 +54,7 @@ called `../shop`, run this once from the OriginMind root.
 
 Inspect the project and preview the local request with the baseline results.
 
-    python -m app.project ../shop --feature "Use math.ceil for boxes(units, capacity). Raise ValueError for nonpositive capacity. Add Packer(capacity) with count(self, units) calling boxes." --module packing.py --run --json
+    python -m app.project ../shop --feature "Use integer division and one extra box for any remainder in boxes(units, capacity). Raise ValueError for nonpositive capacity. Add Packer(capacity) with count(self, units) calling boxes." --module packing.py --run --json
 
 Without `--run`, only inspection takes place. With `--run`, trusted project
 code and any accepted candidate run with your local permissions. Temporary

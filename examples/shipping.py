@@ -3,13 +3,14 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from . import runner
+from .packing import BOX_COUNT, PACKING, ROUNDED_DOWN_PACKING
 
 
 MODULES = ("packing.py", "shipping.py")
-FEATURE = ("In packing.py use from math import ceil for boxes(units, capacity) returning "
-           "ceil(units / capacity), raising ValueError for capacity <= 0. In shipping.py "
-           "use from packing import boxes. Add Shipping(capacity, rate) storing both fields "
-           "and fee(self, units) returning boxes(units, self.capacity) * self.rate.")
+FEATURE = ("In packing.py add boxes(units, capacity) for nonnegative integer units and positive "
+           "integer capacity, using integer division plus one for any remainder. Raise ValueError "
+           "for capacity <= 0. In shipping.py import boxes. Add Shipping(capacity, rate) storing "
+           "both fields and fee(self, units) returning boxes(units, self.capacity) * self.rate.")
 TESTS = """import unittest
 from shipping import Shipping
 
@@ -33,14 +34,6 @@ class ShippingTests(unittest.TestCase):
         for capacity in (0, -1):
             with self.assertRaises(ValueError):
                 Shipping(capacity, 4).fee(10)
-"""
-PACKING = """from math import ceil
-
-
-def boxes(units, capacity):
-    if capacity <= 0:
-        raise ValueError
-    return ceil(units / capacity)
 """
 SHIPPING = """from packing import boxes
 
