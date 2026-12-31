@@ -5,6 +5,10 @@ ideas about agent teamwork. The [quick start](https://originmind-orch.rehanhasan
 pairs two scripted experiments with a repair example that runs real tests.
 The [review lab](lab.html) lets visitors edit a hint. All pages use static HTML, CSS and JavaScript with no build step.
 
+The package page separates the v0.4.0 source preview from the published
+PyPI install. After publication, verify the public wheel before switching
+the preview commands to `python -m originmind` and linking the release.
+
 ## Preview the site
 
 Open `index.html` directly, or copy only `index.html`, `lab.html`, `package.html`, `start.html` and

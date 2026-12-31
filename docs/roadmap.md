@@ -28,7 +28,10 @@ without review on 24 fresh hints and tracks extra work alongside accuracy.
 and calls across 28 matched inputs. It separates doing less work from
 running the same assignments faster.
 
-## Routing in v0.4.0 · in development
+## Routing in v0.4.0 · awaiting publication
+
+[Try the review lab](review-lab.md) or [check a local build](28-package.md#build-and-check-the-files).
+The [release checklist](29-release.md#maintainer-checklist) covers the remaining publishing steps.
 
 [Who should check a hint the team has never seen?](33-unseen.md)
 traces the selected route and compares it with four fixed strategies on

@@ -7,27 +7,28 @@ repository? The wheel gives us a way to test that.
 
 In a Python 3.10+ virtual environment, run these commands from an empty folder.
 
-    python -m pip install --upgrade originmind==0.3.0
+    python -m pip install --upgrade originmind
     python -m originmind doctor
     python -m originmind example repair
 
-The first command downloads the [published package](https://pypi.org/project/originmind/0.3.0/).
+The first command downloads the [published package](https://pypi.org/project/originmind/).
 The next two run offline. To test your own checkout, use a separate environment below.
 
 ## Install a local build
 
-Use Python 3.10 or newer. From the repository root, with the wheel in
-`dist/`, create a fresh environment. In Windows PowerShell, run
+To try v0.4.0 before publication, [build the files](#build-and-check-the-files)
+first. From the repository root, create a fresh environment with Python 3.10+.
+In Windows PowerShell, run
 
     python -m venv .venv
-    .\.venv\Scripts\python.exe -m pip install --no-index .\dist\originmind-0.3.0-py3-none-any.whl
+    .\.venv\Scripts\python.exe -m pip install --no-index .\dist\v0.4.0\originmind-0.4.0-py3-none-any.whl
     .\.venv\Scripts\originmind.exe --version
     .\.venv\Scripts\originmind.exe example repair
 
 On macOS or Linux, use
 
     python3 -m venv .venv
-    .venv/bin/python -m pip install --no-index dist/originmind-0.3.0-py3-none-any.whl
+    .venv/bin/python -m pip install --no-index dist/v0.4.0/originmind-0.4.0-py3-none-any.whl
     .venv/bin/originmind --version
     .venv/bin/originmind example repair
 
@@ -96,13 +97,17 @@ local usage ledger. Optional live commands may incur charges.
 In a development environment at the repository root, run
 
     python -m pip install build twine
-    python -m build
-    python -m twine check --strict dist/*
+    python -m build --outdir dist/v0.4.0
+    python -m twine check --strict dist/v0.4.0/*
+    python tools/check_release.py --dist dist/v0.4.0 --tag v0.4.0
+
+The last command checks the version and contents locally. It creates no tag
+and uploads nothing. Keep older builds outside this version’s folder.
 
 The build creates a source archive and builds the wheel from that archive.
 This helps catch files accidentally left out of the source distribution.
 Use a different fresh environment for each file. Install the wheel as above
-or use `python -m pip install dist/originmind-0.3.0.tar.gz` for the source
+or use `python -m pip install dist/v0.4.0/originmind-0.4.0.tar.gz` for the source
 archive. With the chosen environment's Python, run
 
     python -m pip check

@@ -5,7 +5,7 @@ Which workflow fits your task? If you have a hint to check, start with
 a file, start with [test discovery](30-discovery.md). To find the change
 on GitHub, use the [branch guide](branches.md).
 
-Start with the [v0.3.0 experiments](README.md#try-two-experiments-in-v030).
+Start with the [v0.4.0 routing experiments](README.md#try-routing-in-v040).
 This guide uses checkout commands and repository paths. For the installed
 command, user data and local builds, see [From checkout to package](28-package.md).
 

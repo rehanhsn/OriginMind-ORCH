@@ -13,6 +13,7 @@ from lab_data import build
 from app.unseen_cases import PAIRS
 from app.wording import recognize
 from app import __version__
+from app.unseen import evaluate
 from app.capacity import run_case
 from app.compare import compare
 
@@ -92,13 +93,19 @@ def main():
     page = read("package.html")
     assert 'href="package.html"' in read("index.html")
     assert 'content="0;url=package.html"' in read("start.html")
-    assert f"originmind=={__version__}" in page
+    assert 'href="package.html#preview"' in read("lab.html")
+    assert page.count('id="preview"') == page.count('id="install"') == 1
+    assert "python -m pip install --upgrade originmind</code>" in page.replace(
+        "<span>", "").replace("</span>", "")
+    routed = evaluate(pairs=True)["wording"]["routed"]
+    assert f'<strong>{routed["preserved"]} of {routed["valid"]}</strong>' in page
     for path in re.findall(r'\]\(([^)]+)\)', read("README.md")):
         if ":" not in path:
             assert (ROOT / path.split("#")[0]).is_file(), path
     assert read("assets/js/content/experiments.js") == build(), "Run python tools/lab_data.py"
     assert 'href="lab.html"' in page and 'href="lab.html"' in read("index.html")
     for html in (read("index.html"), page, read("lab.html")):
+        assert f"v{__version__}" in html
         for path in re.findall(r'(?:src|href)="([^"#]+)"', html):
             if ":" not in path:
                 assert (ROOT / path).is_file(), path

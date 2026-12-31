@@ -3,8 +3,8 @@
 The player should use F1 to show or hide a map. The draft says
 “Tap F1 twice to show or hide map.” Which word should make us pause?
 
-Try this from the repository root. These commands are part of the work
-toward v0.4.0. The published v0.3.0 package predates them.
+Run this from the v0.4.0 repository root. With a [local build](28-package.md#install-a-local-build)
+installed, replace `python -m app` with `python -m originmind`.
 
     python -m app unseen --case map-repeat
 
