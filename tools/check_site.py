@@ -1,4 +1,7 @@
 """Check the static examples against the offline experiments."""
+import json
+import shutil
+import subprocess
 import re
 import sys
 from pathlib import Path
@@ -7,6 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from lab_data import build
+from app.unseen_cases import PAIRS
+from app.wording import recognize
 from app import __version__
 from app.capacity import run_case
 from app.compare import compare
@@ -49,6 +54,40 @@ def check_capacity(page):
     assert len({result["answer"] for result in results.values()}) == 1
 
 
+def check_lab():
+    node = shutil.which("node")
+    if not node:
+        print("Skipping the browser wording comparison. Install Node.js to run it.")
+        return
+    probes = []
+    for case in PAIRS:
+        task = case.task
+        key, action = task.key, task.action
+        drafts = [case.draft, case.draft.lower(), case.draft + "?",
+                  case.draft + "\n", case.draft + "\u200b",
+                  "x" * (task.max_chars - 1) + "\U0001f4cd"]
+        if case.name.endswith("-valid"):
+            drafts.extend([f"Press {key} to {action}.", f"Tap {key} twice to {action}.",
+                           f"To {action}, use {key}!", f"{action} ({key})",
+                           f"{action} with {key}", f"{key} will {action}",
+                           f"Hit {key} to {action} then X."])
+        for draft in drafts:
+            probes.append([case.name.rsplit("-", 1)[0], draft, len(draft), bool(recognize(task, draft))])
+
+    script = """
+    const {recognize, characterCount} = require('./assets/js/ui/wording.js');
+    const probes = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+    for (const [name, draft, length, expected] of probes) {
+      require('assert').strictEqual(characterCount(draft), length, name + ' length');
+      require('assert').strictEqual(recognize(experiments[name], draft), expected,
+                                   name + ' ' + JSON.stringify(draft));
+    }
+    """
+    subprocess.run([node, "-e", read("assets/js/content/experiments.js") + script],
+                   cwd=ROOT, input=json.dumps(probes), text=True, check=True)
+    print(f"Checked {len(probes)} browser decisions against Python.")
+
+
 def main():
     page = read("package.html")
     assert 'href="package.html"' in read("index.html")
@@ -69,6 +108,7 @@ def main():
     assert len(chapters) == 7
     for chapter in chapters:
         assert (ROOT / "docs" / f"{chapter}.md").is_file(), chapter
+    check_lab()
     check_review(page)
     check_capacity(page)
     print("Site links, review examples and capacity figures passed.")
