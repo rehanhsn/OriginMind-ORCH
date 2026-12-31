@@ -27,23 +27,20 @@ fresh working directory.
 
 ## Install from GitHub
 
-Use the previous release for this example while v0.4.0 awaits publication.
-For the new version, [install a local build](28-package.md#install-a-local-build).
-
-On the [v0.3.0 release page](https://github.com/rehanhsn/OriginMind-ORCH/releases/tag/v0.3.0),
+On the [v0.4.0 release page](https://github.com/rehanhsn/OriginMind-ORCH/releases/tag/v0.4.0),
 choose the wheel under **Assets**. In the download directory, with your
 Python environment activated, run
 
-    python -m pip install --no-index ./originmind-0.3.0-py3-none-any.whl
+    python -m pip install --no-index ./originmind-0.4.0-py3-none-any.whl
     originmind --version
     originmind example repair
 
 The generated GitHub source code ZIP is a snapshot of the repository.
-Use the attached `originmind-0.3.0.tar.gz` for the Python source distribution.
+Use the attached `originmind-0.4.0.tar.gz` for the Python source distribution.
 
-To install the same version directly from [PyPI](https://pypi.org/project/originmind/0.3.0/), run
+To install the same version directly from [PyPI](https://pypi.org/project/originmind/0.4.0/), run
 
-    python -m pip install --upgrade originmind==0.3.0
+    python -m pip install --upgrade originmind==0.4.0
 
 The examples run offline. Installing the toolkit does not give anyone
 access to another user's API key or usage history.

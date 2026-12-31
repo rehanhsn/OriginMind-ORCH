@@ -12,26 +12,20 @@ Use [main](https://github.com/rehanhsn/OriginMind-ORCH/tree/main) to run the cur
 
 Would you rewrite “Tap F5 once to refresh page” if the task calls for one press?
 In the [review lab](review-lab.md), switch from **Original** to **Near miss**.
-Then try the full set of pairs from the repository root with Python 3.10+.
+To reproduce the results, install [OriginMind v0.4.0](https://pypi.org/project/originmind/0.4.0/)
+in a Python 3.10+ virtual environment.
 
-    python -m app unseen --pairs
-    python -m app --metrics project-routing --case checkout
+    python -m pip install originmind==0.4.0
+    python -m originmind doctor
+    python -m originmind unseen --pairs
+    python -m originmind --metrics project-routing --case checkout
 
 The first experiment kept eight of nine valid hints. [Which one changed?](34-wording.md)
 The second [times a checkout repair](36-run-metrics.md). Check whether the
 [cart and receipt](35-project-routing.md) both handle the free shipping threshold.
-Both experiments run offline. While publication is pending, use the checkout
-or [install a local build](28-package.md#install-a-local-build).
+After installation, both experiments run offline without a key.
 
-## What can I run from PyPI today?
-
-[Preview the examples](https://originmind-orch.rehanhasan-ai.workers.dev/package)
-or install [OriginMind from PyPI](https://pypi.org/project/originmind/)
-in a Python 3.10+ virtual environment. After installation these commands
-run offline without a key.
-
-    python -m pip install --upgrade originmind
-    python -m originmind doctor
+## What else can I try?
 
 | Question | Run | Look for |
 | --- | --- | --- |
