@@ -1,12 +1,23 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 · Awaiting publication
 
-- [Live routing](docs/37-live-routing.md) compares a local choice and an optional model choice against four strategies on the same draft.
-- [Run metrics](docs/36-run-metrics.md) show elapsed time, confirmed tokens, estimated API cost and unresolved reservations.
-- [Unseen hints](docs/33-unseen.md) compare routing decisions on new tasks.
-- [Wording checks](docs/34-wording.md) keep recognized single-key instructions intact. Valid synonyms may still trigger unnecessary edits.
-- The [review lab](lab.html) replays paired drafts and lets you check custom wording locally.
+### Which tasks need another review?
+
+- Trace the router's choice with `run --trace`. Compare four strategies on [32 drafts across eight new goals](docs/33-unseen.md) with `unseen`.
+- Try [nine pairs of hints](docs/34-wording.md) with `unseen --pairs`. The router kept eight of nine valid drafts unchanged. It still rewrites some synonyms.
+- Explore the pairs in the [review lab](lab.html). Presets replay Python decisions. Custom text stays in the browser.
+- Compare three repair strategies and the router on [six Python projects](docs/35-project-routing.md) with `project-routing`. Separate grading tests expose missed edge cases.
+
+### What does another review cost?
+
+- Put [`--metrics` or `--metrics-json`](docs/36-run-metrics.md) before a command to see elapsed time, token counts, estimated costs and unresolved reservations.
+- Use [`live-routing`](docs/37-live-routing.md) offline to compare decisions on a shared hint. Adding `--live` asks OpenAI to choose a route and run reviews. It can incur charges.
+
+### Fixes
+
+- Packing and shipping now use integer arithmetic to count partial boxes exactly, including orders above `2**53` items.
+- The lab counts characters the same way Python does, including characters such as emoji.
 
 ## [0.3.0](https://github.com/rehanhsn/OriginMind-ORCH/releases/tag/v0.3.0)
 

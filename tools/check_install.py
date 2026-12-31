@@ -20,6 +20,11 @@ def main():
     required = {"originmind/examples/" + name + ".json"
                 for name in ("ambiguous", "cycle", "runtime", "users", "verify-first")}
     required.add("originmind/routing_profile.json")
+    if tuple(map(int, package.version.split(".")[:2])) >= (0, 4):
+        required.update(f"originmind/{name}.py" for name in (
+            "unseen", "unseen_cases", "wording", "project_cases",
+            "project_routing", "metrics", "live_routing",
+        ))
     require(required <= files, f"Missing package data: {required - files}")
     scripts = Path(sysconfig.get_path("scripts"))
     command = scripts / ("originmind.exe" if os.name == "nt" else "originmind")

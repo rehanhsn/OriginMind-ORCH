@@ -21,10 +21,10 @@ The player needs **one** keypress. The writer suggests “Press F **twice** to m
 
 ## Run the example
 
-In a virtual environment, install the package and run the first case. If your system uses `python3`, use it for both commands.
+In a virtual environment, install the latest published package and run the first case. If your system uses `python3`, use it for both commands.
 
 ```sh
-python -m pip install originmind==0.3.0
+python -m pip install --upgrade originmind
 python -m originmind benchmark --case extra-step-F
 ```
 
@@ -117,9 +117,9 @@ Some [routing paths](docs/12-routing.md) and delegated briefs skip the final ind
 
 ## What happens when the original is already right?
 
-In the [development experiment](docs/34-wording.md), the router kept eight of nine valid drafts unchanged. It still rewrote “store the document” because it only recognizes “save document.” These nine pairs helped shape the rules. They are regression tests, so we still need fresh examples.
+In the [paired experiment](docs/34-wording.md), the router kept eight of nine valid drafts unchanged. It still rewrote “store the document” because it only recognizes “save document.” These nine pairs helped shape the rules. They are regression tests, so we still need fresh examples.
 
-Try F12 in the lab or run `python -m app unseen --pairs` from a checkout. These features are planned for v0.4.0. The published 0.3.0 package covers the earlier examples.
+Try F12 in the lab or run `python -m app unseen --pairs` from the repository root. **v0.4.0 is available from source while publication is pending.** See [what changed](CHANGELOG.md) and [how to install a local build](docs/28-package.md#install-a-local-build).
 
 [See the shipping and API checks](docs/validation.md) · [Contribute an experiment](CONTRIBUTING.md) · [Starter issues](https://github.com/rehanhsn/OriginMind-ORCH/milestone/1) · [Share a first run](https://github.com/rehanhsn/OriginMind-ORCH/issues/50)
 

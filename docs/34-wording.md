@@ -4,7 +4,8 @@
 Change “once” to “twice” and the instruction is wrong. Should both
 drafts go back to the writer just because they use the word “Tap”?
 
-Try the pair from the repository root with the v0.4.0 development code.
+Try the pair from the v0.4.0 repository root. With the package installed,
+replace `python -m app` with `python -m originmind`.
 
     python -m app unseen --case count-valid
     python -m app unseen --case count-invalid

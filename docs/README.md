@@ -8,14 +8,29 @@ Looking for a specific change on GitHub? The [branch guide](branches.md)
 connects each branch to the problem it tackles and the lesson behind it.
 Use [main](https://github.com/rehanhsn/OriginMind-ORCH/tree/main) to run the current examples.
 
-## Try two experiments in v0.3.0
+## Try routing in v0.4.0
+
+Would you rewrite “Tap F5 once to refresh page” if the task calls for one press?
+In the [review lab](review-lab.md), switch from **Original** to **Near miss**.
+Then try the full set of pairs from the repository root with Python 3.10+.
+
+    python -m app unseen --pairs
+    python -m app --metrics project-routing --case checkout
+
+The first experiment kept eight of nine valid hints. [Which one changed?](34-wording.md)
+The second [times a checkout repair](36-run-metrics.md). Check whether the
+[cart and receipt](35-project-routing.md) both handle the free shipping threshold.
+Both experiments run offline. While publication is pending, use the checkout
+or [install a local build](28-package.md#install-a-local-build).
+
+## What can I run from PyPI today?
 
 [Preview the examples](https://originmind-orch.rehanhasan-ai.workers.dev/package)
-or install [OriginMind from PyPI](https://pypi.org/project/originmind/0.3.0/)
+or install [OriginMind from PyPI](https://pypi.org/project/originmind/)
 in a Python 3.10+ virtual environment. After installation these commands
 run offline without a key.
 
-    python -m pip install --upgrade originmind==0.3.0
+    python -m pip install --upgrade originmind
     python -m originmind doctor
 
 | Question | Run | Look for |

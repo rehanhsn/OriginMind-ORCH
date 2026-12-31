@@ -272,7 +272,7 @@
     el('number').textContent='Feature '+f.id+' / '+String(features.length).padStart(2,'0');
     el('title').textContent=f.name;
     el('summary').textContent=f.summary;
-    el('lesson').href='https://github.com/rehanhsn/OriginMind-ORCH/blob/v0.3.0/docs/'+f.chapter+'.md';
+    el('lesson').href='https://github.com/rehanhsn/OriginMind-ORCH/blob/main/docs/'+f.chapter+'.md';
     el('example').textContent=f.example;
     const topics=el('topics'),related=el('related');
     topics.replaceChildren();related.replaceChildren();

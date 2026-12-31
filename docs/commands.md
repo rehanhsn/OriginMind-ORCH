@@ -171,7 +171,8 @@ See [Routing](12-routing.md) for supported goals and budgets.
 
 ## Which route works on a new hint?
 
-Use the current checkout for these v0.4.0 development commands.
+These commands require v0.4.0. Run them from the repository root or replace
+`python -m app` with `python -m originmind` after [installing a local build](28-package.md#install-a-local-build).
 
     python -m app run --key F1 --action "show or hide map" --draft "Tap F1 twice to show or hide map." --trace
     python -m app unseen

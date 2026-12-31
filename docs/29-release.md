@@ -27,6 +27,9 @@ fresh working directory.
 
 ## Install from GitHub
 
+Use the previous release for this example while v0.4.0 awaits publication.
+For the new version, [install a local build](28-package.md#install-a-local-build).
+
 On the [v0.3.0 release page](https://github.com/rehanhsn/OriginMind-ORCH/releases/tag/v0.3.0),
 choose the wheel under **Assets**. In the download directory, with your
 Python environment activated, run
@@ -51,8 +54,9 @@ access to another user's API key or usage history.
    merging. Confirm the package version, read the release changes and
    verify that the tag is unused. For a local rehearsal, build the files
    as in [From checkout to package](28-package.md) and run
-   `python tools/check_release.py --tag v0.3.0` for the 0.3.0 checkout.
-2. Tag the tested merge on `main` and push that specific version tag.
+   `python tools/check_release.py --dist dist/v0.4.0 --tag v0.4.0`.
+2. Stop here until publication is approved. Pushing a `v*` tag on the tested
+   merge on `main` starts a public GitHub release.
    The [GitHub release workflow](../.github/workflows/release.yml) checks
    the tagged commit before attaching files. Verify the release assets
    and compare both hashes against `SHA256SUMS`.

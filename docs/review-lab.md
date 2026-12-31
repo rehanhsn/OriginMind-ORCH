@@ -14,8 +14,8 @@ The presets replay recorded Python experiments. Custom text stays in your browse
 
 ## Check the same decision in Python
 
-From a development checkout with Python 3.10+, run the following commands.
-The published 0.3.0 package predates these cases.
+From the v0.4.0 checkout with Python 3.10+, run these commands.
+With a [local build](28-package.md#install-a-local-build) installed, use `python -m originmind` in place of `python -m app`.
 
 ```sh
 python -m app unseen --case count-valid
