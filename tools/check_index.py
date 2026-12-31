@@ -40,6 +40,21 @@ def verify(host, directory, version):
     raise SystemExit(f"Both files are not yet available on {host}")
 
 
+def install(command, root, version):
+    """The JSON metadata can arrive before pip's simple index lists the wheel."""
+    for attempt in range(6):
+        result = subprocess.run(command, cwd=root, stderr=subprocess.PIPE, text=True)
+        if result.stderr:
+            print(result.stderr, file=sys.stderr, end="")
+        if not result.returncode:
+            return
+        missing = f"No matching distribution found for originmind=={version}"
+        if attempt == 5 or missing not in result.stderr:
+            result.check_returncode()
+        print("Waiting for the pinned wheel to appear in the install index.", flush=True)
+        time.sleep(10)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("index", choices=HOSTS)
@@ -57,9 +72,9 @@ def main():
         python = root / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
         requirements = root / "release.txt"
         requirements.write_text(f"originmind=={version} --hash=sha256:{digest}\n", encoding="ascii")
-        subprocess.run([python, "-m", "pip", "--isolated", "install", "--disable-pip-version-check",
-                        "--index-url", f"https://{host}/simple/", "--only-binary=:all:", "--no-cache-dir",
-                        "--no-deps", "--require-hashes", "-r", requirements], check=True, cwd=root)
+        install([python, "-m", "pip", "--isolated", "install", "--disable-pip-version-check",
+                 "--index-url", f"https://{host}/simple/", "--only-binary=:all:", "--no-cache-dir",
+                 "--no-deps", "--require-hashes", "-r", requirements], root, version)
         check = Path(__file__).with_name("check_install.py").resolve()
         subprocess.run([python, "-I", check], check=True, cwd=root)
 

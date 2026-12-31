@@ -7,20 +7,21 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from app.unseen import evaluate, PAIRS
+from app.meaning import ACTION_GROUPS
 from app.wording import TRANSITIVE
 
 
 def build():
-    # The public lab replays the installed v0.4.0 package.
-    cases = {row["name"]: row for row in evaluate(pairs=True, templates=True)["cases"]}
+    cases = {row["name"]: row for row in evaluate(pairs=True)["cases"]}
     data = {}
     for case in PAIRS:
         name, variant = case.name.rsplit("-", 1)
         task = case.task
         row = cases[case.name]
-        verb = task.action.split()[0]
+        actions = next((g for g in ACTION_GROUPS if task.action in g), (task.action,))
         pair = data.setdefault(name, dict(key=task.key, action=task.action,
-                                          limit=task.max_chars, statement=verb in TRANSITIVE))
+                                          limit=task.max_chars,
+                                          actions={a: a.split()[0] in TRANSITIVE for a in actions}))
         pair[variant] = dict(draft=case.draft, match=row["plan"]["wording_match"],
                              **row["routed"])
     return "const experiments = " + json.dumps(data, indent=2) + ";\n"

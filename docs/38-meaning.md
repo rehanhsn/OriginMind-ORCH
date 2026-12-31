@@ -4,7 +4,7 @@ The player needs to save a document with S. Should we rewrite
 “To store the document, press S.”? What if the hint says “Ctrl+S”?
 
 Try both from the repository root with Python 3.10 or newer. These
-commands run offline in the v0.5.0 development checkout.
+commands run offline in the v0.5.0 checkout.
 
     python -m app unseen --case store-valid
     python -m app unseen --case store-invalid

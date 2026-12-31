@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0 · Awaiting publication
+## [0.5.0](https://github.com/rehanhsn/OriginMind-ORCH/releases/tag/v0.5.0)
 
 - Keep [equivalent instructions](docs/38-meaning.md) and compare them with the original templates.
 - Estimate whether a hint can be kept and request stronger verification with [adaptive review](docs/39-confidence.md).

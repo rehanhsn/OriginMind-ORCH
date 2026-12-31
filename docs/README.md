@@ -8,19 +8,19 @@ Looking for a specific change on GitHub? The [branch guide](branches.md)
 connects each branch to the problem it tackles and the lesson behind it.
 Use [main](https://github.com/rehanhsn/OriginMind-ORCH/tree/main) to run the current examples.
 
-## Try routing in v0.4.0
+## Try routing in v0.5.0
 
 Would you rewrite “Tap F5 once to refresh page” if the task calls for one press?
 In the [review lab](review-lab.md), switch from **Original** to **Near miss**.
-To reproduce the results, install [OriginMind v0.4.0](https://pypi.org/project/originmind/0.4.0/)
+To reproduce the results, install [OriginMind v0.5.0](https://pypi.org/project/originmind/0.5.0/)
 in a Python 3.10+ virtual environment.
 
-    python -m pip install originmind==0.4.0
+    python -m pip install originmind==0.5.0
     python -m originmind doctor
     python -m originmind unseen --pairs
     python -m originmind --metrics project-routing --case checkout
 
-The first experiment kept eight of nine valid hints. [Which one changed?](34-wording.md)
+The first experiment kept all nine valid hints. [What changed?](38-meaning.md)
 The second [times a checkout repair](36-run-metrics.md). Check whether the
 [cart and receipt](35-project-routing.md) both handle the free shipping threshold.
 After installation, both experiments run offline without a key.
@@ -116,7 +116,7 @@ compares the local router with an optional model decision. Both choose
 before any reviewer responds. Try `python -m app live-routing` offline.
 
 [Did the instruction change?](38-meaning.md) asks whether “store the document”
-means “save document.” Compare seven pairs from the v0.5.0 development
+means “save document.” Compare seven pairs from the v0.5.0
 checkout with `python -m app unseen --meaning`.
 
 [When should the router trust a draft?](39-confidence.md) shows what

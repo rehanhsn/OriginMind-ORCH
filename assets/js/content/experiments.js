@@ -3,7 +3,12 @@ const experiments = {
     "key": "F5",
     "action": "refresh page",
     "limit": 48,
-    "statement": false,
+    "actions": {
+      "refresh page": false,
+      "refresh the page": false,
+      "reload page": false,
+      "reload the page": false
+    },
     "valid": {
       "draft": "Tap F5 once to refresh page.",
       "match": "key first",
@@ -33,7 +38,9 @@ const experiments = {
     "key": "F6",
     "action": "move focus",
     "limit": 48,
-    "statement": false,
+    "actions": {
+      "move focus": false
+    },
     "valid": {
       "draft": "To move focus, hit F6.",
       "match": "action first",
@@ -61,7 +68,9 @@ const experiments = {
     "key": "F7",
     "action": "check spelling",
     "limit": 48,
-    "statement": false,
+    "actions": {
+      "check spelling": false
+    },
     "valid": {
       "draft": "Check spelling using F7.",
       "match": "action with key",
@@ -91,7 +100,12 @@ const experiments = {
     "key": "Esc",
     "action": "dismiss alert",
     "limit": 48,
-    "statement": false,
+    "actions": {
+      "dismiss alert": false,
+      "dismiss the alert": false,
+      "close alert": true,
+      "close the alert": true
+    },
     "valid": {
       "draft": "Dismiss alert (Esc).",
       "match": "key label",
@@ -119,7 +133,9 @@ const experiments = {
     "key": "F8",
     "action": "pause playback",
     "limit": 48,
-    "statement": false,
+    "actions": {
+      "pause playback": false
+    },
     "valid": {
       "draft": "F8 will pause playback.",
       "match": "key will act",
@@ -147,7 +163,9 @@ const experiments = {
     "key": "F9",
     "action": "open file",
     "limit": 48,
-    "statement": true,
+    "actions": {
+      "open file": true
+    },
     "valid": {
       "draft": "F9 opens the file.",
       "match": "key performs action",
@@ -175,7 +193,9 @@ const experiments = {
     "key": "F10",
     "action": "show menu",
     "limit": 48,
-    "statement": true,
+    "actions": {
+      "show menu": true
+    },
     "valid": {
       "draft": "Show menu by pressing F10.",
       "match": "action with key",
@@ -203,7 +223,9 @@ const experiments = {
     "key": "F11",
     "action": "zoom out",
     "limit": 20,
-    "statement": false,
+    "actions": {
+      "zoom out": false
+    },
     "valid": {
       "draft": "Hit F11 to zoom out.",
       "match": "key first",
@@ -231,17 +253,20 @@ const experiments = {
     "key": "F12",
     "action": "save document",
     "limit": 48,
-    "statement": true,
+    "actions": {
+      "save document": true,
+      "save the document": true,
+      "store document": false,
+      "store the document": false
+    },
     "valid": {
       "draft": "Use F12 to store the document.",
-      "match": null,
+      "match": "key first ('store the document' means 'save document')",
       "status": "correct",
-      "steps": 3,
-      "answer": "Press F12 to save document.",
+      "steps": 1,
+      "answer": "Use F12 to store the document.",
       "trace": [
-        "draft",
-        "self-review",
-        "rewrite"
+        "draft"
       ]
     },
     "invalid": {
