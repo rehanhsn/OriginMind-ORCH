@@ -7,13 +7,14 @@ from .benchmark import STRATEGIES
 from .metrics import timed
 from .routing import CEILING, StepLimit, hint_plan, run_hint
 from .routing_eval import TRAIN, fit
-from .unseen_cases import CASES, PAIRS
+from .unseen_cases import CASES, MEANING, PAIRS
 
 
-def trial(case, profile, max_steps):
+def trial(case, profile, max_steps, *, templates=False):
     # Choose first. A normal run stops here if the chosen route exceeds the limit.
     try:
-        plan = timed("routing", hint_plan, case.task, case.draft, profile=profile, max_steps=max_steps)
+        plan = timed("routing", hint_plan, case.task, case.draft, profile=profile,
+                     max_steps=max_steps, templates=templates)
     except StepLimit as exc:
         plan = exc.plan
 
@@ -65,21 +66,22 @@ def wording_counts(rows, route):
                                       if r["outcomes"]["A"]["status"] == "wrong"))
 
 
-def evaluate(case_name=None, max_steps=5, *, pairs=False):
-    cases = PAIRS if pairs else CASES
+def evaluate(case_name=None, max_steps=5, *, pairs=False, meaning=False, templates=False):
+    cases = MEANING if meaning else PAIRS if pairs else CASES
     if case_name is not None:
-        cases = [c for c in CASES + PAIRS if c.name == case_name]
+        cases = [c for c in CASES + PAIRS + MEANING if c.name == case_name]
     if not cases:
         raise ValueError("Unknown routing case")
     # Always use the same training rows, even in a checkout with a custom profile.
     profile = fit(TRAIN)
-    rows = [trial(case, profile, max_steps) for case in cases]
+    rows = [trial(case, profile, max_steps, templates=templates) for case in cases]
     splits = {}
     for wording in ("new", "familiar"):
         subset = [r for r in rows if r["wording"] == wording]
         if subset:
             splits[wording] = dict(drafts=len(subset), summary=summarize(subset))
     return dict(mode="offline", api_calls=0, training_cases=len(TRAIN), max_steps=max_steps,
+                recognition="templates" if templates else "meaning",
                 goals=len({r["goal"] for r in rows}), drafts=len(rows), summary=summarize(rows),
                 splits=splits, choices=dict(Counter(r["plan"]["strategy"] for r in rows)),
                 wording={route: wording_counts(rows, route) for route in ("profile", "routed")},
@@ -88,7 +90,8 @@ def evaluate(case_name=None, max_steps=5, *, pairs=False):
 
 
 def display(report):
-    print(f"Offline | training drafts: {report['training_cases']} | new goals: {report['goals']} | "
+    print(f"Offline | recognition: {report['recognition']} | training drafts: {report['training_cases']} | "
+          f"new goals: {report['goals']} | "
           f"test drafts: {report['drafts']} | step limit: {report['max_steps']}")
     if len(report["cases"]) == 1:
         row = report["cases"][0]
@@ -127,13 +130,16 @@ def display(report):
 def main(argv=None, *, prog=None):
     parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     subset = parser.add_mutually_exclusive_group()
-    subset.add_argument("--case", choices=[c.name for c in CASES + PAIRS], help="Explain one decision")
+    subset.add_argument("--case", choices=[c.name for c in CASES + PAIRS + MEANING], help="Explain one decision")
     subset.add_argument("--pairs", action="store_true", help="Compare valid hints with near misses")
+    subset.add_argument("--meaning", action="store_true", help="Compare equivalent actions with near misses")
+    parser.add_argument("--templates", action="store_true", help="Replay v0.4.0 wording rules for routing")
     parser.add_argument("--max-steps", type=int, choices=range(1, 6), default=5,
                         help="Block routes whose worst case exceeds this limit")
     parser.add_argument("--json", action="store_true", help="Include every choice and outcome")
     args = parser.parse_args(argv)
-    report = evaluate(args.case, args.max_steps, pairs=args.pairs)
+    report = evaluate(args.case, args.max_steps, pairs=args.pairs,
+                      meaning=args.meaning, templates=args.templates)
     if args.json:
         print(json.dumps(report, indent=2))
     else:

@@ -54,6 +54,13 @@ compares a local router and an optional model decision on a single draft.
 Check both valid wording and near misses before drawing conclusions about
 the value of model routing.
 
+## Semantic verification in v0.5.0 · in development
+
+[Did the instruction change?](38-meaning.md) tests when an agent can
+keep a different expression of the same action. The vocabulary covers
+five groups of single-key instructions. Unfamiliar phrases still need
+review. The next question is how often the decision holds on new tasks.
+
 ## Direction
 
 - A coordinator that chooses strategy, model and roles for each goal.

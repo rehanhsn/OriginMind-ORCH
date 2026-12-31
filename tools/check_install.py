@@ -76,10 +76,17 @@ def main():
                     "Unfamiliar hint routing failed")
         if "originmind/wording.py" in files:
             pairs = json.loads(run("unseen", "--pairs", "--json"))
-            require(pairs["wording"]["routed"]["preserved"] == 8
+            semantic = "originmind/meaning.py" in files
+            require(pairs["wording"]["routed"]["preserved"] == (9 if semantic else 8)
                     and pairs["wording"]["routed"]["invalid_preserved"] == 0
                     and pairs["summary"]["routed"]["correct"] == 18,
                     "Hint preservation failed")
+            if semantic:
+                meaning = json.loads(run("unseen", "--meaning", "--json"))
+                require(meaning["wording"]["routed"]["preserved"] == 6
+                        and meaning["wording"]["routed"]["invalid_preserved"] == 0
+                        and meaning["summary"]["routed"]["correct"] == 14,
+                        "Semantic verification failed")
         if "originmind/project_routing.py" in files:
             projects = json.loads(run("project-routing", "--case", "checkout", "--json"))
             require(projects["summary"]["routed"]["verified"] == 1

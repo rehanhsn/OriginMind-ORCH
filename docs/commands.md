@@ -188,6 +188,16 @@ See [the unfamiliar hints](33-unseen.md) for the scoring rules.
 Use [the paired examples](34-wording.md) to compare unnecessary rewrites
 and incorrect drafts kept unchanged.
 
+## Did the instruction change?
+
+From the current checkout, compare the v0.4.0 templates with
+[semantic verification](38-meaning.md). The public v0.4.0 package predates these flags.
+
+    python -m app unseen --meaning --templates
+    python -m app unseen --meaning
+    python -m app unseen --case store-valid
+    python -m app unseen --case store-invalid
+
 ## Would a model choose the same review?
 
     python -m app live-routing --case map-repeat

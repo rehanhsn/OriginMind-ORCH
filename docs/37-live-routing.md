@@ -51,7 +51,7 @@ comparison cannot tell you which router usually wins.
 
 ## What happened when both routers saw “twice”?
 
-In one live `map-repeat` run with `gpt-6-luna`, both routes removed
+In one live v0.4.0 `map-repeat` run with `gpt-6-luna`, both routes removed
 the extra press. Only one answer matched the grading rules.
 
 | Router | Pick | Answer | Grade | Requests | Estimated USD |
@@ -63,6 +63,9 @@ Compare the model's answer with the accepted form `F1: show or hide map`.
 The capital S and final period changed the score even though the key and
 action were right. When you read a failure, check whether the user would
 take the wrong action or whether the answer missed a formatting rule.
+
+The [new meaning check](38-meaning.md) accepts that recorded answer in
+an offline replay. The table preserves the original run and its grades.
 
 The independent critic alone (C) produced the same answer as D for
 $0.0001777, the lowest estimated cost among correct strategies. The
@@ -101,4 +104,4 @@ no partial ranking and makes no automatic retry.
 
 ---
 
-[Previous ← What did this run cost?](36-run-metrics.md) | [Field Guide](README.md) | [Roadmap](roadmap.md)
+[Previous ← What did this run cost?](36-run-metrics.md) | [Field Guide](README.md) | [Next → Did the instruction change?](38-meaning.md)

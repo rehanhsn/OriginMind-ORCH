@@ -7,7 +7,8 @@ Run these examples from a trusted checkout with Python 3.10+. They use scripted 
 | Can an independent case expose a shipping bug? | `python -m app example repair` | Both proposals passed the original tests. Only the second counted three boxes for 13 items at six per box and passed all six checks. |
 | Does the proposed formula work on other orders? | `python tools/check_shipping.py` | All 505 combinations of 0–100 items and five capacities matched a separate integer calculation. The large integer probe now matches too. |
 | Does a matching API contract guarantee a working client? | `python -m app integrate --execute` | The contract passed, but three of six runtime checks failed. After correcting the SQLite sort order and JSON collection key, all six passed. |
-| Can we skip redundant review? | `python -m app unseen --pairs` | The profile and router both delivered 18 correct results. The router took 42 steps versus 72 and rewrote one valid draft. |
+| Can we skip redundant review? | `python -m app unseen --pairs` | The profile and router both delivered 18 correct results. The current router took 40 steps versus 72 and kept every valid draft. The v0.4.0 baseline (`--templates`) took 42 steps and rewrote one. |
+| Can a synonym hide a different instruction? | `python -m app unseen --meaning` | The router kept six of seven valid drafts and sent all seven near misses to review. [One valid phrase](38-meaning.md) still caused a rewrite. |
 
 ## A limit the original tests miss
 
