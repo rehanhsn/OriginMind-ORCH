@@ -96,6 +96,7 @@ in the pull request so the branch name stays short.
 | [`release/v0.3.0`](https://github.com/rehanhsn/OriginMind-ORCH/tree/release/v0.3.0) | Prepare the v0.3.0 package version and publishing defaults. | [Release](29-release.md) |
 | [`release/v0.4.0`](https://github.com/rehanhsn/OriginMind-ORCH/tree/release/v0.4.0) | Check the routing package and show how to try it before publication. | [Package](28-package.md) |
 | [`docs/v0.4.0-release`](https://github.com/rehanhsn/OriginMind-ORCH/tree/docs/v0.4.0-release) | Connect the package page and review lab to the published wheel. | [Release](29-release.md) |
+| [`docs/v0.5.0-release`](https://github.com/rehanhsn/OriginMind-ORCH/tree/docs/v0.5.0-release) | Update the review lab and install instructions for the public v0.5.0 wheel. | [Reliability](41-reliability.md) |
 | [`docs/quick-start`](https://github.com/rehanhsn/OriginMind-ORCH/tree/docs/quick-start) | Connect the globe to the examples and restore the missing review chart. | [Website](../WEBSITE.md) |
 | [`site/package-page`](https://github.com/rehanhsn/OriginMind-ORCH/tree/site/package-page) | Move the installation guide and examples to `/package` and keep old `/start` links working. | [Website](../WEBSITE.md) |
 

@@ -171,7 +171,7 @@ See [Routing](12-routing.md) for supported goals and budgets.
 
 ## Which route works on a new hint?
 
-These commands require v0.4.0. Run them from the repository root or replace
+These commands require v0.4.0 or newer. Run them from the repository root or replace
 `python -m app` with `python -m originmind` after [installing a local build](28-package.md#install-a-local-build).
 
     python -m app run --key F1 --action "show or hide map" --draft "Tap F1 twice to show or hide map." --trace
@@ -191,7 +191,7 @@ and incorrect drafts kept unchanged.
 ## Did the instruction change?
 
 From the current checkout, compare the v0.4.0 templates with
-[semantic verification](38-meaning.md). The public v0.4.0 package predates these flags.
+[semantic verification](38-meaning.md). These flags first shipped in v0.5.0.
 
     python -m app unseen --meaning --templates
     python -m app unseen --meaning

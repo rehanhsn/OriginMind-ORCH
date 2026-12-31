@@ -7,11 +7,11 @@ repository? The wheel gives us a way to test that.
 
 In a Python 3.10+ virtual environment, run these commands from an empty folder.
 
-    python -m pip install originmind==0.4.0
+    python -m pip install originmind==0.5.0
     python -m originmind doctor
     python -m originmind example repair
 
-The first command downloads the [published package](https://pypi.org/project/originmind/0.4.0/).
+The first command downloads the [published package](https://pypi.org/project/originmind/0.5.0/).
 The next two run offline. To test your own checkout, use a separate environment below.
 
 ## Install a local build

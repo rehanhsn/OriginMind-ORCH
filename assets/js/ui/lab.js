@@ -12,7 +12,7 @@ function update(check) {
   el('count').textContent = length + ' / ' + row.limit + ' characters';
   el('trace').replaceChildren();
   el('command').textContent = variant ? 'python -m originmind unseen --case ' + el('task').value + '-' + variant :
-    'For custom text see app/wording.py. Select a preset to get its replay command.';
+    'For custom text see app/meaning.py. Select a preset to get its replay command.';
   el('mode').textContent = check && recorded ? 'Python replay  /  ' + recorded.steps + (recorded.steps === 1 ? ' step' : ' steps') : 'Local wording check';
   if (!check || !draft.trim()) {
     el('title').textContent = draft.trim() ? 'Ready to check' : 'Enter a hint';
@@ -25,7 +25,7 @@ function update(check) {
   el('answer').textContent = recorded ? recorded.answer : draft;
   el('reason').textContent = match ? 'The key, action and length match a recognized pattern. The router skips review.' :
     length > row.limit ? 'The hint exceeds the character limit.' :
-    variant === 'valid' ? 'An unnecessary rewrite. “Store” conveys the intended action, but the rules only recognize “save” here.' :
+    variant === 'valid' ? 'This valid expression falls outside the supported vocabulary.' :
     'The wording falls outside the recognized patterns. A mismatch alone cannot tell us whether the draft is wrong.';
   if (recorded) {
     for (const step of recorded.trace) {

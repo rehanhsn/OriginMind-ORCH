@@ -54,7 +54,7 @@ compares a local router and an optional model decision on a single draft.
 Check both valid wording and near misses before drawing conclusions about
 the value of model routing.
 
-## Reliable routing in v0.5.0 · awaiting publication
+## Reliable routing in [v0.5.0](https://github.com/rehanhsn/OriginMind-ORCH/releases/tag/v0.5.0)
 
 [Did the instruction change?](38-meaning.md) tests when an agent can
 keep a different expression of the same action. The vocabulary covers

@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 
 from lab_data import build
 from app.unseen_cases import PAIRS
-from app.wording import recognize
+from app.meaning import ACTION_GROUPS, verify_meaning
 from app import __version__
 from app.unseen import evaluate
 from app.capacity import run_case
@@ -68,12 +68,15 @@ def check_lab():
                   case.draft + "\n", case.draft + "\u200b",
                   "x" * (task.max_chars - 1) + "\U0001f4cd"]
         if case.name.endswith("-valid"):
+            for phrase in next((g for g in ACTION_GROUPS if action in g), (action,)):
+                drafts.extend([f"{key}: {phrase.capitalize()}.", f"Use {key} to {phrase}.",
+                               f"Press {key} twice to {phrase}.", f"{key}: {phrase}?"])
             drafts.extend([f"Press {key} to {action}.", f"Tap {key} twice to {action}.",
                            f"To {action}, use {key}!", f"{action} ({key})",
                            f"{action} with {key}", f"{key} will {action}",
                            f"Hit {key} to {action} then X."])
         for draft in drafts:
-            probes.append([case.name.rsplit("-", 1)[0], draft, len(draft), bool(recognize(task, draft))])
+            probes.append([case.name.rsplit("-", 1)[0], draft, len(draft), bool(verify_meaning(task, draft))])
 
     script = """
     const {recognize, characterCount} = require('./assets/js/ui/wording.js');
@@ -105,7 +108,7 @@ def main():
     assert re.sub(r"</?span>", "", commands[0]) == f"python -m pip install originmind=={published}"
     assert all(command.startswith("python -m originmind ") for command in commands[1:])
     assert "python -m originmind unseen --case " in read("assets/js/ui/lab.js")
-    routed = evaluate(pairs=True, templates=True)["wording"]["routed"]
+    routed = evaluate(pairs=True)["wording"]["routed"]
     assert f'<strong>{routed["preserved"]} of {routed["valid"]}</strong>' in page
     for path in re.findall(r'\]\(([^)]+)\)', read("README.md")):
         if ":" not in path:
