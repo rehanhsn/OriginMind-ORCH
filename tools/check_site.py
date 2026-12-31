@@ -91,14 +91,18 @@ def check_lab():
 
 def main():
     page = read("package.html")
+    # Install links follow the last published release during development.
+    changelog = read("CHANGELOG.md")
+    published = re.search(r"^## \[([0-9.]+)\]\(", changelog, re.M)[1]
+    assert __version__ == published or changelog.startswith(f"# Changelog\n\n## {__version__} · Awaiting publication")
     assert 'href="package.html"' in read("index.html")
     assert 'content="0;url=package.html"' in read("start.html")
     assert 'href="package.html#install"' in read("lab.html")
     assert page.count('id="install"') == 1
-    assert f"https://pypi.org/project/originmind/{__version__}/" in page
-    assert f"/releases/tag/v{__version__}" in page
+    assert f"https://pypi.org/project/originmind/{published}/" in page
+    assert f"/releases/tag/v{published}" in page
     commands = re.findall(r'<div class="command"><code>(.*?)</code>', page)
-    assert re.sub(r"</?span>", "", commands[0]) == f"python -m pip install originmind=={__version__}"
+    assert re.sub(r"</?span>", "", commands[0]) == f"python -m pip install originmind=={published}"
     assert all(command.startswith("python -m originmind ") for command in commands[1:])
     assert "python -m originmind unseen --case " in read("assets/js/ui/lab.js")
     routed = evaluate(pairs=True, templates=True)["wording"]["routed"]
@@ -109,7 +113,7 @@ def main():
     assert read("assets/js/content/experiments.js") == build(), "Run python tools/lab_data.py"
     assert 'href="lab.html"' in page and 'href="lab.html"' in read("index.html")
     for html in (read("index.html"), page, read("lab.html")):
-        assert f"v{__version__}" in html
+        assert f"v{published}" in html
         for path in re.findall(r'(?:src|href)="([^"#]+)"', html):
             if ":" not in path:
                 assert (ROOT / path).is_file(), path

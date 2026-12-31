@@ -119,6 +119,11 @@ before any reviewer responds. Try `python -m app live-routing` offline.
 means “save document.” Compare seven pairs from the v0.5.0 development
 checkout with `python -m app unseen --meaning`.
 
+[When should the router trust a draft?](39-confidence.md) shows what
+five observations can tell you. [What if a passing project still has a bug?](40-recovery.md)
+separates a challenge from a final grade. [Did more review actually help?](41-reliability.md)
+compares 64 hints, six built-in projects and 50 seeded faults.
+
 ## From a brief to a plan
 
 [What has to happen first?](13-plans.md) follows a request through the

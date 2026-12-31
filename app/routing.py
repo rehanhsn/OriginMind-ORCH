@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 
 from .benchmark import STRATEGIES, self_check
+from .confidence import estimate
 from .critic import feasible_hints, language_signals, review_hint, verify_hint
 from .delegate import TOPICS
 from .delegation import normalize
@@ -78,7 +79,7 @@ class StepLimit(ValueError):
                          f"{plan['label']}. Budget is {plan['budget']}")
 
 
-def hint_plan(task, draft, *, max_steps=5, profile=None, templates=False):
+def hint_plan(task, draft, *, max_steps=5, profile=None, templates=False, min_confidence=None):
     if not draft.strip() or not draft.isprintable() or len(draft) > 500:
         raise ValueError("Supply a visible single-line draft of at most 500 characters")
     if not feasible_hints(task):
@@ -107,12 +108,23 @@ def hint_plan(task, draft, *, max_steps=5, profile=None, templates=False):
     else:
         reason = (f"{signal} Group: {group} | {best}/{stats['cases']} successful training examples. "
                   f"Lowest step ceiling among leaders, up to {CEILING[selected]} steps.")
+    if min_confidence is not None:
+        if templates or not 0 <= min_confidence <= 1:
+            raise ValueError("Use a confidence threshold from 0 to 1 with semantic routing")
+        evidence = estimate(task, draft)
+        # A low threshold must never admit an unrecognized instruction.
+        if (evidence["group"] == "unrecognized" or evidence["samples"] < 5
+                or evidence["probability"] < min_confidence):
+            selected = "D"
+            reason = "Insufficient evidence to keep the draft. Require critic and exact checks."
     plan = dict(domain="hint", strategy=selected, label=STRATEGIES[selected], group=group,
                 signal=signal, training_cases=stats["cases"], leaders=options,
                 ceiling=CEILING[selected], budget=max_steps, uses_verifier=selected == "D",
                 profile_strategy=profile_strategy, wording_match=match, reason=reason,
                 alternatives={s: dict(name=STRATEGIES[s], successes=stats["wins"][s],
                                       max_steps=CEILING[s]) for s in STRATEGIES})
+    if min_confidence is not None:
+        plan["confidence"] = dict(**evidence, threshold=min_confidence)
     if plan["ceiling"] > max_steps:
         raise StepLimit(plan)
     return plan

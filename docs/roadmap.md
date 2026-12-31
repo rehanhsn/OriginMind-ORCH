@@ -54,12 +54,16 @@ compares a local router and an optional model decision on a single draft.
 Check both valid wording and near misses before drawing conclusions about
 the value of model routing.
 
-## Semantic verification in v0.5.0 · in development
+## Reliable routing in v0.5.0 · awaiting publication
 
 [Did the instruction change?](38-meaning.md) tests when an agent can
 keep a different expression of the same action. The vocabulary covers
 five groups of single-key instructions. Unfamiliar phrases still need
-review. The next question is how often the decision holds on new tasks.
+review. [Confidence](39-confidence.md) measures when to ask for help.
+[Recovery](40-recovery.md) tries alternative edits before final grading.
+The [reliability report](41-reliability.md) compares both the decisions
+and their cost. Next, test on independently submitted fixes and measure
+whether the confidence estimates transfer to unfamiliar projects.
 
 ## Direction
 

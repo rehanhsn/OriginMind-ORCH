@@ -5,9 +5,20 @@ OriginMind is a Python toolkit for experimenting with planning, independent
 review and test-driven repair. Its default workflows run offline using the
 Python standard library.
 
+## When does extra review help?
+
+    originmind run --draft "Maybe press J to jump." --adaptive --trace
+    originmind project-routing --case rounding --adaptive
+    originmind reliability --projects --check
+
+The router estimates whether to keep a hint using small, scripted groups.
+The shipping example challenges a passing calculation before the final grade.
+These commands run offline. The [reliability report](https://github.com/rehanhsn/OriginMind-ORCH/blob/main/docs/41-reliability.md)
+explains where the extra checks helped and where they only added work.
+
 ## Which hint needs a rewrite?
 
-In OriginMind 0.4.0, try two drafts that differ by one word.
+Try two drafts that differ by one word.
 
     originmind unseen --case count-valid
     originmind unseen --case count-invalid
