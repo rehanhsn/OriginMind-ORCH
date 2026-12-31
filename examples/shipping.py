@@ -3,10 +3,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from . import runner
+from .packing import BOX_COUNT, PACKING, ROUNDED_DOWN_PACKING
 
 
 MODULES = ("packing.py", "shipping.py")
-BOX_COUNT = "units // capacity + bool(units % capacity)"
 FEATURE = ("In packing.py add boxes(units, capacity) for nonnegative integer units and positive "
            "integer capacity, using integer division plus one for any remainder. Raise ValueError "
            "for capacity <= 0. In shipping.py import boxes. Add Shipping(capacity, rate) storing "
@@ -35,12 +35,6 @@ class ShippingTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 Shipping(capacity, 4).fee(10)
 """
-PACKING = f"""def boxes(units, capacity):
-    if capacity <= 0:
-        raise ValueError
-    return {BOX_COUNT}
-"""
-ROUNDED_DOWN_PACKING = PACKING.replace(BOX_COUNT, "units // capacity")
 SHIPPING = """from packing import boxes
 
 
