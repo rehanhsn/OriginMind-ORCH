@@ -11,7 +11,7 @@ function update(check) {
   for (const name of variants) el(name).setAttribute('aria-pressed', name === variant);
   el('count').textContent = length + ' / ' + row.limit + ' characters';
   el('trace').replaceChildren();
-  el('command').textContent = variant ? 'python -m app unseen --case ' + el('task').value + '-' + variant :
+  el('command').textContent = variant ? 'python -m originmind unseen --case ' + el('task').value + '-' + variant :
     'For custom text see app/wording.py. Select a preset to get its replay command.';
   el('mode').textContent = check && recorded ? 'Python replay  /  ' + recorded.steps + (recorded.steps === 1 ? ' step' : ' steps') : 'Local wording check';
   if (!check || !draft.trim()) {

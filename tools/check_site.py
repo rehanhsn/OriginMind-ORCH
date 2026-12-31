@@ -93,10 +93,14 @@ def main():
     page = read("package.html")
     assert 'href="package.html"' in read("index.html")
     assert 'content="0;url=package.html"' in read("start.html")
-    assert 'href="package.html#preview"' in read("lab.html")
-    assert page.count('id="preview"') == page.count('id="install"') == 1
-    assert "python -m pip install --upgrade originmind</code>" in page.replace(
-        "<span>", "").replace("</span>", "")
+    assert 'href="package.html#install"' in read("lab.html")
+    assert page.count('id="install"') == 1
+    assert f"https://pypi.org/project/originmind/{__version__}/" in page
+    assert f"/releases/tag/v{__version__}" in page
+    commands = re.findall(r'<div class="command"><code>(.*?)</code>', page)
+    assert re.sub(r"</?span>", "", commands[0]) == f"python -m pip install originmind=={__version__}"
+    assert all(command.startswith("python -m originmind ") for command in commands[1:])
+    assert "python -m originmind unseen --case " in read("assets/js/ui/lab.js")
     routed = evaluate(pairs=True)["wording"]["routed"]
     assert f'<strong>{routed["preserved"]} of {routed["valid"]}</strong>' in page
     for path in re.findall(r'\]\(([^)]+)\)', read("README.md")):

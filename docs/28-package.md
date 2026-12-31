@@ -7,16 +7,16 @@ repository? The wheel gives us a way to test that.
 
 In a Python 3.10+ virtual environment, run these commands from an empty folder.
 
-    python -m pip install --upgrade originmind
+    python -m pip install originmind==0.4.0
     python -m originmind doctor
     python -m originmind example repair
 
-The first command downloads the [published package](https://pypi.org/project/originmind/).
+The first command downloads the [published package](https://pypi.org/project/originmind/0.4.0/).
 The next two run offline. To test your own checkout, use a separate environment below.
 
 ## Install a local build
 
-To try v0.4.0 before publication, [build the files](#build-and-check-the-files)
+To check your own copy of v0.4.0, [build the files](#build-and-check-the-files)
 first. From the repository root, create a fresh environment with Python 3.10+.
 In Windows PowerShell, run
 

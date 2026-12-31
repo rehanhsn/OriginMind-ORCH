@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 · Awaiting publication
+## [0.4.0](https://github.com/rehanhsn/OriginMind-ORCH/releases/tag/v0.4.0)
 
 ### Which tasks need another review?
 
