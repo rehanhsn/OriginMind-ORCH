@@ -11,7 +11,8 @@ from app.wording import TRANSITIVE
 
 
 def build():
-    cases = {row["name"]: row for row in evaluate(pairs=True)["cases"]}
+    # The public lab replays the installed v0.4.0 package.
+    cases = {row["name"]: row for row in evaluate(pairs=True, templates=True)["cases"]}
     data = {}
     for case in PAIRS:
         name, variant = case.name.rsplit("-", 1)

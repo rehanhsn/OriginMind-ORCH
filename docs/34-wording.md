@@ -54,7 +54,10 @@ Try `--max-steps 1` with each draft. “Once” fits. “Twice” requires room
 for five steps and stops before execution. The budget never changes which
 wording the router accepts.
 
-## How many rewrites did we avoid?
+## How many rewrites did we avoid in v0.4.0?
+
+The numbers below describe the published v0.4.0 package. On the current
+checkout, add `--templates` to these commands to replay the original rules.
 
     python -m app unseen
     python -m app unseen --pairs
@@ -72,15 +75,15 @@ No incorrect draft passed through unchanged in either set. These are
 regression examples, including cases used to design the rules. They
 cannot establish general language understanding or live model performance.
 
-## What still gets rewritten?
+## What did the templates miss?
 
     python -m app unseen --case synonym-valid
 
 “Use F12 to store the document.” is a valid way to describe “save document”
-in this example. The router has no rule equating “store” with “save,”
+in this example. The v0.4.0 router has no rule equating “store” with “save,”
 so it sends the hint through review. This is the remaining unnecessary
 rewrite in the pairs. Compare it with `synonym-invalid`, where “discard”
-changes the meaning.
+changes the meaning. The [meaning experiment](38-meaning.md) tests the new rule.
 
 [Pairs](../app/unseen_cases.py) · [Comparison](../app/unseen.py) · [Tests](../tests/test_wording.py)
 

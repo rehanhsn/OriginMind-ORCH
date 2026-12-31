@@ -7,6 +7,7 @@ from .benchmark import STRATEGIES, self_check
 from .critic import feasible_hints, language_signals, review_hint, verify_hint
 from .delegate import TOPICS
 from .delegation import normalize
+from .meaning import verify_meaning
 from .paths import CHECKOUT, DATA_DIR
 from .team import offline_revision
 from .wording import recognize
@@ -77,7 +78,7 @@ class StepLimit(ValueError):
                          f"{plan['label']}. Budget is {plan['budget']}")
 
 
-def hint_plan(task, draft, *, max_steps=5, profile=None):
+def hint_plan(task, draft, *, max_steps=5, profile=None, templates=False):
     if not draft.strip() or not draft.isprintable() or len(draft) > 500:
         raise ValueError("Supply a visible single-line draft of at most 500 characters")
     if not feasible_hints(task):
@@ -97,7 +98,8 @@ def hint_plan(task, draft, *, max_steps=5, profile=None):
     profile_strategy = min(options, key=CEILING.get)
     # Keep the fitted groups and scores intact for comparison. Recognizing
     # a complete instruction is a routing rule, never a new training win.
-    match = None if group == "standard" else recognize(task, draft)
+    check = recognize if templates else verify_meaning
+    match = None if group == "standard" else check(task, draft)
     selected = "A" if match else profile_strategy
     if match:
         reason = (f"Recognized {match}: one press of {task.key} to {task.action}. "

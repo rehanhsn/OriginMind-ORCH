@@ -71,9 +71,9 @@ class WordingTests(unittest.TestCase):
                 with self.assertRaises(StepLimit):
                     hint_plan(task, "Tap F1 twice to show or hide map.", max_steps=limit)
 
-    def test_paired_report_counts_and_explicit_miss(self):
+    def test_template_baseline_reproduces_the_original_miss(self):
         with redirect_stdout(StringIO()) as output:
-            self.assertEqual(cli.main(["unseen", "--pairs", "--json"]), 0)
+            self.assertEqual(cli.main(["unseen", "--pairs", "--templates", "--json"]), 0)
         report = json.loads(output.getvalue())
         self.assertEqual((report["drafts"], report["goals"], report["api_calls"]), (18, 9, 0))
         self.assertEqual(report["summary"]["profile"]["correct"], 18)
@@ -83,10 +83,10 @@ class WordingTests(unittest.TestCase):
         self.assertEqual(report["wording"]["profile"]["unnecessary_rewrites"], 9)
         self.assertEqual(report["wording"]["routed"],
                          dict(valid=9, preserved=8, unnecessary_rewrites=1, blocked=0, invalid_preserved=0))
-        miss = unseen.evaluate("synonym-valid")["cases"][0]
+        miss = unseen.evaluate("synonym-valid", templates=True)["cases"][0]
         self.assertIsNone(miss["plan"]["wording_match"])
         self.assertIn("rewrite", miss["routed"]["trace"])
-        limited = unseen.evaluate(max_steps=1, pairs=True)
+        limited = unseen.evaluate(max_steps=1, pairs=True, templates=True)
         self.assertEqual(limited["wording"]["routed"]["blocked"], 1)
         self.assertEqual(limited["wording"]["routed"]["unnecessary_rewrites"], 0)
 

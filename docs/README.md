@@ -101,7 +101,7 @@ see which instruction needs another check.
 
 [When should a writer leave a hint alone?](34-wording.md) changes one
 detail in each of nine pairs. Run `python -m app unseen --pairs` to see
-which valid drafts survive unchanged and which still get rewritten.
+which valid drafts survive unchanged. Add `--templates` to replay v0.4.0 from the current checkout.
 
 [Which repair should run first?](35-project-routing.md) follows a cart and
 receipt that agree on the wrong fee. Compare six small projects and replay
@@ -114,6 +114,10 @@ which token counts contribute to the estimate.
 [When is a model worth asking for a second opinion?](37-live-routing.md)
 compares the local router with an optional model decision. Both choose
 before any reviewer responds. Try `python -m app live-routing` offline.
+
+[Did the instruction change?](38-meaning.md) asks whether “store the document”
+means “save document.” Compare seven pairs from the v0.5.0 development
+checkout with `python -m app unseen --meaning`.
 
 ## From a brief to a plan
 

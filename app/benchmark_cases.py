@@ -1,6 +1,7 @@
 """Paired hint tasks. Only the evaluator reads labels or the answer set."""
 from dataclasses import dataclass
 
+from .meaning import verify_meaning
 from .team import Task
 
 
@@ -15,12 +16,9 @@ class Case:
         """Score a known fixture or a generated answer, independent of the critic."""
         if answer == self.draft:
             return self.correct
-        key, action = self.task.key, self.task.action
-        allowed = {
-            f"Press {key} to {action}.", f"{key}: {action}",
-            f"Tap {key} to {action}.", f"To {action}, press {key}.",
-        }
-        return len(answer) <= self.task.max_chars and answer in allowed
+        # Generated text has no human label. Score its meaning separately
+        # from the exact-format contract that can veto delivery.
+        return verify_meaning(self.task, answer) is not None
 
 
 # Each row simulates one kind of first draft. The two paraphrases are valid

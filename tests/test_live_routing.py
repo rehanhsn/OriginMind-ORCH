@@ -85,6 +85,16 @@ class ModelRoutingTests(LocalTest):
         self.assertEqual(data["routes"]["model"]["extra_usd"], 0.00002)
         self.assertEqual(data["actual_usage"]["api_calls"], 4)
 
+    def test_replay_compact_answer_scores_meaning_but_exact_delivery_stays_strict(self):
+        answer = "F1: Show or hide map."
+        self.send.side_effect = [pick("B"), reject("Remove twice."), response(PASS),
+                                 response(dict(draft=answer)), response(dict(draft=answer))]
+        data = routing.compare(REPEAT, self.client)
+        self.assertEqual(data["routes"]["model"]["answer"], answer)
+        self.assertEqual(data["routes"]["model"]["status"], "correct")
+        self.assertEqual(data["fixed"]["D"]["status"], "withheld")
+        self.assertEqual(data["cheapest_correct"], ["B"])
+
     def test_identical_edits_are_shared_and_verifier_can_block_delivery(self):
         self.send.side_effect = [pick("D"), reject("Remove it."), reject("Remove it."),
                                  response(dict(draft=FIX)), response(dict(draft=REPEAT.draft))]

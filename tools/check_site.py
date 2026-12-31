@@ -101,7 +101,7 @@ def main():
     assert re.sub(r"</?span>", "", commands[0]) == f"python -m pip install originmind=={__version__}"
     assert all(command.startswith("python -m originmind ") for command in commands[1:])
     assert "python -m originmind unseen --case " in read("assets/js/ui/lab.js")
-    routed = evaluate(pairs=True)["wording"]["routed"]
+    routed = evaluate(pairs=True, templates=True)["wording"]["routed"]
     assert f'<strong>{routed["preserved"]} of {routed["valid"]}</strong>' in page
     for path in re.findall(r'\]\(([^)]+)\)', read("README.md")):
         if ":" not in path:

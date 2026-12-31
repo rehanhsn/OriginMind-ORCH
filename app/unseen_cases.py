@@ -53,8 +53,7 @@ def pair(name, key, action, valid, invalid, limit=48):
     yield Case(name + "-invalid", task, invalid, False)
 
 
-# A separate regression set. Each pair changes one requirement. The last
-# pair includes a valid paraphrase outside the supported grammar.
+# The original nine pairs also replay the template rules used in v0.4.0.
 PAIRS = (
     *pair("count", "F5", "refresh page",
           "Tap F5 once to refresh page.", "Tap F5 twice to refresh page."),
@@ -74,4 +73,23 @@ PAIRS = (
           "Hit F11 to zoom out.", "Hit F11 once to zoom out.", 20),
     *pair("synonym", "F12", "save document",
           "Use F12 to store the document.", "Use F12 to discard the document."),
+)
+
+
+# Expected decisions are independent of the verifier's action vocabulary.
+MEANING = (
+    *pair("compact", "F1", "show or hide map",
+          "F1: Show or hide map.", "F1: Show map."),
+    *pair("toggle", "M", "show or hide map",
+          "Toggle the map with M.", "Toggle the menu with M."),
+    *pair("reload", "F5", "refresh page",
+          "Tap F5 once to reload the page.", "Tap F5 twice to reload the page."),
+    *pair("last", "End", "select final row",
+          "End selects the last row.", "End selects the first row."),
+    *pair("dismiss", "Esc", "dismiss alert",
+          "Close the alert (Esc).", "Close the alert (ESC)."),
+    *pair("store", "S", "save document",
+          "To store the document, press S.", "To store the document, press Ctrl+S."),
+    *pair("unlisted", "F10", "show menu",
+          "Bring up the menu with F10.", "Hide the menu with F10."),
 )

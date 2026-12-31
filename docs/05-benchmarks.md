@@ -71,11 +71,11 @@ the same checks plus a critic on 24 fresh goals.
 
 ## How to read the measurements
 
-1. **Success** means an answer was delivered and passed the independent
-   grading policy. Each case labels the first draft. New answers must meet
-   the length limit and match one of four known wordings, including two
-   paraphrases. This finite rule can miss other valid English. The stricter
-   format column uses the two product templates for every strategy.
+1. **Success** means an answer was delivered and passed the grading policy.
+   The original fixtures have independent labels. For generated answers,
+   v0.4.0 allowed four wordings. The current checkout uses the same
+   [meaning rules](38-meaning.md) as the router. These rules can miss
+   valid English. The format column still uses the two strict templates.
 2. **False approval** means a reviewer let a bad draft through without a
    rewrite. A has no review decision. **Unneeded** counts rewrite attempts
    on drafts already correct by the meaning rubric. **Regression** means a
