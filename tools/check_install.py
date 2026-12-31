@@ -20,6 +20,8 @@ def main():
     required = {"originmind/examples/" + name + ".json"
                 for name in ("ambiguous", "cycle", "runtime", "users", "verify-first")}
     required.add("originmind/routing_profile.json")
+    if tuple(map(int, package.version.split(".")[:2])) >= (0, 5):
+        required.update(f"originmind/{name}.py" for name in ("meaning", "confidence", "reliability"))
     if tuple(map(int, package.version.split(".")[:2])) >= (0, 4):
         required.update(f"originmind/{name}.py" for name in (
             "unseen", "unseen_cases", "wording", "project_cases",
@@ -87,6 +89,13 @@ def main():
                         and meaning["wording"]["routed"]["invalid_preserved"] == 0
                         and meaning["summary"]["routed"]["correct"] == 14,
                         "Semantic verification failed")
+        if "originmind/reliability.py" in files:
+            data_check = json.loads(run("reliability", "--check", "--json"))
+            require(data_check["passed"] and data_check["drafts"] == 64
+                    and data_check["api_calls"] == 0, "Reliability check failed")
+            repaired = json.loads(run("project-routing", "--case", "rounding", "--adaptive", "--json"))
+            require(repaired["summary"]["adaptive"]["verified"] == 1
+                    and repaired["cases"][0]["results"]["adaptive"]["recovered"], "Recovery failed")
         if "originmind/project_routing.py" in files:
             projects = json.loads(run("project-routing", "--case", "checkout", "--json"))
             require(projects["summary"]["routed"]["verified"] == 1

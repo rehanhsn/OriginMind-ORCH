@@ -18,6 +18,7 @@ COMMANDS = {
     "unseen": ("unseen", "Test routing on new tasks and unfamiliar wording"),
     "live-routing": ("live_routing", "Compare local and model routing on one hint (offline by default)"),
     "project-routing": ("project_routing", "Compare repair strategies on trusted Python projects"),
+    "reliability": ("reliability", "Measure confidence, extra review and bounded recovery"),
     "capacity": ("capacity", "Measure unused branch budgets on matched portfolio briefs"),
     "delegate": ("delegate", "Build a team for a portfolio brief"),
     "integrate": ("integrate", "Check a shared API contract"),

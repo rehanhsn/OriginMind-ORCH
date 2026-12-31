@@ -198,6 +198,18 @@ From the current checkout, compare the v0.4.0 templates with
     python -m app unseen --case store-valid
     python -m app unseen --case store-invalid
 
+## When should an agent ask for another check?
+
+    python -m app run --draft "Maybe press J to jump." --adaptive --trace
+    python -m app run --draft "J: jump" --min-confidence 0.9 --plan
+    python -m app project-routing --adaptive --case rounding --attempts 2
+    python -m app reliability --projects --check
+    python -m app --metrics-json reliability --json
+
+See [confidence](39-confidence.md), [repair limits](40-recovery.md) and
+[the field benchmark](41-reliability.md). These commands run offline
+from the v0.5.0 checkout.
+
 ## Would a model choose the same review?
 
     python -m app live-routing --case map-repeat

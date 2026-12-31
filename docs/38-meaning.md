@@ -69,4 +69,4 @@ that same answer. A correct instruction can fail a formatting requirement.
 These pairs helped shape the rules. To test generalization, write new
 pairs and label them before looking at the routing decisions.
 
-[Tests](../tests/test_meaning.py) · [Previous ← Live routing](37-live-routing.md) · [Field Guide](README.md)
+[Tests](../tests/test_meaning.py) · [Previous ← Live routing](37-live-routing.md) · [Field Guide](README.md) · [Next → Confidence](39-confidence.md)

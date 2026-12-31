@@ -25,6 +25,20 @@ def example(create):
         return snapshot(root)
 
 
+def challenge(name):
+    """Visible regression probes. The grader uses a different input in each case."""
+    if name in ("shipping", "rounding"):
+        return check("from packing import boxes", "self.assertEqual(boxes(7, 6), 2)")
+    if name in ("checkout", "receipt"):
+        return check("from cart import shipping", "self.assertEqual(shipping(49), 5)")
+    if name == "wording":
+        return check("from test_hint import hint", "self.assertIsNotNone(hint(14))")
+    if name == "discovery":
+        return check("from project_files import discovery_issues",
+                     "self.assertFalse(discovery_issues(['test_root.py']))")
+    raise ValueError("Unknown project case")
+
+
 def case(name):
     if name == "wording":
         # Seed a boundary error in a copy of the actual recognizer.

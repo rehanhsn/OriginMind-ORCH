@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 · Awaiting publication
+
+- Keep [equivalent instructions](docs/38-meaning.md) and compare them with the original templates.
+- Estimate whether a hint can be kept and request stronger verification with [adaptive review](docs/39-confidence.md).
+- Challenge passing code with a separate regression test and [retry proposed edits](docs/40-recovery.md) before final grading.
+- Compare the routing policies on [64 hints, six projects and 50 seeded faults](docs/41-reliability.md). Use `reliability --check` to fail a regression run on unresolved cases.
+
 ## [0.4.0](https://github.com/rehanhsn/OriginMind-ORCH/releases/tag/v0.4.0)
 
 ### Which tasks need another review?
