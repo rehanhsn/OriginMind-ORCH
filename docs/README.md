@@ -8,6 +8,12 @@ Looking for a specific change on GitHub? The [branch guide](branches.md)
 connects each branch to the problem it tackles and the lesson behind it.
 Use [main](https://github.com/rehanhsn/OriginMind-ORCH/tree/main) to run the current examples.
 
+## How do I use OriginMind in my own app?
+
+The [Python SDK lesson](42-sdk.md) follows a $50 order through a draft,
+a currency check and a separate shipping rule. Install the v0.6.0
+development build from the checkout to try it.
+
 ## Try routing in v0.5.0
 
 Would you rewrite “Tap F5 once to refresh page” if the task calls for one press?

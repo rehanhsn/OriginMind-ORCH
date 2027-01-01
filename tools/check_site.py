@@ -97,7 +97,9 @@ def main():
     # Install links follow the last published release during development.
     changelog = read("CHANGELOG.md")
     published = re.search(r"^## \[([0-9.]+)\]\(", changelog, re.M)[1]
-    assert __version__ == published or changelog.startswith(f"# Changelog\n\n## {__version__} · Awaiting publication")
+    version, _, dev = __version__.partition(".dev")
+    state = "In development" if dev else "Awaiting publication"
+    assert __version__ == published or changelog.startswith(f"# Changelog\n\n## {version} · {state}")
     assert 'href="package.html"' in read("index.html")
     assert 'content="0;url=package.html"' in read("start.html")
     assert 'href="package.html#install"' in read("lab.html")

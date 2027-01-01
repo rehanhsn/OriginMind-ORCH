@@ -5,6 +5,18 @@ OriginMind is a Python toolkit for experimenting with planning, independent
 review and test-driven repair. Its default workflows run offline using the
 Python standard library.
 
+## How can my Python app check an answer?
+
+    from originmind import Orchestrator
+
+    result = Orchestrator().hint("Press J twice to jump.")
+    if result.verified is True:
+        print(result.answer)
+
+The result is “Press J to jump.” Inspect `result.details` for the route and
+`result.metrics` for timing. The [Python SDK guide](https://github.com/rehanhsn/OriginMind-ORCH/blob/main/docs/42-sdk.md)
+shows how to use your own worker, critic and verifier.
+
 ## When does extra review help?
 
     originmind run --draft "Maybe press J to jump." --adaptive --trace

@@ -65,6 +65,14 @@ The [reliability report](41-reliability.md) compares both the decisions
 and their cost. Next, test on independently submitted fixes and measure
 whether the confidence estimates transfer to unfamiliar projects.
 
+## How can another project use OriginMind? · v0.6.0 in development
+
+The [Python SDK](42-sdk.md) brings planning, review, routing and project
+checks into one interface. A shop can supply its own rule for free shipping
+and keep rejected quotes out of its checkout. The first integration checks
+cover the installed wheel and source archive. Before release, try the API
+in a separate application and review which result fields it relies on.
+
 ## Direction
 
 - A coordinator that chooses strategy, model and roles for each goal.

@@ -35,5 +35,5 @@ include-package-data = false
 version = {attr = "originmind.__version__"}
 
 [tool.setuptools.package-data]
-originmind = ["routing_profile.json"]
+originmind = ["routing_profile.json", "py.typed"]
 "originmind.examples" = ["ambiguous.json", "cycle.json", "runtime.json", "users.json", "verify-first.json"]

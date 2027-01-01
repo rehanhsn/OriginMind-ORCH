@@ -50,6 +50,18 @@ def compare(cases, threshold=0.8, max_steps=5):
                 summary=summary, rows=rows)
 
 
+def assess(*, threshold=0.8, max_steps=5, projects=False):
+    """Return the same evidence for both Python callers and the command line."""
+    data = compare(CASES + PAIRS + MEANING, threshold, max_steps)
+    passed = data["summary"]["adaptive"]["correct"] == data["drafts"]
+    if projects:
+        checks = report([evaluate(name, *project(name), probe=challenge(name)) for name in PROJECTS])
+        data["projects"] = checks
+        passed &= checks["summary"]["adaptive"]["verified"] == len(PROJECTS)
+    data["passed"] = passed
+    return data
+
+
 def main(argv=None, *, prog=None):
     parser = argparse.ArgumentParser(prog=prog, description=__doc__, allow_abbrev=False)
     parser.add_argument("--min-confidence", type=float, default=0.8)
@@ -60,13 +72,8 @@ def main(argv=None, *, prog=None):
     args = parser.parse_args(argv)
     if not 0 <= args.min_confidence <= 1:
         parser.error("Use a threshold from 0 to 1")
-    data = compare(CASES + PAIRS + MEANING, args.min_confidence, args.max_steps)
-    passed = data["summary"]["adaptive"]["correct"] == data["drafts"]
-    if args.projects:
-        projects = report([evaluate(name, *project(name), probe=challenge(name)) for name in PROJECTS])
-        data["projects"] = projects
-        passed &= projects["summary"]["adaptive"]["verified"] == len(PROJECTS)
-    data["passed"] = passed
+    data = assess(threshold=args.min_confidence, max_steps=args.max_steps, projects=args.projects)
+    passed = data["passed"]
     if args.json:
         print(json.dumps(data, indent=2))
     else:
@@ -80,6 +87,6 @@ def main(argv=None, *, prog=None):
         print(f"Brier score {stats['brier']:.4f} | calibration error {stats['calibration_error']:.4f}")
         if args.projects:
             for name in ("routed", "adaptive"):
-                print(f"{name}: {projects['summary'][name]['verified']}/{len(PROJECTS)} projects verified")
+                print(f"{name}: {data['projects']['summary'][name]['verified']}/{len(PROJECTS)} projects verified")
         print("All adaptive cases passed." if passed else "Unresolved adaptive cases. See --json.")
     return int(args.check and not passed)
