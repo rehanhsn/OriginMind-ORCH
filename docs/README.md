@@ -14,6 +14,10 @@ The [Python SDK lesson](42-sdk.md) follows a $50 order through a draft,
 a currency check and a separate shipping rule. Install the v0.6.0
 development build from the checkout to try it.
 
+[Can a corrected answer still fail a release check?](43-release-check.md)
+shows how a separate application uses the installed SDK to catch stale
+install commands across four real documents.
+
 ## Try routing in v0.5.0
 
 Would you rewrite “Tap F5 once to refresh page” if the task calls for one press?

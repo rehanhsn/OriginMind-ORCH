@@ -69,9 +69,10 @@ whether the confidence estimates transfer to unfamiliar projects.
 
 The [Python SDK](42-sdk.md) brings planning, review, routing and project
 checks into one interface. A shop can supply its own rule for free shipping
-and keep rejected quotes out of its checkout. The first integration checks
-cover the installed wheel and source archive. Before release, try the API
-in a separate application and review which result fields it relies on.
+and keep rejected quotes out of its checkout. [Release Check](43-release-check.md)
+now runs against both installed formats in CI. It uses the first attempt
+to explain a stale command and the verified answer to suggest a fix.
+Before release, review changes to the result fields against this client.
 
 ## Direction
 
