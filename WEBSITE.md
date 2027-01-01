@@ -18,11 +18,25 @@ Open `index.html` directly, or copy only `index.html`, `lab.html`, `package.html
 working files out of the preview. Copy buttons need clipboard access.
 Commands remain selectable without JavaScript.
 
+## Which Worker gets each production build?
+
+Both sites use the same files. Each Cloudflare production build on `main`
+selects its own target in [wrangler.jsonc](wrangler.jsonc).
+
+| Worker | Deploy command in Workers Builds |
+| --- | --- |
+| `originmind-orch` | `npx --yes wrangler@4.177.0 deploy --env ""` |
+| `originmind` | `npx --yes wrangler@4.177.0 deploy --env secondary` |
+
+The empty string selects the top-level settings explicitly. The secondary
+environment changes only the Worker name. If Wrangler warns about a name
+mismatch, check the deploy command for that Worker before renaming anything.
+To try either command without publishing, append `--dry-run` in a clean
+checkout. Check that both builds use the same Wrangler version.
+
 ## Why did a branch preview fail while the live site worked?
 
-Both `originmind-orch` and `originmind` build this checkout. Cloudflare
-selects the connected Worker name for each build. On `main` it runs
-`npx wrangler deploy`. Other branches use `npx wrangler preview`, which
+Other branches use `npx wrangler preview`, which
 requires the [previews block](https://developers.cloudflare.com/workers/previews/configuration/)
 in [wrangler.jsonc](wrangler.jsonc). An empty block works for this static site.
 
