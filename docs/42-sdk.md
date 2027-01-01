@@ -19,6 +19,9 @@ Expect `accepted $0 2 attempts`. No API key is needed. The public imports
 are `Orchestrator`, `Result` and `Edit` from `originmind`. Keep the same
 orchestrator for multiple calls. Each call starts a new history and timer.
 
+For an application with its own package and CI checks, follow
+[Release Check](43-release-check.md).
+
 ## How does the shop supply its own rules?
 
 The worker writes the quote. The critic checks the currency. The verifier

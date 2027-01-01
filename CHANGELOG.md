@@ -4,6 +4,7 @@
 
 - Use the [Python SDK](docs/42-sdk.md) to plan and run workflows, plug in a review team, check hints and inspect proposed project changes.
 - Read structured results, verification evidence and timing directly in Python. The existing command line remains available.
+- Check install commands in the guides and website with [Release Check](docs/43-release-check.md), a separate SDK client tested against both package formats.
 
 ## [0.5.0](https://github.com/rehanhsn/OriginMind-ORCH/releases/tag/v0.5.0)
 
