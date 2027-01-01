@@ -18,6 +18,10 @@ development build from the checkout to try it.
 shows how a separate application uses the installed SDK to catch stale
 install commands across four real documents.
 
+[What happens when a model call fails?](44-providers.md) follows one
+paid draft through two local checks. Learn when a retry can spend money
+and how to withhold an answer when a check cannot run.
+
 ## Try routing in v0.5.0
 
 Would you rewrite “Tap F5 once to refresh page” if the task calls for one press?

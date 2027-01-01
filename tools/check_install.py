@@ -23,6 +23,8 @@ def main():
     sdk = tuple(map(int, package.version.split(".")[:2])) >= (0, 6)
     if sdk:
         required.update({"originmind/sdk.py", "originmind/py.typed", "originmind/examples/review.py"})
+        if package.version != "0.6.0.dev0":
+            required.add("originmind/providers.py")
     if tuple(map(int, package.version.split(".")[:2])) >= (0, 5):
         required.update(f"originmind/{name}.py" for name in ("meaning", "confidence", "reliability"))
     if tuple(map(int, package.version.split(".")[:2])) >= (0, 4):
@@ -37,7 +39,7 @@ def main():
         root = Path(directory)
         data = root / "local data"
         env = os.environ.copy()
-        for name in ("PYTHONPATH", "PYTHONHOME", "OPENAI_API_KEY"):
+        for name in ("PYTHONPATH", "PYTHONHOME", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"):
             env.pop(name, None)
         env["ORIGINMIND_HOME"] = str(data)
 
@@ -66,7 +68,8 @@ def main():
                 # This consumer has neither the source tree nor its import paths.
                 client = """
 import json
-from originmind import Edit, Orchestrator, Result
+from unittest.mock import patch
+from originmind import Edit, Orchestrator, Result, __version__
 from originmind.examples.review import quote
 
 team = Orchestrator()
@@ -75,6 +78,13 @@ assert isinstance(result, Result) and result.verified and result.answer == "$0"
 assert len(result.details["attempts"]) == 2
 assert team.run("Verify API contract").verified
 assert team.project("sample project").status == "preview"
+if __version__ != "0.6.0.dev0":
+    from originmind import LiveLimits, Provider
+    with patch("http.client.HTTPSConnection", side_effect=AssertionError):
+        for service in ("openai", "anthropic"):
+            blocked = team.generate("hello", provider=service, limits=LiveLimits(max_requests=1))
+            assert blocked.status == "blocked" and blocked.details["error"]["code"] == "credentials"
+            assert blocked.answer is None and blocked.metrics["api_calls"] == 0
 print(json.dumps(team.hint("Press J twice to jump.").to_dict()))
 """
                 output = subprocess.run([sys.executable, "-I", "-c", client], cwd=root, env=env,

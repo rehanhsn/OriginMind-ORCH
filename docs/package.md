@@ -17,6 +17,10 @@ The result is “Press J to jump.” Inspect `result.details` for the route and
 `result.metrics` for timing. The [Python SDK guide](https://github.com/rehanhsn/OriginMind-ORCH/blob/main/docs/42-sdk.md)
 shows how to use your own worker, critic and verifier.
 
+To use a model for drafting, planning or review, follow the
+[live provider guide](https://github.com/rehanhsn/OriginMind-ORCH/blob/main/docs/44-providers.md).
+You choose which provider receives the task and how much the SDK may reserve.
+
 ## When does extra review help?
 
     originmind run --draft "Maybe press J to jump." --adaptive --trace

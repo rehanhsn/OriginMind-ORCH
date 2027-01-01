@@ -1,7 +1,7 @@
 # Can a corrected answer still fail a release check?
 
 Imagine a reader follows the Field Guide and installs v0.4.0. The package
-page recommends v0.5.0. Meanwhile the code on `main` reports v0.6.0.dev0.
+page recommends v0.5.0. Meanwhile the checkout is a v0.6.0 development build.
 Which version belongs in the guide?
 
 For this project, use the first published release in the

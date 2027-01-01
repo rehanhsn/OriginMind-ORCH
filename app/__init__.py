@@ -1,7 +1,8 @@
 """OriginMind orchestration and independent verification."""
 
-__version__ = "0.6.0.dev0"
+__version__ = "0.6.0.dev1"
 
+from .providers import LiveLimits, Provider
 from .sdk import Edit, Orchestrator, Result
 
-__all__ = ["Edit", "Orchestrator", "Result", "__version__"]
+__all__ = ["Edit", "LiveLimits", "Orchestrator", "Provider", "Result", "__version__"]

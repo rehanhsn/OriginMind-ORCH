@@ -123,6 +123,7 @@ Try F12 in the lab or run `python -m originmind unseen --pairs` after installati
 
 **In development for v0.6.0** · [Use OriginMind from Python](docs/42-sdk.md) to check a shipping quote against your own rules and inspect each attempt.
 See how [Release Check](docs/43-release-check.md) uses the installed SDK to catch outdated installation instructions in this repository.
+For paid requests, [choose a model provider and set a spending limit](docs/44-providers.md). The existing examples still run offline.
 
 [See the shipping and API checks](docs/validation.md) · [Contribute an experiment](CONTRIBUTING.md) · [Starter issues](https://github.com/rehanhsn/OriginMind-ORCH/milestone/1) · [Share a first run](https://github.com/rehanhsn/OriginMind-ORCH/issues/50)
 

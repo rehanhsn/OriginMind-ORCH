@@ -217,6 +217,9 @@ It prints a rejected first draft, then an accepted one. To try another model, ca
 
 ## Live mode (paid)
 
+For the Python SDK, see [live providers](44-providers.md). The SDK can
+send tasks to OpenAI or Anthropic. The CLI commands below use OpenAI.
+
 > **Privacy:** live mode sends task data to OpenAI. Code repair sends source and failed checks. Do not use sensitive data unless you accept that.
 
 The model is `gpt-6-luna`, set in `app/models.py`. Set `OPENAI_API_KEY` in your environment, or create `.env.local` in the root with this one line:
