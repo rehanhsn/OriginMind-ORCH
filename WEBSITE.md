@@ -18,6 +18,20 @@ Open `index.html` directly, or copy only `index.html`, `lab.html`, `package.html
 working files out of the preview. Copy buttons need clipboard access.
 Commands remain selectable without JavaScript.
 
+## Why did a branch preview fail while the live site worked?
+
+Both `originmind-orch` and `originmind` build this checkout. Cloudflare
+selects the connected Worker name for each build. On `main` it runs
+`npx wrangler deploy`. Other branches use `npx wrangler preview`, which
+requires the [previews block](https://developers.cloudflare.com/workers/previews/configuration/)
+in [wrangler.jsonc](wrangler.jsonc). An empty block works for this static site.
+
+Keep [.assetsignore](.assetsignore) at the site root. It limits the upload
+to the four HTML pages and the public files in `assets/`. Run
+`python tools/check_site.py` before pushing. Then check both Workers Builds
+on the pull request and open the preview links to try the home page,
+`/package` and `/lab`.
+
 ## Update the lab
 
 Run `python tools/lab_data.py` after changing the paired experiments. The saved
