@@ -5,6 +5,7 @@ __pycache__/
 *.pem
 *.key
 .originmind/
+.wrangler/
 build/
 dist/
 *.egg-info/

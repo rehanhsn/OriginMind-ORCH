@@ -22,6 +22,19 @@ def read(path):
     return (ROOT / path).read_text(encoding="utf-8")
 
 
+def check_cloudflare():
+    config = json.loads(read("wrangler.jsonc"))
+    assert isinstance(config.get("previews"), dict), "Wrangler needs a previews block for branches"
+    assert config["assets"]["directory"] == ".", "Keep the asset filter at the website root"
+    rules = [line.strip() for line in read(".assetsignore").splitlines()
+             if line.strip() and not line.startswith("#")]
+    pages = ["index.html", "lab.html", "package.html", "start.html"]
+    expected = {"!/" + page for page in pages} | {"!/assets/"}
+    assert rules[0] == "/*" and set(rules[1:-1]) == expected and rules[-1] == "/assets/**/.*", (
+        "Only website pages and public assets belong in the Cloudflare upload"
+    )
+
+
 def check_review(page):
     cases = {case["name"]: case for case in compare()["cases"]}
     examples = re.findall(
@@ -93,6 +106,7 @@ def check_lab():
 
 
 def main():
+    check_cloudflare()
     page = read("package.html")
     # Install links follow the last published release during development.
     changelog = read("CHANGELOG.md")

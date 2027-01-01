@@ -1,0 +1,8 @@
+# Publish only the four pages and their public assets.
+/*
+!/index.html
+!/lab.html
+!/package.html
+!/start.html
+!/assets/
+/assets/**/.*
