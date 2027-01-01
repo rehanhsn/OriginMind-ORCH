@@ -24,6 +24,10 @@ def read(path):
 
 def check_cloudflare():
     config = json.loads(read("wrangler.jsonc"))
+    assert config["name"] == "originmind-orch", "The default target must match the main Worker"
+    secondary = config["env"]["secondary"]
+    assert secondary["name"] == "originmind", "The secondary target must match the second Worker"
+    assert "assets" not in secondary, "Both Workers must use the same public files"
     assert isinstance(config.get("previews"), dict), "Wrangler needs a previews block for branches"
     assert config["assets"]["directory"] == ".", "Keep the asset filter at the website root"
     rules = [line.strip() for line in read(".assetsignore").splitlines()
