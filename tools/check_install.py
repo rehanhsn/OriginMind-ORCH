@@ -20,6 +20,9 @@ def main():
     required = {"originmind/examples/" + name + ".json"
                 for name in ("ambiguous", "cycle", "runtime", "users", "verify-first")}
     required.add("originmind/routing_profile.json")
+    sdk = tuple(map(int, package.version.split(".")[:2])) >= (0, 6)
+    if sdk:
+        required.update({"originmind/sdk.py", "originmind/py.typed", "originmind/examples/review.py"})
     if tuple(map(int, package.version.split(".")[:2])) >= (0, 5):
         required.update(f"originmind/{name}.py" for name in ("meaning", "confidence", "reliability"))
     if tuple(map(int, package.version.split(".")[:2])) >= (0, 4):
@@ -59,6 +62,28 @@ def main():
             preview = json.loads(run("doctor", str(sample), "--json", module=True))
             require(preview["ok"] and any(c["name"] == "discovery" for c in preview["checks"]),
                     "Installed project inspection failed")
+            if sdk:
+                # This consumer has neither the source tree nor its import paths.
+                client = """
+import json
+from originmind import Edit, Orchestrator, Result
+from originmind.examples.review import quote
+
+team = Orchestrator()
+result = quote(50)
+assert isinstance(result, Result) and result.verified and result.answer == "$0"
+assert len(result.details["attempts"]) == 2
+assert team.run("Verify API contract").verified
+assert team.project("sample project").status == "preview"
+print(json.dumps(team.hint("Press J twice to jump.").to_dict()))
+"""
+                output = subprocess.run([sys.executable, "-I", "-c", client], cwd=root, env=env,
+                                        check=True, timeout=90, capture_output=True, text=True)
+                hint = json.loads(output.stdout)
+                require(hint["verified"] and hint["answer"] == "Press J to jump."
+                        and hint["metrics"]["api_calls"] == 0 and not output.stderr,
+                        "Installed Python SDK failed")
+                require(not data.exists(), "SDK created persistent state")
         require("originmind plan" in run("plan", "--help"), "Invalid command help")
         require(json.loads(run("plan", "Verify API contract", "--json"))["provider"] == "offline",
                 "Unexpected planning provider")

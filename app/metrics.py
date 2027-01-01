@@ -96,14 +96,26 @@ def display(data):
 
 
 @contextmanager
-def measure(command, *, as_json=False):
+def collect(command):
+    """Populate a fresh report on exit without writing to the caller's streams."""
+    data = {}
     run = RunMetrics()
     token = active_run.set(run)
     start = perf_counter_ns()
     try:
-        yield
+        yield data
     finally:
         elapsed = perf_counter_ns() - start
         active_run.reset(token)
-        data = run.report(command, elapsed)
-        print(json.dumps(data) if as_json else display(data), file=sys.stderr)
+        data.update(run.report(command, elapsed))
+
+
+@contextmanager
+def measure(command, *, as_json=False):
+    data = {}
+    try:
+        with collect(command) as data:
+            yield
+    finally:
+        if data:
+            print(json.dumps(data) if as_json else display(data), file=sys.stderr)

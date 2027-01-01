@@ -51,6 +51,7 @@ in the pull request so the branch name stays short.
 | [`feature/unseen-routing`](https://github.com/rehanhsn/OriginMind-ORCH/tree/feature/unseen-routing) | Trace a decision and compare four review strategies on eight new goals. | [Lesson](33-unseen.md) |
 | [`feature/preserve-wording`](https://github.com/rehanhsn/OriginMind-ORCH/tree/feature/preserve-wording) | Keep valid one-key hints unchanged and test them against similar instructions that contain errors. | [Lesson](34-wording.md) |
 | [`feature/semantic-verification`](https://github.com/rehanhsn/OriginMind-ORCH/tree/feature/semantic-verification) | Keep equivalent actions while rejecting a different key, object or press count. | [Lesson](38-meaning.md) |
+| [`feature/python-sdk`](https://github.com/rehanhsn/OriginMind-ORCH/tree/feature/python-sdk) | Run a review team from a Python application and inspect the evidence for its decision. | [Python SDK](42-sdk.md) |
 | [`feature/reliable-routing`](https://github.com/rehanhsn/OriginMind-ORCH/tree/feature/reliable-routing) | Measure confidence, retry challenged repairs and compare the results across projects. | [Lesson](41-reliability.md) |
 | [`feature/brief-to-plan`](https://github.com/rehanhsn/OriginMind-ORCH/tree/feature/brief-to-plan) | Turn a request into steps and check which ones depend on others. | [Lesson](13-plans.md) |
 | [`feature/plan-recovery`](https://github.com/rehanhsn/OriginMind-ORCH/tree/feature/plan-recovery) | Keep a finished introduction while the team recovers from an API failure. | [Lesson](14-recovery.md) |

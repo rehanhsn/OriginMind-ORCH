@@ -29,9 +29,11 @@ def check_metadata(data, version):
 
 
 def check(directory, tag=None):
-    match = re.search(r'^__version__ = "(\d+\.\d+\.\d+)"$', (ROOT / "app/__init__.py").read_text(), re.M)
+    match = re.search(r'^__version__ = "(\d+\.\d+\.\d+(?:\.dev\d+)?)"$',
+                      (ROOT / "app/__init__.py").read_text(), re.M)
     require(match, "Missing release version")
     version = match[1]
+    require(tag is None or ".dev" not in version, "Development builds cannot be released")
     require(tag is None or tag == "v" + version, "Tag and package version disagree")
     stem = "originmind-" + version
     wheel = directory / (stem + "-py3-none-any.whl")
@@ -39,7 +41,7 @@ def check(directory, tag=None):
     require(set(directory.iterdir()) == {wheel, source}, "Expected exactly one wheel and one source archive")
     require(not wheel.is_symlink() and not source.is_symlink(), "Unexpected distribution link")
 
-    payload = {"app/routing_profile.json"}
+    payload = {"app/routing_profile.json", "app/py.typed"}
     payload.update(f"examples/{name}.json" for name in ("ambiguous", "cycle", "runtime", "users", "verify-first"))
     for folder in ("app", "examples"):
         payload.update(p.relative_to(ROOT).as_posix() for p in (ROOT / folder).glob("*.py"))

@@ -5,6 +5,10 @@ Which workflow fits your task? If you have a hint to check, start with
 a file, start with [test discovery](30-discovery.md). To find the change
 on GitHub, use the [branch guide](branches.md).
 
+To integrate the development build into a Python application, follow the
+[SDK example](42-sdk.md). It shows how to supply your own checks and
+decide which answers to display.
+
 Start with the [v0.5.0 routing experiments](README.md#try-routing-in-v050).
 This guide uses checkout commands and repository paths. For the installed
 command, user data and local builds, see [From checkout to package](28-package.md).
