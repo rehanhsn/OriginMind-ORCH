@@ -34,11 +34,16 @@ mismatch, check the deploy command for that Worker before renaming anything.
 To try either command without publishing, append `--dry-run` in a clean
 checkout. Check that both builds use the same Wrangler version.
 
-## Why did a branch preview fail while the live site worked?
+## How do I check a branch before it goes live?
 
-Other branches use `npx wrangler preview`, which
-requires the [previews block](https://developers.cloudflare.com/workers/previews/configuration/)
-in [wrangler.jsonc](wrangler.jsonc). An empty block works for this static site.
+Both Workers use the same Preview command in Cloudflare Builds.
+
+    npx --yes cf@1.4.0 previews deploy .
+
+The [Cloudflare CLI](https://developers.cloudflare.com/cf/projects/) deploys
+the static directory as a branch preview. The pinned version keeps both
+builds consistent. The production commands above still use Wrangler.
+Check the preview URL and build log for each Worker before merging.
 
 Keep [.assetsignore](.assetsignore) at the site root. It limits the upload
 to the four HTML pages and the public files in `assets/`. Run
