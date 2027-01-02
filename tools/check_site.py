@@ -126,7 +126,13 @@ def main():
     assert f"/releases/tag/v{published}" in page
     commands = re.findall(r'<div class="command"><code>(.*?)</code>', page)
     assert re.sub(r"</?span>", "", commands[0]) == f"python -m pip install originmind=={published}"
-    assert all(command.startswith("python -m originmind ") for command in commands[1:])
+    sdk = "python -m originmind.examples.review"
+    assert sdk in commands and "python -m originmind providers" in commands
+    assert all(command == sdk or command.startswith("python -m originmind ") for command in commands[1:])
+    # The release tag predates the guide's public install instructions.
+    for lesson in ("README.md", "42-sdk.md", "45-provider-comparison.md"):
+        assert f"/blob/main/docs/{lesson}" in page and (ROOT / "docs" / lesson).is_file()
+    assert f"/blob/v{published}/docs/" in read("assets/js/globe/atlas.js")
     assert "python -m originmind unseen --case " in read("assets/js/ui/lab.js")
     routed = evaluate(pairs=True)["wording"]["routed"]
     assert f'<strong>{routed["preserved"]} of {routed["valid"]}</strong>' in page

@@ -6,7 +6,7 @@ both providers the same task and checks the entire reply against that label.
 
 ## Can I test the grader for free?
 
-Install the v0.6.0 checkout with `python -m pip install .`.
+Install the SDK with `python -m pip install originmind==0.6.0`.
 
 ```sh
 python -m originmind providers

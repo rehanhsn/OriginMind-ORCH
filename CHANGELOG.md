@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.0 · Awaiting publication
+## [0.6.0](https://github.com/rehanhsn/OriginMind-ORCH/releases/tag/v0.6.0)
 
 - Read `result.verified_answer` to withhold unchecked drafts. Inspect typed `Attempt` records through `result.attempts`. The six serialized result fields stay the same.
 - Require evidence for the original install command in Release Check. A correction can never turn a stale file green.

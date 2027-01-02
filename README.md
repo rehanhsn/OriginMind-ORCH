@@ -21,10 +21,10 @@ The player needs **one** keypress. The writer suggests “Press F **twice** to m
 
 ## Run the example
 
-In a virtual environment, install [OriginMind v0.5.0](https://pypi.org/project/originmind/0.5.0/) and run the first case. If your system uses `python3`, use it for both commands.
+In a virtual environment, install [OriginMind v0.6.0](https://pypi.org/project/originmind/0.6.0/) and run the first case. If your system uses `python3`, use it for both commands.
 
 ```sh
-python -m pip install originmind==0.5.0
+python -m pip install originmind==0.6.0
 python -m originmind benchmark --case extra-step-F
 ```
 
@@ -119,11 +119,11 @@ Some [routing paths](docs/12-routing.md) and delegated briefs skip the final ind
 
 In the [paired experiment](docs/38-meaning.md), the router kept all nine valid drafts unchanged. It recognizes “store the document” as another way to say “save document.” These nine pairs helped shape the rules. They are regression tests, so we still need fresh examples.
 
-Try F12 in the lab or run `python -m originmind unseen --pairs` after installation. Run `python -m originmind reliability --projects --check` to [compare 64 hints and six repairs](docs/41-reliability.md). See [what changed](CHANGELOG.md) or [download the v0.5.0 release](https://github.com/rehanhsn/OriginMind-ORCH/releases/tag/v0.5.0).
+Try F12 in the lab or run `python -m originmind unseen --pairs` after installation. Run `python -m originmind reliability --projects --check` to [compare 64 hints and six repairs](docs/41-reliability.md). See [what changed](CHANGELOG.md) or [download the v0.6.0 release](https://github.com/rehanhsn/OriginMind-ORCH/releases/tag/v0.6.0).
 
-**v0.6.0 from source** · [Use OriginMind from Python](docs/42-sdk.md) to check a shipping quote against your own rules and inspect each attempt.
+**Python SDK in v0.6.0** · [Use OriginMind from Python](docs/42-sdk.md) to check a shipping quote against your own rules and inspect each attempt.
 See how [Release Check](docs/43-release-check.md) uses the installed SDK to catch outdated installation instructions in this repository.
-For paid requests, [choose a model provider and set a spending limit](docs/44-providers.md). Run `python -m originmind providers` after installing the checkout to [test the grader offline](docs/45-provider-comparison.md).
+For paid requests, [choose a model provider and set a spending limit](docs/44-providers.md). Run `python -m originmind providers` to [test the grader offline](docs/45-provider-comparison.md).
 
 [See the shipping and API checks](docs/validation.md) · [Contribute an experiment](CONTRIBUTING.md) · [Starter issues](https://github.com/rehanhsn/OriginMind-ORCH/milestone/1) · [Share a first run](https://github.com/rehanhsn/OriginMind-ORCH/issues/50)
 

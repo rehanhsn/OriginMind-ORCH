@@ -11,8 +11,8 @@ Use [main](https://github.com/rehanhsn/OriginMind-ORCH/tree/main) to run the cur
 ## How do I use OriginMind in my own app?
 
 The [Python SDK lesson](42-sdk.md) follows a $50 order through a draft,
-a currency check and a separate shipping rule. Install the v0.6.0
-checkout to try it. Use `result.verified_answer` when your application
+a currency check and a separate shipping rule. After installing v0.6.0, run
+`python -m originmind.examples.review` to try it. Use `result.verified_answer` when your application
 requires an independent check.
 
 [Can a corrected answer still fail a release check?](43-release-check.md)
@@ -26,14 +26,14 @@ and how to withhold an answer when a check cannot run.
 [How do two providers handle the same tasks?](45-provider-comparison.md)
 compares accuracy, latency and usage without scoring incomplete pairs.
 
-## Try routing in v0.5.0
+## Try routing in v0.6.0
 
 Would you rewrite “Tap F5 once to refresh page” if the task calls for one press?
 In the [review lab](review-lab.md), switch from **Original** to **Near miss**.
-To reproduce the results, install [OriginMind v0.5.0](https://pypi.org/project/originmind/0.5.0/)
+To reproduce the results, install [OriginMind v0.6.0](https://pypi.org/project/originmind/0.6.0/)
 in a Python 3.10+ virtual environment.
 
-    python -m pip install originmind==0.5.0
+    python -m pip install originmind==0.6.0
     python -m originmind doctor
     python -m originmind unseen --pairs
     python -m originmind --metrics project-routing --case checkout
