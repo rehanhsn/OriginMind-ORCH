@@ -143,3 +143,6 @@ confirmed `estimated_usd` from `reserved_usd` and groups calls by role,
 such as `openai.worker`. Provider errors omit credentials, prompts and
 response bodies. Successful review histories can contain sensitive text.
 Keep those histories out of application logs unless reviewed.
+
+To measure two providers on identical prompts, see the
+[paired comparison](45-provider-comparison.md).

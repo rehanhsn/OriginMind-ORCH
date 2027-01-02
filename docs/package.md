@@ -20,6 +20,8 @@ shows how to use your own worker, critic and verifier.
 To use a model for drafting, planning or review, follow the
 [live provider guide](https://github.com/rehanhsn/OriginMind-ORCH/blob/main/docs/44-providers.md).
 You choose which provider receives the task and how much the SDK may reserve.
+Run `originmind providers` to [check the grader offline](https://github.com/rehanhsn/OriginMind-ORCH/blob/main/docs/45-provider-comparison.md)
+before comparing two providers.
 
 ## When does extra review help?
 

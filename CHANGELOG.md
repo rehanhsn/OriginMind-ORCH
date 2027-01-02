@@ -2,6 +2,7 @@
 
 ## 0.6.0 · In development
 
+- [Compare providers](docs/45-provider-comparison.md) on matched tasks. Test the grader offline or opt in to paid calls with one shared budget.
 - Choose [OpenAI or Anthropic](docs/44-providers.md) for SDK drafts, plan previews and review roles. Share a request and cost limit across attempts, inspect errors and opt in to bounded retries.
 - Use the [Python SDK](docs/42-sdk.md) to plan and run workflows, plug in a review team, check hints and inspect proposed project changes.
 - Read structured results, verification evidence and timing directly in Python. The existing command line remains available.

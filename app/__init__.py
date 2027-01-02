@@ -1,6 +1,6 @@
 """OriginMind orchestration and independent verification."""
 
-__version__ = "0.6.0.dev1"
+__version__ = "0.6.0.dev2"
 
 from .providers import LiveLimits, Provider
 from .sdk import Edit, Orchestrator, Result
