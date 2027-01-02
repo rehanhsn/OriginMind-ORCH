@@ -79,12 +79,26 @@ class ReleaseChecks(unittest.TestCase):
     def test_unchecked_answer_cannot_pass_even_when_text_matches(self):
         class Unchecked:
             def review(self, *args, **kwargs):
-                return Result("accepted", {"attempts": [{"criticism": (), "failures": ()}]},
-                              {}, answer=PIN, verified=None)
+                return Result("accepted", {"attempts": [{"draft": PIN, "criticism": (), "failures": ()}]},
+                              {"command": "review"}, answer=PIN, verified=None)
 
         row = release_check.review(Unchecked(), "sample-shop", "1.2.3", PIN)
         self.assertFalse(row["ok"])
         self.assertIsNone(row["suggestion"])
+
+    def test_missing_or_unrelated_evidence_cannot_approve_a_file(self):
+        for history in ([], [{"draft": "other", "criticism": (), "failures": ()}],
+                        [{"draft": PIN, "criticism": (), "failures": ("veto",)}]):
+            with self.subTest(history=history):
+                class Inconsistent:
+                    def review(self, *args, **kwargs):
+                        return Result("accepted", {"attempts": history}, {"command": "review"},
+                                      answer=PIN, verified=True)
+
+                row = release_check.review(Inconsistent(), "sample-shop", "1.2.3", PIN)
+                self.assertFalse(row["ok"])
+                self.assertTrue(row["issues"])
+                self.assertIsNone(row["suggestion"])
 
     def test_missing_package_is_a_failed_check(self):
         self.guide.write_text(PIN.replace("sample-shop", "sample-shop-client"))

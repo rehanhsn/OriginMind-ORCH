@@ -51,7 +51,7 @@ access to another user's API key or usage history.
    merging. Confirm the package version, read the release changes and
    verify that the tag is unused. For a local rehearsal, build the files
    as in [From checkout to package](28-package.md) and run
-   `python tools/check_release.py --dist dist/v0.5.0 --tag v0.5.0`.
+   `python tools/check_release.py --dist dist/v0.6.0 --tag v0.6.0`.
 2. Stop here until publication is approved. Pushing a `v*` tag on the tested
    merge on `main` starts a public GitHub release.
    The [GitHub release workflow](../.github/workflows/release.yml) checks

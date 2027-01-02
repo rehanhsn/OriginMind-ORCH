@@ -10,8 +10,8 @@ Python standard library.
     from originmind import Orchestrator
 
     result = Orchestrator().hint("Press J twice to jump.")
-    if result.verified is True:
-        print(result.answer)
+    if result.verified_answer is not None:
+        print(result.verified_answer)
 
 The result is “Press J to jump.” Inspect `result.details` for the route and
 `result.metrics` for timing. The [Python SDK guide](https://github.com/rehanhsn/OriginMind-ORCH/blob/main/docs/42-sdk.md)

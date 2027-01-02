@@ -1,6 +1,9 @@
 # Changelog
 
-## 0.6.0 · In development
+## 0.6.0 · Awaiting publication
+
+- Read `result.verified_answer` to withhold unchecked drafts. Inspect typed `Attempt` records through `result.attempts`. The six serialized result fields stay the same.
+- Require evidence for the original install command in Release Check. A correction can never turn a stale file green.
 
 - [Compare providers](docs/45-provider-comparison.md) on matched tasks. Test the grader offline or opt in to paid calls with one shared budget.
 - Choose [OpenAI or Anthropic](docs/44-providers.md) for SDK drafts, plan previews and review roles. Share a request and cost limit across attempts, inspect errors and opt in to bounded retries.

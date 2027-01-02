@@ -13,7 +13,7 @@ class Attempt:
     review: Review | None = None
 
     @property
-    def accepted(self):
+    def accepted(self) -> bool:
         return not self.criticism and not self.failures
 
     @property
@@ -51,7 +51,7 @@ def run_rounds(goal: str, round_trip: Callable[[str, tuple[str, ...]], Attempt],
     history = []
     seen = set()
     previous = ""
-    feedback = ()
+    feedback: tuple[str, ...] = ()
     for _ in range(max_revisions + 1):
         attempt = round_trip(previous, feedback)
         history.append(attempt)

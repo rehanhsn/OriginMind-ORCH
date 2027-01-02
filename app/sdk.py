@@ -4,6 +4,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Literal
 
+from .orchestrator import Attempt
 from .providers import LiveError, LiveLimits, LiveSession, Provider
 
 
@@ -34,6 +35,19 @@ class Result:
     answer: str | None = None
     verified: bool | None = None
     patch: str = ""
+
+    @property
+    def verified_answer(self) -> str | None:
+        """Withhold unchecked drafts, rejected answers and incomplete results."""
+        return self.answer if self.verified is True else None
+
+    @property
+    def attempts(self) -> tuple[Attempt, ...]:
+        """Completed review history in order. Provider errors omit draft text."""
+        if self.metrics.get("command") != "review":
+            return ()
+        return tuple(Attempt(row["draft"], tuple(row["criticism"]), tuple(row["failures"]))
+                     for row in self.details.get("attempts", ()))
 
     def to_dict(self) -> dict[str, Any]:
         """Return an independent copy suitable for json.dumps."""

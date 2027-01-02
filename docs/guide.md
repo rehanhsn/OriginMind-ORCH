@@ -5,7 +5,7 @@ Which workflow fits your task? If you have a hint to check, start with
 a file, start with [test discovery](30-discovery.md). To find the change
 on GitHub, use the [branch guide](branches.md).
 
-To integrate the development build into a Python application, follow the
+To integrate the v0.6.0 checkout into a Python application, follow the
 [SDK example](42-sdk.md). It shows how to supply your own checks and
 decide which answers to display.
 

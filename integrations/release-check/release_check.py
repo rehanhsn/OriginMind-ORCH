@@ -80,14 +80,17 @@ def review(team: Orchestrator, package: str, version: str, original: str) -> dic
 
     result = team.review(f"Check the install command for {package}",
                          worker=worker, critic=critic, verifier=verifier)
-    accepted = result.status == "accepted" and result.verified is True and bool(result.answer)
-    # The last answer may be a verified correction. CI grades the original.
-    unchanged = accepted and original == result.answer
-    first = result.details["attempts"][0]
+    history = result.attempts
+    if not history or history[0].draft != original:
+        return {"ok": False, "issues": ["Missing review of the original command."], "suggestion": None}
+    first, last = history[0], history[-1]
+    answer = result.verified_answer
+    accepted = result.status == "accepted" and last.accepted and last.draft == answer
+    # A verified correction can help the reader, but CI grades the original.
     return {
-        "ok": unchanged,
-        "issues": [*first["criticism"], *first["failures"]],
-        "suggestion": result.answer if accepted and not unchanged else None,
+        "ok": accepted and first.accepted and original == answer,
+        "issues": [*first.criticism, *first.failures],
+        "suggestion": answer if accepted and answer != original else None,
     }
 
 

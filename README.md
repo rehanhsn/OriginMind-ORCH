@@ -121,9 +121,9 @@ In the [paired experiment](docs/38-meaning.md), the router kept all nine valid d
 
 Try F12 in the lab or run `python -m originmind unseen --pairs` after installation. Run `python -m originmind reliability --projects --check` to [compare 64 hints and six repairs](docs/41-reliability.md). See [what changed](CHANGELOG.md) or [download the v0.5.0 release](https://github.com/rehanhsn/OriginMind-ORCH/releases/tag/v0.5.0).
 
-**In development for v0.6.0** · [Use OriginMind from Python](docs/42-sdk.md) to check a shipping quote against your own rules and inspect each attempt.
+**v0.6.0 from source** · [Use OriginMind from Python](docs/42-sdk.md) to check a shipping quote against your own rules and inspect each attempt.
 See how [Release Check](docs/43-release-check.md) uses the installed SDK to catch outdated installation instructions in this repository.
-For paid requests, [choose a model provider and set a spending limit](docs/44-providers.md). The existing examples still run offline.
+For paid requests, [choose a model provider and set a spending limit](docs/44-providers.md). Run `python -m originmind providers` after installing the checkout to [test the grader offline](docs/45-provider-comparison.md).
 
 [See the shipping and API checks](docs/validation.md) · [Contribute an experiment](CONTRIBUTING.md) · [Starter issues](https://github.com/rehanhsn/OriginMind-ORCH/milestone/1) · [Share a first run](https://github.com/rehanhsn/OriginMind-ORCH/issues/50)
 

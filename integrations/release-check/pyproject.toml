@@ -7,7 +7,7 @@ name = "originmind-release-check"
 version = "0.1.0"
 description = "Review Python installation instructions against a project's changelog."
 requires-python = ">=3.10"
-dependencies = ["originmind>=0.6.0.dev0"]
+dependencies = ["originmind>=0.6.0"]
 classifiers = ["Private :: Do Not Upload"]
 
 [project.scripts]

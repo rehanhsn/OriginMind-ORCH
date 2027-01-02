@@ -1,7 +1,7 @@
 # Can a corrected answer still fail a release check?
 
 Imagine a reader follows the Field Guide and installs v0.4.0. The package
-page recommends v0.5.0. Meanwhile the checkout is a v0.6.0 development build.
+page recommends v0.5.0. The checkout already contains v0.6.0.
 Which version belongs in the guide?
 
 For this project, use the first published release in the
@@ -35,13 +35,17 @@ result = team.review(
     "Check the install command for originmind",
     worker=worker, critic=critic, verifier=verifier,
 )
-accepted = result.status == "accepted" and result.verified is True
-passed = accepted and original == result.answer
+history = result.attempts
+passed = (result.status == "accepted" and bool(history)
+          and history[0].accepted and history[-1].accepted
+          and original == history[0].draft == history[-1].draft == result.verified_answer)
 ```
 
 The callbacks above are local functions in `review()`. The app uses
-`result.details["attempts"][0]` to explain the original criticism and
-verification failures. Only a verified answer can become a suggestion.
+`result.attempts[0]` to explain the original criticism and verification
+failures. Missing history or a different starting draft fails the check.
+Only a verified answer matching the last approved draft can become a
+suggestion. Both installed formats exercise this [client contract](../integrations/release-check/tests/test_release_check.py).
 
 ## What happens when the guide is out of date?
 
