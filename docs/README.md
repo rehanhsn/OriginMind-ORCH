@@ -22,6 +22,9 @@ install commands across four real documents.
 paid draft through two local checks. Learn when a retry can spend money
 and how to withhold an answer when a check cannot run.
 
+[How do two providers handle the same tasks?](45-provider-comparison.md)
+compares accuracy, latency and usage without scoring incomplete pairs.
+
 ## Try routing in v0.5.0
 
 Would you rewrite “Tap F5 once to refresh page” if the task calls for one press?

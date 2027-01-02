@@ -126,6 +126,16 @@ class Orchestrator:
                 return _failure(session, error, metrics)
         return Result("generated", session.info(), metrics, answer=answer)
 
+    def compare_providers(self, *, case: str | None = None, live: bool = False,
+                          limits: LiveLimits = LiveLimits()) -> Result:
+        """Grade paired drafts on fixed prompts. The default tests the grading controls offline."""
+        from .metrics import collect
+        from .provider_comparison import compare
+
+        with collect("providers") as metrics:
+            report = compare(case=case, live=live, limits=limits, static_only=self.static_only)
+        return Result(report["status"], report, metrics)
+
     def run(self, task: str, *, max_steps: int = 4) -> Result:
         """Execute a validated built-in plan in order. Stop on a failed prerequisite."""
         from .metrics import collect, timed

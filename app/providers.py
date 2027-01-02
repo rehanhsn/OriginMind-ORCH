@@ -122,7 +122,8 @@ def _delay(error, retry):
 class LiveSession:
     """One shared meter per operation. Preflight every selected role before sending."""
 
-    def __init__(self, roles: dict[str, Provider], limits: LiveLimits, static_only: bool):
+    def __init__(self, roles: dict[str, Provider], limits: LiveLimits, static_only: bool,
+                 *, meter: Meter | None = None):
         if not isinstance(limits, LiveLimits):
             raise TypeError("Use LiveLimits for live provider settings")
         if any(not isinstance(p, str) or p not in _MODELS for p in roles.values()):
@@ -132,7 +133,9 @@ class LiveSession:
         self.roles = roles
         self.limits = limits
         self.keys: dict[str, str] = {}
-        self.meter = Meter(budget=limits.budget()) if roles else None
+        self.meter = meter
+        if roles and meter is None:
+            self.meter = Meter(budget=limits.budget())
         self.retries = 0
 
     def info(self) -> dict[str, Any]:

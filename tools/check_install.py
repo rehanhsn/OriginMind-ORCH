@@ -25,6 +25,8 @@ def main():
         required.update({"originmind/sdk.py", "originmind/py.typed", "originmind/examples/review.py"})
         if package.version != "0.6.0.dev0":
             required.add("originmind/providers.py")
+        if package.version not in ("0.6.0.dev0", "0.6.0.dev1"):
+            required.add("originmind/provider_comparison.py")
     if tuple(map(int, package.version.split(".")[:2])) >= (0, 5):
         required.update(f"originmind/{name}.py" for name in ("meaning", "confidence", "reliability"))
     if tuple(map(int, package.version.split(".")[:2])) >= (0, 4):
@@ -94,6 +96,12 @@ print(json.dumps(team.hint("Press J twice to jump.").to_dict()))
                         and hint["metrics"]["api_calls"] == 0 and not output.stderr,
                         "Installed Python SDK failed")
                 require(not data.exists(), "SDK created persistent state")
+        if "originmind/provider_comparison.py" in files:
+            controls = json.loads(run("providers", "--json"))
+            require(controls["mode"] == "offline controls" and controls["paired"] == 3
+                    and controls["summary"]["reference"]["correct"] == 3
+                    and controls["summary"]["near_miss"]["correct"] == 0,
+                    "Provider comparison controls failed")
         require("originmind plan" in run("plan", "--help"), "Invalid command help")
         require(json.loads(run("plan", "Verify API contract", "--json"))["provider"] == "offline",
                 "Unexpected planning provider")

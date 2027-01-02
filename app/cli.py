@@ -17,6 +17,7 @@ COMMANDS = {
     "compare": ("compare", "Measure the value of independent review on fresh hints"),
     "unseen": ("unseen", "Test routing on new tasks and unfamiliar wording"),
     "live-routing": ("live_routing", "Compare local and model routing on one hint (offline by default)"),
+    "providers": ("provider_comparison", "Grade paired model drafts on fixed tasks (offline by default)"),
     "project-routing": ("project_routing", "Compare repair strategies on trusted Python projects"),
     "reliability": ("reliability", "Measure confidence, extra review and bounded recovery"),
     "capacity": ("capacity", "Measure unused branch budgets on matched portfolio briefs"),

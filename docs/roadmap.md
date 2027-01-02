@@ -76,8 +76,9 @@ Before release, review changes to the result fields against this client.
 
 [Live providers](44-providers.md) share the existing spending ledger.
 One OpenAI draft passed a local shipping check. The Anthropic adapter
-has offline contract coverage. A live comparison on the same new tasks
-would test whether the two providers differ in quality, speed or cost.
+has offline contract coverage. The [provider comparison](45-provider-comparison.md)
+can now measure both on three matched prompts. A live comparison with
+both providers remains unmeasured.
 
 ## Direction
 
