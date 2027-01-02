@@ -6,12 +6,11 @@ from $50. How can the shop catch that mistake before a customer sees it?
 
 ## How do I install the SDK?
 
-The Python SDK is in the v0.6.0 checkout. The published v0.5.0
-package predates this interface. In a fresh Python 3.10+ environment,
-install the checkout and run a small example from your own directory.
+In a fresh Python 3.10+ environment, install [OriginMind v0.6.0](https://pypi.org/project/originmind/0.6.0/)
+and run the shipping example.
 
 ```sh
-python -m pip install /path/to/OriginMind-ORCH
+python -m pip install originmind==0.6.0
 python -m originmind.examples.review
 ```
 

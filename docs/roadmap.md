@@ -65,7 +65,7 @@ The [reliability report](41-reliability.md) compares both the decisions
 and their cost. Next, test on independently submitted fixes and measure
 whether the confidence estimates transfer to unfamiliar projects.
 
-## How can another project use OriginMind? · v0.6.0 awaiting publication
+## How can another project use OriginMind? · [v0.6.0](https://github.com/rehanhsn/OriginMind-ORCH/releases/tag/v0.6.0)
 
 The [Python SDK](42-sdk.md) brings planning, review, routing and project
 checks into one interface. A shop can supply its own rule for free shipping

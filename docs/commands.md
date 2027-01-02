@@ -7,6 +7,8 @@ Use Python 3.10 or newer. Pick the column that matches your setup.
 | Goal | [Installed package](28-package.md) | From the repository root |
 | --- | --- | --- |
 | Check the installation | `originmind doctor` | `python -m app doctor` |
+| Check a shipping quote with the [SDK](42-sdk.md) | `python -m originmind.examples.review` | `python -m examples.review` |
+| Test the [provider grader](45-provider-comparison.md) offline | `originmind providers` | `python -m app providers` |
 | Compare review strategies | `originmind compare` | `python -m app compare` |
 | Count available specialists | `originmind capacity --brief interface --budget tight` | `python -m app capacity --brief interface --budget tight` |
 

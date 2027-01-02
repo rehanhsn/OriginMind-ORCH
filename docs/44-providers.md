@@ -7,7 +7,7 @@ would exhaust the budget?
 
 ## How do I try one paid request?
 
-Install the v0.6.0 SDK from a checkout with `python -m pip install .`
+Install the v0.6.0 SDK with `python -m pip install originmind==0.6.0`
 in a fresh Python 3.10+ environment.
 The [offline example](42-sdk.md) still works without credentials.
 
