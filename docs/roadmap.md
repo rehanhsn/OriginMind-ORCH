@@ -65,14 +65,16 @@ The [reliability report](41-reliability.md) compares both the decisions
 and their cost. Next, test on independently submitted fixes and measure
 whether the confidence estimates transfer to unfamiliar projects.
 
-## How can another project use OriginMind? · v0.6.0 in development
+## How can another project use OriginMind? · v0.6.0 awaiting publication
 
 The [Python SDK](42-sdk.md) brings planning, review, routing and project
 checks into one interface. A shop can supply its own rule for free shipping
 and keep rejected quotes out of its checkout. [Release Check](43-release-check.md)
 now runs against both installed formats in CI. It uses the first attempt
 to explain a stale command and the verified answer to suggest a fix.
-Before release, review changes to the result fields against this client.
+The [result contract](42-sdk.md#which-fields-can-my-application-rely-on)
+keeps the original six fields. The installed client checks typed review
+attempts and refuses to approve files without matching evidence.
 
 [Live providers](44-providers.md) share the existing spending ledger.
 One OpenAI draft passed a local shipping check. The Anthropic adapter

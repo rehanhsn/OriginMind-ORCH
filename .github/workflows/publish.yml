@@ -7,7 +7,7 @@ on:
         description: Published GitHub release tag
         type: string
         required: true
-        default: v0.5.0
+        default: v0.6.0
       index:
         description: Verify on TestPyPI before choosing PyPI
         required: true

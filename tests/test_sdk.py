@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from app import Edit, Orchestrator, Result, cli
+from app import Attempt, Edit, Orchestrator, Result, cli
 from app.metrics import collect
 from app.project_files import snapshot
 from app.usage import active_run
@@ -21,6 +21,27 @@ def approve(task, draft):
 
 
 class ReviewTests(unittest.TestCase):
+    def test_review_evidence_survives_json_round_trip_without_new_fields(self):
+        result = quote(50)
+        data = json.loads(json.dumps(result.to_dict()))
+        self.assertEqual(set(data), {"status", "details", "metrics", "answer", "verified", "patch"})
+        restored = Result(**data)
+        self.assertEqual(restored.attempts, result.attempts)
+        first, last = restored.attempts
+        self.assertIsInstance(first, Attempt)
+        self.assertIsInstance(first.failures, tuple)
+        self.assertFalse(first.accepted)
+        self.assertTrue(last.accepted)
+        self.assertEqual(last.draft, restored.verified_answer)
+        self.assertEqual(first.failures, result.details["attempts"][0]["failures"])
+
+    def test_verified_answer_requires_explicit_approval(self):
+        for verified in (False, None, 1, "true"):
+            with self.subTest(verified=verified):
+                result = Result("completed", {}, {}, answer="draft", verified=verified)
+                self.assertIsNone(result.verified_answer)
+                self.assertEqual(result.attempts, ())
+
     def test_application_boundary_and_independent_veto(self):
         for total, answer, attempts in ((49, "$5", 1), (50, "$0", 2), (51, "$0", 1)):
             with self.subTest(total=total):
@@ -59,6 +80,8 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(result.status, status)
             self.assertIs(result.verified, False)
             self.assertIsNone(result.answer)
+            self.assertIsNone(result.verified_answer)
+            self.assertFalse(result.attempts[-1].accepted)
             self.assertEqual(len(result.details["attempts"]), 1 if limit == 0 else 2)
 
     def test_invalid_callback_results_are_never_approvals(self):
@@ -160,6 +183,9 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(result.answer, "Press J to jump.")
         self.assertIs(result.verified, True)
         self.assertIsNone(plain.verified)
+        self.assertIsNone(plain.verified_answer)
+        self.assertEqual(result.verified_answer, result.answer)
+        self.assertEqual(result.attempts, ())
         self.assertEqual(result.metrics["api_calls"], 0)
         self.assertEqual(json.loads(json.dumps(result.details)), self.cli_json("run", "--draft", draft, "--trace"))
 

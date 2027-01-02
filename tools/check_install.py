@@ -78,6 +78,16 @@ team = Orchestrator()
 result = quote(50)
 assert isinstance(result, Result) and result.verified and result.answer == "$0"
 assert len(result.details["attempts"]) == 2
+if __version__ not in ("0.6.0.dev0", "0.6.0.dev1", "0.6.0.dev2"):
+    from originmind import Attempt
+    restored = Result(**json.loads(json.dumps(result.to_dict())))
+    first, last = restored.attempts
+    assert isinstance(first, Attempt) and first.failures and not first.accepted
+    assert last.accepted and last.draft == restored.verified_answer == "$0"
+    assert team.hint("Press J to jump.").verified_answer is None
+    comparison = team.compare_providers()
+    assert comparison.details["paired"] == 3 and comparison.metrics["api_calls"] == 0
+    assert comparison.verified_answer is None and comparison.attempts == ()
 assert team.run("Verify API contract").verified
 assert team.project("sample project").status == "preview"
 if __version__ != "0.6.0.dev0":

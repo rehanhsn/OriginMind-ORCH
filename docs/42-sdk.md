@@ -4,9 +4,9 @@ A shop wants to display a shipping quote. The draft says `$5`. It looks like
 a price, but the order is exactly $50 and the shop offers free shipping
 from $50. How can the shop catch that mistake before a customer sees it?
 
-## How do I install the development build?
+## How do I install the SDK?
 
-The Python SDK is in the v0.6.0 development build. The published v0.5.0
+The Python SDK is in the v0.6.0 checkout. The published v0.5.0
 package predates this interface. In a fresh Python 3.10+ environment,
 install the checkout and run a small example from your own directory.
 
@@ -50,10 +50,10 @@ def verifier(task, draft):
     return () if draft == expected else ("Shipping is free from $50.",)
 
 quote = team.review("Quote shipping", worker=worker, critic=critic, verifier=verifier)
-if quote.verified is True:
-    print(quote.answer)
+if quote.verified_answer is not None:
+    print(quote.verified_answer)
 else:
-    print(quote.status, quote.details["attempts"][-1])
+    print(quote.status, quote.attempts)
 ```
 
 The first call gives the worker an empty previous draft and an empty
@@ -75,6 +75,8 @@ of 49, 50 and 51. Only the middle case should need a retry.
 
 | Python call | What it does | Related command |
 | --- | --- | --- |
+| `team.generate("Quote shipping", provider="openai")` | Requests a paid, unchecked draft | [Live SDK only](44-providers.md) |
+| `team.compare_providers()` | Checks three reference answers and three near misses offline | `originmind providers` |
 | `team.plan("Verify API contract then Test API")` | Shows dependencies and routes without execution | `originmind plan ... --json` |
 | `team.run("Verify API contract")` | Runs a supported demonstration and returns the last answer | `originmind plan ... --run` |
 | `team.review(...)` | Runs your own worker, critic and verifier | Python callbacks |
@@ -111,8 +113,31 @@ checks and `None` when verification is absent or incomplete. For a plan
 that mixes a portfolio brief and a checked contract, it stays `None`.
 A successful benchmark describes the bundled examples only.
 
-Use `details` for workflow evidence and `metrics` for elapsed milliseconds,
-stage counts and recorded model usage. The examples here run offline.
+## Which fields can my application rely on?
+
+`result.answer` can contain an unchecked draft. Use `result.verified_answer`
+when you need a checked answer. It returns `None` unless verification
+passed and the workflow supplied an answer. A verified patch still needs
+human review.
+
+For a review, unpack `first, last = quote.attempts` in the $50 example.
+The first attempt has a draft of `$5` and a failure from the verifier.
+The last has a draft of `$0` and `last.accepted` is true. Each `Attempt`
+separates `criticism` from `failures`. Other workflows and provider errors
+return an empty tuple. Check the status before indexing a history.
+
+`to_dict()` keeps six fields across workflows. The two convenience
+properties above do not duplicate data in saved results.
+
+| Field | What it tells you |
+| --- | --- |
+| `status` | How the workflow stopped |
+| `verified` | Whether an independent check passed, failed or was absent |
+| `answer` | The returned text, if available |
+| `patch` | A proposed diff, empty when none was produced |
+| `details` | Evidence specific to the workflow, including the original review attempts |
+| `metrics` | Time, stage counts and model usage |
+
 Calls to an external service inside your own callbacks are your
 responsibility and their usage is outside this accounting.
 `result.to_dict()` returns a separate copy for `json.dumps`. It can contain

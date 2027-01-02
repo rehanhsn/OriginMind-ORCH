@@ -12,7 +12,8 @@ Use [main](https://github.com/rehanhsn/OriginMind-ORCH/tree/main) to run the cur
 
 The [Python SDK lesson](42-sdk.md) follows a $50 order through a draft,
 a currency check and a separate shipping rule. Install the v0.6.0
-development build from the checkout to try it.
+checkout to try it. Use `result.verified_answer` when your application
+requires an independent check.
 
 [Can a corrected answer still fail a release check?](43-release-check.md)
 shows how a separate application uses the installed SDK to catch stale

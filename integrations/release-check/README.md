@@ -7,7 +7,7 @@ installed OriginMind SDK. It has its own Python package and test suite.
 ## How do I run it?
 
 In a fresh Python 3.10+ environment, run these commands from the OriginMind
-repository root. The first path installs the development SDK from source.
+repository root. The first path installs the v0.6.0 SDK from source.
 
 ```sh
 python -m pip install . ./integrations/release-check

@@ -7,8 +7,8 @@ would exhaust the budget?
 
 ## How do I try one paid request?
 
-Install the development SDK from a checkout with `python -m pip install .`
-in a fresh Python 3.10+ environment. The live SDK starts at `0.6.0.dev1`.
+Install the v0.6.0 SDK from a checkout with `python -m pip install .`
+in a fresh Python 3.10+ environment.
 The [offline example](42-sdk.md) still works without credentials.
 
 Choose the provider explicitly. Supply your own key through your application's

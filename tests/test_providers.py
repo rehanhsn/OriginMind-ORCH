@@ -74,6 +74,7 @@ class ProviderTests(unittest.TestCase):
         self.queue(openai({"draft": "Hello"}))
         result = self.team.generate("Greet me", provider="openai", limits=LiveLimits(timeout_seconds=9))
         self.assertEqual((result.status, result.verified, result.answer), ("generated", None, "Hello"))
+        self.assertIsNone(result.verified_answer)
         self.connection.assert_called_once_with("api.openai.com", timeout=9)
         method, endpoint, raw, headers = self.conn.request.call_args.args
         self.assertEqual((method, endpoint), ("POST", "/v1/responses"))
@@ -287,6 +288,8 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(r.details["error"]["role"], "critic")
         self.assertIsNone(r.verified)
         self.assertNotIn("hidden", json.dumps(r.to_dict()))
+        self.assertEqual(r.attempts, ())
+        self.assertIsNone(r.verified_answer)
 
     def test_ledger_error_stops_before_http(self):
         self.path.mkdir()
