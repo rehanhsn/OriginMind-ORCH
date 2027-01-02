@@ -74,6 +74,11 @@ now runs against both installed formats in CI. It uses the first attempt
 to explain a stale command and the verified answer to suggest a fix.
 Before release, review changes to the result fields against this client.
 
+[Live providers](44-providers.md) share the existing spending ledger.
+One OpenAI draft passed a local shipping check. The Anthropic adapter
+has offline contract coverage. A live comparison on the same new tasks
+would test whether the two providers differ in quality, speed or cost.
+
 ## Direction
 
 - A coordinator that chooses strategy, model and roles for each goal.

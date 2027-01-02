@@ -2,7 +2,9 @@
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
+
+from .providers import LiveError, LiveLimits, LiveSession, Provider
 
 
 Worker = Callable[[str, str, tuple[str, ...]], str]
@@ -55,9 +57,13 @@ def _feedback(check: Check, goal: str, draft: str) -> tuple[str, ...]:
     return tuple(issues)
 
 
+def _failure(session: LiveSession, error: LiveError, metrics: dict[str, Any]) -> Result:
+    return Result(error.status, dict(error=error.details, **session.info()), metrics)
+
+
 @dataclass(frozen=True, kw_only=True)
 class Orchestrator:
-    """Reusable offline workflow settings. Each call has its own result and metrics."""
+    """Reusable settings. Only explicitly named providers send model requests."""
     workers: int = 2
     max_revisions: int = 2
     static_only: bool = False
@@ -68,24 +74,57 @@ class Orchestrator:
         if type(self.static_only) is not bool:
             raise TypeError("static_only must be a boolean")
 
-    def _plan(self, task: str, max_steps: int) -> dict[str, Any]:
+    def _plan(self, task: str, max_steps: int, session: LiveSession | None = None) -> dict[str, Any]:
         from .models import valid_text
-        from .task_plan import offline, validate
+        from .task_plan import PROMPT, SCHEMA, offline, validate
 
         _integer("max_steps", max_steps, 1, 6)
         if not valid_text(task, 500):
             raise ValueError("Use a single-line task of 1 to 500 printable characters")
-        plan = validate(offline(task, max_steps), max_steps, workers=self.workers,
-                        static_only=self.static_only)
-        return dict(plan, provider="offline")
+        if session is None:
+            proposal = offline(task, max_steps)
+        else:
+            session.prepare()
+            proposal = session.ask("planner", PROMPT, dict(request=task, max_steps=max_steps), SCHEMA)
+        try:
+            plan = validate(proposal, max_steps, workers=self.workers, static_only=self.static_only)
+        except ValueError:
+            if session is None:
+                raise
+            raise session.invalid("planner") from None
+        if session is None:
+            return dict(plan, provider="offline")
+        return dict(plan, provider=session.roles["planner"], **session.info())
 
-    def plan(self, task: str, *, max_steps: int = 4) -> Result:
+    def plan(self, task: str, *, max_steps: int = 4,
+             provider: Provider | Literal["offline"] = "offline",
+             limits: LiveLimits = LiveLimits()) -> Result:
         """Preview the dependency graph for a supported task without executing it."""
         from .metrics import collect
 
         with collect("plan") as metrics:
-            plan = self._plan(task, max_steps)
+            session = LiveSession({"planner": provider}, limits, self.static_only) if provider != "offline" else None
+            try:
+                plan = self._plan(task, max_steps, session)
+            except LiveError as error:
+                assert session is not None
+                return _failure(session, error, metrics)
         return Result(plan["status"], plan, metrics)
+
+    def generate(self, task: str, *, provider: Provider, limits: LiveLimits = LiveLimits()) -> Result:
+        """Ask one provider for a draft. No independent verification is implied."""
+        from .metrics import collect, timed
+
+        if not isinstance(task, str) or not task.strip():
+            raise ValueError("Provide a nonempty task")
+        with collect("generate") as metrics:
+            session = LiveSession({"worker": provider}, limits, self.static_only)
+            try:
+                session.prepare()
+                answer = timed("worker", session.write, task, "", ())
+            except LiveError as error:
+                return _failure(session, error, metrics)
+        return Result("generated", session.info(), metrics, answer=answer)
 
     def run(self, task: str, *, max_steps: int = 4) -> Result:
         """Execute a validated built-in plan in order. Stop on a failed prerequisite."""
@@ -137,31 +176,47 @@ class Orchestrator:
             report["accepted"] = report["code_repair"]["status"] == "passed"
         return report
 
-    def review(self, task: str, *, worker: Worker, critic: Check, verifier: Check) -> Result:
-        """Run your callbacks in a bounded loop, retaining feedback from both checks."""
+    def review(self, task: str, *, worker: Worker | Provider, critic: Check | Provider,
+               verifier: Check, limits: LiveLimits = LiveLimits()) -> Result:
+        """Review with callbacks or named providers. The verifier is always local."""
         from .metrics import collect, timed
         from .orchestrator import run
 
         if not isinstance(task, str) or not task.strip():
             raise ValueError("Provide a nonempty task")
-        if not all(callable(role) for role in (worker, critic, verifier)):
-            raise TypeError("The worker, critic and verifier must be callable")
+        if (not callable(verifier) or not all(callable(r) or isinstance(r, str)
+                                              for r in (worker, critic))):
+            raise TypeError("Use callbacks or provider names and a callable verifier")
+        roles: dict[str, Provider] = {}
+        if isinstance(worker, str):
+            roles["worker"] = worker
+        if isinstance(critic, str):
+            roles["critic"] = critic
+        session = LiveSession(roles, limits, self.static_only)
+        writer = session.write if isinstance(worker, str) else worker
+        reviewer = session.critique if isinstance(critic, str) else critic
 
         def write(goal: str, previous: str, feedback: tuple[str, ...]) -> str:
-            draft = timed("worker", worker, goal, previous, feedback)
+            draft = timed("worker", writer, goal, previous, feedback)
             if not isinstance(draft, str) or not draft.strip():
                 raise TypeError("The worker must return a nonempty string")
             return draft
 
         with collect("review") as metrics:
-            history = run(task, write,
-                          lambda g, d: timed("critic", _feedback, critic, g, d),
-                          lambda g, d: timed("verifier", _feedback, verifier, g, d),
-                          max_revisions=self.max_revisions)
+            try:
+                session.prepare()
+                history = run(task, write,
+                              lambda g, d: timed("critic", _feedback, reviewer, g, d),
+                              lambda g, d: timed("verifier", _feedback, verifier, g, d),
+                              max_revisions=self.max_revisions)
+            except LiveError as error:
+                return _failure(session, error, metrics)
         last = history[-1]
         repeated = any(step.draft == last.draft for step in history[:-1])
         status = "accepted" if last.accepted else "stalled" if repeated else "revision limit"
-        return Result(status, {"attempts": [asdict(step) for step in history]}, metrics,
+        details = session.info() if roles else {}
+        details["attempts"] = [asdict(step) for step in history]
+        return Result(status, details, metrics,
                       answer=last.draft if last.accepted else None, verified=last.accepted)
 
     def hint(self, draft: str, *, key: str = "J", action: str = "jump", max_chars: int = 44,

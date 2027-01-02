@@ -1,7 +1,8 @@
-"""Shared OpenAI Responses API adapter and the hint demo's language tasks."""
+"""Provider transport, OpenAI Responses adapter and the hint demo's language tasks."""
 import http.client
 import json
 import os
+import ssl
 
 from .paths import ENV_FILE
 from .critic import CATEGORIES, Finding, Review
@@ -12,35 +13,71 @@ MODEL = "gpt-6-luna"
 MAX_OUTPUT = 512
 
 
-def load_key(path=ENV_FILE):
-    key = os.getenv("OPENAI_API_KEY", "").strip()
+def load_key(path=ENV_FILE, *, variable="OPENAI_API_KEY"):
+    key = os.getenv(variable, "").strip()
     if not key and path.is_file():
         for line in path.read_text(encoding="utf-8-sig").splitlines():
             name, _, value = line.partition("=")
-            if name.strip() == "OPENAI_API_KEY":
+            if name.strip() == variable:
                 key = value.strip().strip("\"'")
                 break
     if not key or not key.isascii() or not key.isprintable() or " " in key:
-        raise ModelError("Set OPENAI_API_KEY in the environment or .env.local to use live mode.")
+        raise ModelError(f"Set {variable} in the environment or .env.local to use live mode.")
     return key
 
 
-def post_response(key, body):
-    # Fixed HTTPS destination. No redirects, no retries and no error body in logs.
-    conn = http.client.HTTPSConnection("api.openai.com", timeout=30)
+class Refusal(ModelError):
+    """The model declined to answer."""
+
+
+class RequestError(ModelError):
+    def __init__(self, message, code, *, status=None, transient=False, retry_after=None):
+        super().__init__(message)
+        self.code = code
+        self.status = status
+        self.transient = transient
+        self.retry_after = retry_after
+
+
+def post_response(key, body, *, timeout=30):
+    return _post("OpenAI", "api.openai.com", "/v1/responses",
+                 {"Authorization": "Bearer " + key}, body, timeout)
+
+
+def post_message(key, body, *, timeout=30):
+    return _post("Anthropic", "api.anthropic.com", "/v1/messages",
+                 {"x-api-key": key, "anthropic-version": "2023-06-01"}, body, timeout)
+
+
+def _post(provider, host, path, headers, body, timeout):
+    # One attempt only. Never follow redirects or include error bodies in logs.
+    conn = http.client.HTTPSConnection(host, timeout=timeout)
     try:
-        conn.request("POST", "/v1/responses", body, {
-            "Authorization": "Bearer " + key, "Content-Type": "application/json",
-        })
+        conn.request("POST", path, body, {**headers, "Content-Type": "application/json"})
         response = conn.getresponse()
         if response.status != 200:
+            status = response.status
             hint = {401: "Check the API key and its expiration.",
                     403: "Check model and project permissions.",
-                    429: "Check API credits and rate limits."}.get(response.status, "")
-            raise ModelError(f"OpenAI returned HTTP {response.status}. {hint}".rstrip())
-        return json.load(response)
-    except (OSError, http.client.HTTPException, ValueError):
-        raise ModelError("OpenAI connection failed or returned invalid JSON.") from None
+                    429: "Check API credits and rate limits."}.get(status, "")
+            code = {401: "authentication", 403: "permission", 429: "rate_limit"}.get(status, "http")
+            wait = response.getheader("Retry-After")
+            # A 429 without a reset time can indicate exhausted credits.
+            transient = status in (408, 500, 502, 503, 504, 529) or (status == 429 and wait is not None)
+            raise RequestError(f"{provider} returned HTTP {status}. {hint}".rstrip(), code,
+                               status=status, transient=transient, retry_after=wait)
+        data = response.read(1_048_577)
+        if len(data) > 1_048_576:
+            raise RequestError("Response exceeded the size limit.", "invalid_response")
+        return json.loads(data)
+    except ssl.SSLError:
+        raise RequestError(f"{provider} TLS connection failed.", "connection") from None
+    except TimeoutError:
+        raise RequestError(f"{provider} timed out.", "timeout", transient=True) from None
+    except (OSError, http.client.HTTPException):
+        raise RequestError(f"{provider} connection failed.", "connection", transient=True) from None
+    except (ValueError, RecursionError):
+        raise RequestError(f"{provider} returned invalid JSON.", "invalid_response") from None
     finally:
         conn.close()
 
@@ -72,7 +109,7 @@ def parse_reply(response):
         parts = [part for item in response["output"] if item["type"] == "message"
                  for part in item["content"]]
         if any(part["type"] == "refusal" for part in parts):
-            raise ModelError("The model declined this request.")
+            raise Refusal("The model declined this request.")
         if len(parts) == 1 and parts[0]["type"] == "output_text":
             reply = json.loads(parts[0]["text"])
             if isinstance(reply, dict):
@@ -118,15 +155,18 @@ class OpenAIClient:
         self.meter = meter if meter is not None else Meter()
         self.send = send
 
-    def _ask(self, role, instructions, data, schema):
-        request = {
+    @staticmethod
+    def request(role, instructions, data, schema):
+        return {
             "model": MODEL, "store": False, "reasoning": {"effort": "low"},
             "max_output_tokens": MAX_OUTPUT, "instructions": instructions,
             "input": json.dumps(data),
             "text": {"format": {"type": "json_schema", "name": role,
                                 "strict": True, "schema": schema}},
         }
-        body = json.dumps(request).encode("utf-8")
+
+    def _ask(self, role, instructions, data, schema):
+        body = json.dumps(self.request(role, instructions, data, schema)).encode("utf-8")
         if len(body) > 4096:
             raise ModelError("Request exceeds the 4096-byte live demo limit.")
         ticket = self.meter.reserve(role)

@@ -15,12 +15,15 @@ python -m pip install /path/to/OriginMind-ORCH
 python -m originmind.examples.review
 ```
 
-Expect `accepted $0 2 attempts`. No API key is needed. The public imports
-are `Orchestrator`, `Result` and `Edit` from `originmind`. Keep the same
+Expect `accepted $0 2 attempts`. No API key is needed. Import
+`Orchestrator`, `Result` and `Edit` from `originmind`. Keep the same
 orchestrator for multiple calls. Each call starts a new history and timer.
 
 For an application with its own package and CI checks, follow
 [Release Check](43-release-check.md).
+To replace a callback with a paid model, see
+[providers and spending limits](44-providers.md). The SDK also exports
+the `Provider` type and `LiveLimits` settings.
 
 ## How does the shop supply its own rules?
 
@@ -109,8 +112,8 @@ that mixes a portfolio brief and a checked contract, it stays `None`.
 A successful benchmark describes the bundled examples only.
 
 Use `details` for workflow evidence and `metrics` for elapsed milliseconds,
-stage counts and recorded model usage. The built-in SDK workflows run
-offline. Calls to an external service inside your own callbacks are your
+stage counts and recorded model usage. The examples here run offline.
+Calls to an external service inside your own callbacks are your
 responsibility and their usage is outside this accounting.
 `result.to_dict()` returns a separate copy for `json.dumps`. It can contain
 drafts, feedback and source code. Review it before logging or sharing.

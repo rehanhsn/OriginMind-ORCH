@@ -13,10 +13,14 @@ class ModelError(RuntimeError):
     """A safe message for the CLI. Never include a prompt, response body or key."""
 
 
+class BudgetError(ModelError):
+    """No request was sent because a local limit would have been crossed."""
+
+
 USD = 1_000_000_000
 LEDGER = DATA_DIR / "usage.sqlite3"
 active_run = ContextVar("active_run", default=None)
-RESERVE = USD // 1000  # $0.001 per short Luna request, including a safety margin.
+RESERVE = USD // 1000  # $0.001 per bounded request, including a safety margin.
 
 
 @dataclass(frozen=True)
@@ -33,6 +37,7 @@ class Usage:
     outputs: int
     cached: int = 0
     written: int = 0
+    long_writes: int = 0
 
     @classmethod
     def parse(cls, data):
@@ -48,9 +53,11 @@ class Usage:
 
     @property
     def cost(self):
-        # GPT-6 Luna, standard short context. Output already includes reasoning.
+        # Standard short-context rates for GPT-6 Luna and Claude Haiku 5.5.
+        # One-hour writes are a subset of all writes and cost 200 instead of 125.
         uncached = self.inputs - self.cached - self.written
-        return uncached * 100 + self.cached * 10 + self.written * 125 + self.outputs * 500
+        return (uncached * 100 + self.cached * 10 + self.written * 125
+                + self.long_writes * 75 + self.outputs * 500)
 
 
 class Meter:
@@ -71,11 +78,15 @@ class Meter:
         with self._lock:
             return self._reserve(role)
 
-    def _reserve(self, role):
+    def check_run(self):
+        """Fail fast before retry backoff. Recheck under the lock on reservation."""
         if self.requests >= self.budget.requests:
-            raise ModelError("API request limit reached.")
+            raise BudgetError("API request limit reached.")
         if self.cost + self.pending + RESERVE > self.budget.run:
-            raise ModelError("Run budget would be exceeded.")
+            raise BudgetError("Run budget would be exceeded.")
+
+    def _reserve(self, role):
+        self.check_run()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         db = sqlite3.connect(self.path)
         try:
@@ -92,7 +103,7 @@ class Meter:
                     spent, = db.execute("SELECT COALESCE(SUM(amount),0) FROM calls WHERE day LIKE ?",
                                         (prefix + "%",)).fetchone()
                     if spent + RESERVE > limit:
-                        raise ModelError(f"{period} API budget would be exceeded.")
+                        raise BudgetError(f"{period} API budget would be exceeded.")
                 ticket = db.execute("INSERT INTO calls(day,role,amount,run_id) VALUES (?,?,?,?)",
                                     (today, role, RESERVE, self.run_id)).lastrowid
         finally:
